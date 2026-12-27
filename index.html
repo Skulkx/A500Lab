@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>A500 Lab – Amiga 500 im Browser</title>
+	<meta name="description" content="Amiga 500 im Browser: SAE-Emulator mit KickSlopStart, Diskettenlaufwerken und Hardware-Labor. Läuft vollständig lokal." />
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffb454'/%3E%3Crect x='9' y='15' width='46' height='34' rx='4' fill='%23121820'/%3E%3Crect x='15' y='21' width='34' height='22' fill='%2363d68c'/%3E%3C/svg%3E" />
+	<link rel="stylesheet" href="css/app.css" />
+
+	<!--
+		SAE-Kern (Scripted Amiga Emulator, GPL-2.0-or-later).
+		Reihenfolge exakt wie in example.htm des Upstream-Repositories (Commit 8ebce7b).
+		Keine ES-Module, kein Build-Schritt, keine Netzwerkzugriffe.
+	-->
+	<script src="sae/prototypes.js"></script>
+	<script src="sae/utils.js"></script>
+	<script src="sae/dms.js"></script>
+	<script src="sae/config.js"></script>
+	<script src="sae/roms.js"></script>
+	<script src="sae/memory.js"></script>
+	<script src="sae/autoconf.js"></script>
+	<script src="sae/expansion.js"></script>
+	<script src="sae/events.js"></script>
+	<script src="sae/gayle.js"></script>
+	<script src="sae/ide.js"></script>
+	<script src="sae/filesys.js"></script>
+	<script src="sae/hardfile.js"></script>
+	<script src="sae/dongle.js"></script>
+	<script src="sae/input.js"></script>
+	<script src="sae/serpar.js"></script>
+	<script src="sae/custom.js"></script>
+	<script src="sae/blitter.js"></script>
+	<script src="sae/copper.js"></script>
+	<script src="sae/playfield.js"></script>
+	<script src="sae/video.js"></script>
+	<script src="sae/audio.js"></script>
+	<script src="sae/cia.js"></script>
+	<script src="sae/disk.js"></script>
+	<script src="sae/rtc.js"></script>
+	<script src="sae/m68k.js"></script>
+	<script src="sae/cpu.js"></script>
+	<script src="sae/amiga.js"></script>
+
+	<!-- A500 Lab -->
+	<script src="js/crc32.js"></script>
+	<script src="js/rom-kickslop.js"></script>
+	<script src="js/emulator.js"></script>
+	<script src="js/app.js"></script>
+</head>
+<body>
+	<header class="topbar">
+		<div class="brand">
+			<div class="brand-mark" aria-hidden="true">A500</div>
+			<div>
+				<h1>A500 <span>Lab</span></h1>
+				<p>Amiga 500 · Hardware-Labor im Browser</p>
+			</div>
+		</div>
+		<nav class="transport" aria-label="Emulator-Steuerung">
+			<button type="button" id="btn-start" class="btn btn-primary">▶ Start</button>
+			<button type="button" id="btn-stop" class="btn" disabled>■ Stop</button>
+			<button type="button" id="btn-reset" class="btn" disabled>⟲ Reset</button>
+		</nav>
+		<div class="status-pill" id="status-pill" data-state="stopped" role="status" aria-live="polite">
+			<span class="status-dot"></span><span id="status-text">Bereit</span>
+		</div>
+	</header>
+
+	<div id="alert" class="alert" role="alert" hidden>
+		<strong>Fehler:</strong> <span id="alert-text"></span>
+		<button type="button" id="alert-close" class="alert-close" aria-label="Meldung schließen">×</button>
+	</div>
+
+	<main class="layout">
+		<section class="stage" aria-label="Monitor">
+			<div class="crt">
+				<div class="crt-bezel">
+					<div id="screen" class="monitor-surface"></div>
+					<div class="screen-idle" id="screen-idle">
+						<span class="screen-idle-title">SYSTEM AUS</span>
+						<span class="screen-idle-hint">„Start“ drücken, um den Amiga 500 einzuschalten.</span>
+					</div>
+				</div>
+				<div class="crt-chin">
+					<span class="crt-brand">A500 LAB · PAL 50 Hz</span>
+					<span class="led-group">
+						<span class="led-label">PWR</span><span class="led" id="led-power" title="Betriebsanzeige"></span>
+					</span>
+				</div>
+			</div>
+		</section>
+
+		<aside class="sidebar">
+			<section class="panel">
+				<h2>Laufwerk DF0</h2>
+				<p class="drive-name" id="df0-name">Keine Diskette eingelegt</p>
+				<label class="file-button">
+					<input type="file" id="df0-file" accept=".adf,.ADF" />
+					ADF auswählen …
+				</label>
+				<p class="hint">Die Diskette wird beim Start automatisch eingelegt. Eine Workbench-1.3.3-ADF bootet mit KickSlopStart.</p>
+			</section>
+			<section class="panel">
+				<h2>System</h2>
+				<dl class="facts">
+					<dt>Prozessor</dt><dd>Motorola 68000</dd>
+					<dt>Chipsatz</dt><dd>OCS · PAL</dd>
+					<dt>Speicher</dt><dd>512 KiB Chip + 512 KiB Slow</dd>
+					<dt>ROM</dt><dd id="rom-info">KickSlopStart</dd>
+					<dt>Audio</dt><dd id="audio-info">–</dd>
+				</dl>
+			</section>
+		</aside>
+	</main>
+
+	<footer class="footer">
+		<span>SAE-Emulator (GPL-2.0-or-later) · KickSlopStart (MIT) · Läuft vollständig offline.</span>
+	</footer>
+</body>
+</html>

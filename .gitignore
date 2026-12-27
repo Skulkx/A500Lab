@@ -1,0 +1,31 @@
+# ---------------------------------------------------------------------------
+# A500 Lab – niemals committen: fremde/kopiergeschützte Amiga-Images
+# (originale Kickstart-ROMs, Workbench- und Spiele-ADFs, Festplatten-Images)
+# ---------------------------------------------------------------------------
+*.rom
+*.ROM
+*.adf
+*.ADF
+*.adz
+*.ADZ
+*.dms
+*.DMS
+*.hdf
+*.HDF
+*.ipf
+*.IPF
+*.scp
+*.SCP
+*.key
+*.rom.key
+kick*.bin
+aros-*.bin
+
+# Test- und Entwicklungsartefakte
+node_modules/
+tests/tmp/
+tests/.cache/
+tests/results/
+test-results/
+playwright-report/
+*.log
