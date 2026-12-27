@@ -1,0 +1,195 @@
+/*-------------------------------------------------------------------------
+| A500 Lab - Steuerung: Transportknoepfe, Schnellsteuerung, Eingabeeinstellungen
+|
+| This program is free software; you can redistribute it and/or modify
+| it under the terms of the GNU General Public License as published by
+| the Free Software Foundation; either version 2 of the License, or
+| (at your option) any later version.
+|
+| Siehe LICENSE, licenses/GPL-2.0.txt und THIRD-PARTY.md.
+-------------------------------------------------------------------------*/
+
+var A500Controls = (function() {
+	"use strict";
+
+	var app = null;
+	var els = {};
+
+	function $(id) { return document.getElementById(id); }
+
+	function phaseLabel(phase) {
+		switch (phase) {
+			case "stopped": return "Bereit";
+			case "starting": return "Startet …";
+			case "running": return "Läuft";
+			case "stopping": return "Stoppt …";
+			case "paused": return "Pause";
+			case "error": return "Fehler";
+		}
+		return phase;
+	}
+
+	function init(a) {
+		app = a;
+		els.pill = $("status-pill");
+		els.statusText = $("status-text");
+		els.start = $("btn-start");
+		els.stop = $("btn-stop");
+		els.reset = $("btn-reset");
+		els.pause = $("btn-pause");
+		els.mute = $("btn-mute");
+		els.fullscreen = $("btn-fullscreen");
+		els.alertClose = $("alert-close");
+		els.restart = $("btn-restart");
+		els.restartNote = $("input-restart-note");
+
+		els.inputs = {
+			mouseCapture: $("in-mouse-capture"),
+			keyboard: $("in-keyboard"),
+			port0: $("in-port0"),
+			port1: $("in-port1"),
+			gamepad0: $("in-gamepad0"),
+			gamepad1: $("in-gamepad1"),
+			gamepad0Row: $("gamepad0-row"),
+			gamepad1Row: $("gamepad1-row")
+		};
+
+		els.start.addEventListener("click", function() { app.start(); });
+		els.stop.addEventListener("click", function() { app.stop(); });
+		els.reset.addEventListener("click", function() { app.reset(); });
+		els.alertClose.addEventListener("click", function() { app.clearError(); });
+		els.pause.addEventListener("click", function() { app.togglePause(); });
+		els.mute.addEventListener("click", function() { app.toggleMute(); });
+		els.fullscreen.addEventListener("click", function() { app.toggleFullscreen(); });
+		els.restart.addEventListener("click", function() { app.restart(); });
+
+		els.inputs.mouseCapture.addEventListener("change", function() {
+			app.updateSettings({ mouseCapture: els.inputs.mouseCapture.checked });
+		});
+		els.inputs.keyboard.addEventListener("change", function() {
+			app.updateSettings({ keyboard: els.inputs.keyboard.checked });
+		});
+		els.inputs.port0.addEventListener("change", function() {
+			app.updateSettings({ input: { port0: els.inputs.port0.value } });
+		});
+		els.inputs.port1.addEventListener("change", function() {
+			app.updateSettings({ input: { port1: els.inputs.port1.value } });
+		});
+		els.inputs.gamepad0.addEventListener("change", function() {
+			app.updateSettings({ input: { gamepad0: parseInt(els.inputs.gamepad0.value, 10) || 0 } });
+		});
+		els.inputs.gamepad1.addEventListener("change", function() {
+			app.updateSettings({ input: { gamepad1: parseInt(els.inputs.gamepad1.value, 10) || 0 } });
+		});
+
+		/* Tabs */
+		els.tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+		els.tabs.forEach(function(tab) {
+			tab.addEventListener("click", function() {
+				showTab(tab.getAttribute("data-tab"));
+			});
+		});
+
+		window.addEventListener("gamepadconnected", refreshGamepads);
+		window.addEventListener("gamepaddisconnected", refreshGamepads);
+	}
+
+	function showTab(name) {
+		els.tabs.forEach(function(tab) {
+			var on = tab.getAttribute("data-tab") === name;
+			tab.classList.toggle("is-active", on);
+			tab.setAttribute("aria-selected", on ? "true" : "false");
+		});
+		for (var i = 0; i < els.tabs.length; i++) {
+			var tab = els.tabs[i];
+			var panel = document.getElementById("panel-" + tab.getAttribute("data-tab"));
+			if (panel) panel.hidden = tab.getAttribute("data-tab") !== name;
+		}
+		if (name === "input") refreshGamepads();
+		if (app && app.onTabShown) app.onTabShown(name);
+	}
+
+	function refreshGamepads() {
+		if (!app) return;
+		var pads = [];
+		try {
+			if (navigator.getGamepads) pads = navigator.getGamepads() || [];
+		} catch (e) { pads = []; }
+
+		[0, 1].forEach(function(n) {
+			var sel = n === 0 ? els.inputs.gamepad0 : els.inputs.gamepad1;
+			if (!sel) return;
+			var cur = app.state.settings.input["gamepad" + n];
+			while (sel.firstChild) sel.removeChild(sel.firstChild);
+			for (var i = 0; i < 4; i++) {
+				var pad = pads[i];
+				var opt = document.createElement("option");
+				opt.value = String(i);
+				opt.textContent = "Gamepad " + (i + 1) + (pad && pad.connected ? ": " + pad.id : " (nicht verbunden)");
+				sel.appendChild(opt);
+			}
+			sel.value = String(cur);
+			if (sel.value !== String(cur)) sel.value = "0";
+		});
+	}
+
+	/* Formular auf die aktuellen Einstellungen setzen. */
+	function renderSettings(settings) {
+		els.inputs.mouseCapture.checked = settings.mouseCapture !== false;
+		els.inputs.keyboard.checked = settings.keyboard !== false;
+		els.inputs.port0.value = settings.input.port0;
+		els.inputs.port1.value = settings.input.port1;
+		if (els.inputs.port0.selectedIndex < 0) els.inputs.port0.value = "mouse";
+		if (els.inputs.port1.selectedIndex < 0) els.inputs.port1.value = "joyemu-arrows";
+		refreshGamepads();
+		refresh();
+	}
+
+	/* Statusleiste, Knoepfe und Hinweise aktualisieren. */
+	function refresh() {
+		if (!app) return;
+		var s = app.state;
+		var phase = s.phase;
+
+		if (els.pill) els.pill.setAttribute("data-state", phase);
+		if (els.statusText) els.statusText.textContent = s.statusLabel || phaseLabel(phase);
+
+		var runningish = (phase === "running" || phase === "paused");
+		els.start.disabled = !(phase === "stopped" || phase === "error");
+		els.stop.disabled = !runningish;
+		els.reset.disabled = phase !== "running";
+
+		els.pause.disabled = !runningish;
+		if (phase === "paused") {
+			els.pause.textContent = "▶ Weiter";
+			els.pause.classList.add("is-active");
+		} else {
+			els.pause.textContent = "⏸ Pause";
+			els.pause.classList.remove("is-active");
+		}
+
+		els.fullscreen.disabled = !runningish;
+		els.fullscreen.textContent = s.fullscreen ? "⛶ Fenster" : "⛶ Vollbild";
+		els.fullscreen.classList.toggle("is-active", !!s.fullscreen);
+
+		var muted = !!s.settings.muted;
+		els.mute.textContent = muted ? "♪ Ton: stumm" : "♪ Ton: an";
+		els.mute.setAttribute("aria-pressed", muted ? "true" : "false");
+		els.mute.classList.toggle("is-active", muted);
+		els.mute.title = muted ? "Ton ist stummgeschaltet – klicken zum Einschalten" : "Ton ist an – klicken zum Stummschalten";
+
+		if (els.restartNote) els.restartNote.hidden = !s.configDirty;
+
+		var inp = s.settings.input;
+		if (els.inputs.gamepad0Row) els.inputs.gamepad0Row.hidden = inp.port0 !== "joy";
+		if (els.inputs.gamepad1Row) els.inputs.gamepad1Row.hidden = inp.port1 !== "joy";
+	}
+
+	return {
+		init: init,
+		showTab: showTab,
+		refresh: refresh,
+		renderSettings: renderSettings,
+		refreshGamepads: refreshGamepads
+	};
+})();

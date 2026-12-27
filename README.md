@@ -29,7 +29,7 @@ Tests gebraucht, nicht zum Betrieb.
 | Phase | Inhalt | Status |
 |-------|--------|--------|
 | 1 | Grundgerüst: SAE-Kern, KickSlopStart eingebettet, Start/Stop/Reset, ADF für DF0 | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
-| 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | geplant |
+| 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren | geplant |
 | 4 | Labor: CRT-Monitor, A500-Mainboard-SVG mit Chips, serielle Konsole | geplant |
 | 5 | Debugger (optional) | nicht begonnen |

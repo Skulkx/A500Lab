@@ -120,3 +120,70 @@ Edge `http://`, Firefox `file://`, Firefox `http://` – alle Schritte OK:
 - Die 5-Minuten-Wartezeit der Workbench-1.3.3-D-ADF (siehe oben).
 - Schreiben auf Disketten, Bibliothek, Komfortfunktionen und Labor folgen in
   den Phasen 2–4.
+
+---
+
+## Phase 2 – Bedienung
+
+**Stand:** Commit „Phase 2: Bedienung …“ (siehe `git log`).
+
+### Umfang
+
+- Laufwerke DF0 und DF1: ADF per Dateiauswahl oder Drag & Drop, Auswerfen,
+  Diskname + Größe/CRC32, Laufwerks-LEDs (grün = Lesen, rot = Schreiben) in
+  Karte und Monitorblende, Spuranzeige („Spur: n · Seite: s · Lesen/Schreiben/
+  Leerlauf“).
+- Schnellsteuerung: Pause/Weiter, Stummschalten, Vollbild (über `sae.pause()`,
+  `sae.mute()`, `sae.screen()` und die `cfg.hook.event.*`-Hooks).
+- Eingabe-Seite: Maus einfangen (Pointer Lock), Amiga-Tastatur, Port 1
+  (Mausbuchse: Maus / Joystick per WASD+1/2 / Gamepad) und Port 2
+  (Joystickbuchse: Pfeiltasten, WASD, Ziffernblock, Gamepad, Aus), Gamepad-
+  Auswahl, Hinweis mit „Jetzt neu starten“ bei geänderter Eingabe.
+- Deutsche Fehlermeldungen für alle `SAEE_*`-Codes (`js/emulator.js`), u. a.
+  nicht verbundenes Gamepad, Audio-/Grafikfehler, ROM-/Speicherfehler.
+
+### Automatisierter Ablauf
+
+Skript `phase2-test.js` (Playwright, außerhalb des Repositories). Vollständig
+auf Chrome `file://` und Chrome `http://127.0.0.1`; als Schnelllauf (ohne die
+letzten beiden Schritte) auf Edge `file://`/`http://` und Firefox
+`file://`/`http://`. **Alle sechs Läufe: bestanden, keine unerwarteten
+JS-/Konsolenfehler.**
+
+Geprüfte Schritte (Ergebnis in Chrome `file://` bzw. `http://`):
+
+| Prüfung | Ergebnis |
+|---|---|
+| Start ohne Diskette, DF0 zeigt „Spur: – · Seite: – · Leerlauf“ | OK |
+| Stop/Pause/Vollbild aktiv, Start inaktiv, Reset aktiv | OK |
+| Workbench-ADF im laufenden Betrieb über Dateiauswahl in DF0 | Name, „901.120 Bytes · CRC32 AA7F9B30“, Auswerfen aktiv, `getDisk(0)` liefert die Diskette |
+| Reset danach (ohne Neustart des Emulators) | Bootfenster erscheint (mittlere Helligkeit 176, 5 Farben) – die hot eingelegte Diskette wird gelesen |
+| **Diskettenwechsel im laufenden Betrieb:** DF0 auf Audio-Test-ADF getauscht, Reset | `getDisk(0)` liefert `audio-test.adf`; Bootblock wird ausgeführt, Ton messbar (RMS 0,043) |
+| LEDs/Spur während des Bootens | DF0-LED und Monitor-LED „Lesen“ (grün) gesehen; Spuranzeige u. a. „Spur: 0 · Seite: 0 · Lesen“, „Spur: 1 …“, „Spur: 4 …“ |
+| Pause | Status „Pause“, Frame-Zähler steht (879 → 879 über 1 s), Audio-RMS 0, Overlay „PAUSE“ sichtbar, Knopf „▶ Weiter“ |
+| Weiter | Status „Läuft“, Frame-Zähler läuft weiter (879 → 911) |
+| Stummschalten bei laufendem Ton | RMS 0,0425 → 0,0000 (stumm) → 0,0433 (wieder an); Knopf „Ton: stumm“, `aria-pressed="true"` |
+| DF1: Drag & Drop (synthetisches `drop`-Event mit `DataTransfer`/`File`) | Diskette eingelegt, Name „drag-drop.adf“, `getDisk(1)` liefert sie |
+| DF1 auswerfen im Lauf / erneut einlegen | `getDisk(1)` null, UI „Keine Diskette eingelegt“, Eject deaktiviert; danach wieder eingelegt und von SAE erkannt |
+| DF0 auswerfen im Lauf | `getDisk(0)` null, Spuranzeige zurück auf „–“ |
+| Vollbild | `document.fullscreenElement` = CANVAS, `cfg.hook.event.screened` → Status/Knopf „⛶ Fenster“; Verlassen über `document.exitFullscreen()` → Knopf „⛶ Vollbild“ (im echten Browser beendet Esc das Vollbild; im Headless-Browser löst Esc die Browser-Vollbildtaste nicht aus) |
+| Eingabe ändern im Lauf (Mausfang aus) | `configDirty` = true, Hinweis „… erst nach einem Neustart …“ sichtbar |
+| „Jetzt neu starten“ | Emulator stoppt und startet neu, Status „Läuft“; `cfg.video.cursor = SAEC_Config_Video_Cursor_Hide` |
+| Gamepad an Port 2 = Index 3 (nicht verbunden) | Fehlermeldung „Der gewählte Gamecontroller ist nicht verbunden. Bitte Controller anschließen und neu starten.“, Status „Fehler“; danach ohne Gamepad wieder startbar und stoppbar |
+
+Zusätzliche Eingabeprüfung (Chrome `file://`, `input-probe.js`):
+
+- Klick in den Monitor fordert Pointer Lock an (`document.pointerLockElement`
+  = CANVAS), `cfg.video.cursor = Lock`.
+- Taste `A` kam im SAE-Tastaturpuffer an (Key-up-Code `0x41` = `(RAWKEY_A << 1) |
+  1` nachgestellt; Key-down wurde während der 120 ms Wartezeit bereits vom
+  emulierten System aus dem Puffer gelesen).
+
+### Nicht automatisiert geprüft / offen
+
+- Physischer Gamecontroller und echte Mausbewegung mit Pointer Lock wurden
+  nicht mit Hardware getestet (im Headless-Browser nicht verfügbar); die
+  Anbindung erfolgt über SAEs `SAEC_Config_Ports_*`-Pfade.
+- Vollbild in Firefox/Edge nicht gezielt geprüft (nur Chrome); Firefox/Edge
+  liefen im Schnelllauf bis einschließlich Eingabe/Neustart.
+- Disketten-Schreibzugriffe werden noch nicht gespeichert (Phase 3).

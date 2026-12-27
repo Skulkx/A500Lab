@@ -46,9 +46,16 @@
 	<script src="js/crc32.js"></script>
 	<script src="js/rom-kickslop.js"></script>
 	<script src="js/emulator.js"></script>
+	<script src="js/ui/monitor.js"></script>
+	<script src="js/ui/drives.js"></script>
+	<script src="js/ui/controls.js"></script>
 	<script src="js/app.js"></script>
 </head>
 <body>
+	<noscript>
+		<div class="alert">JavaScript ist deaktiviert. A500 Lab benötigt JavaScript, um den Emulator auszuführen.</div>
+	</noscript>
+
 	<header class="topbar">
 		<div class="brand">
 			<div class="brand-mark" aria-hidden="true">A500</div>
@@ -58,9 +65,9 @@
 			</div>
 		</div>
 		<nav class="transport" aria-label="Emulator-Steuerung">
-			<button type="button" id="btn-start" class="btn btn-primary">▶ Start</button>
-			<button type="button" id="btn-stop" class="btn" disabled>■ Stop</button>
-			<button type="button" id="btn-reset" class="btn" disabled>⟲ Reset</button>
+			<button type="button" id="btn-start" class="btn btn-primary" title="Emulator einschalten (Start)">▶ Start</button>
+			<button type="button" id="btn-stop" class="btn" title="Emulator ausschalten (Stop)" disabled>■ Stop</button>
+			<button type="button" id="btn-reset" class="btn" title="Amiga per Reset neu starten" disabled>⟲ Reset</button>
 		</nav>
 		<div class="status-pill" id="status-pill" data-state="stopped" role="status" aria-live="polite">
 			<span class="status-dot"></span><span id="status-text">Bereit</span>
@@ -68,48 +75,148 @@
 	</header>
 
 	<div id="alert" class="alert" role="alert" hidden>
-		<strong>Fehler:</strong> <span id="alert-text"></span>
+		<strong id="alert-kind">Fehler:</strong> <span id="alert-text"></span>
 		<button type="button" id="alert-close" class="alert-close" aria-label="Meldung schließen">×</button>
 	</div>
 
 	<main class="layout">
 		<section class="stage" aria-label="Monitor">
-			<div class="crt">
+			<div class="crt" id="crt">
 				<div class="crt-bezel">
 					<div id="screen" class="monitor-surface"></div>
 					<div class="screen-idle" id="screen-idle">
 						<span class="screen-idle-title">SYSTEM AUS</span>
 						<span class="screen-idle-hint">„Start“ drücken, um den Amiga 500 einzuschalten.</span>
 					</div>
+					<div class="screen-pause" id="screen-pause" hidden><span>PAUSE</span></div>
 				</div>
 				<div class="crt-chin">
 					<span class="crt-brand">A500 LAB · PAL 50 Hz</span>
-					<span class="led-group">
+					<span class="led-group" aria-label="Statusanzeigen">
 						<span class="led-label">PWR</span><span class="led" id="led-power" title="Betriebsanzeige"></span>
+						<span class="led-label">DF0</span><span class="led" id="led-df0" title="Laufwerk DF0: grün = Lesen, rot = Schreiben"></span>
+						<span class="led-label">DF1</span><span class="led" id="led-df1" title="Laufwerk DF1: grün = Lesen, rot = Schreiben"></span>
+					</span>
+					<span class="meter" title="Bildrate und CPU-Last des Emulators">
+						<span>FPS <b id="fps-readout">–</b></span>
+						<span>CPU <b id="cpu-readout">–</b></span>
 					</span>
 				</div>
+			</div>
+
+			<div class="quickbar" role="group" aria-label="Schnellsteuerung">
+				<button type="button" id="btn-pause" class="btn btn-quick" disabled title="Emulation anhalten oder fortsetzen">⏸ Pause</button>
+				<button type="button" id="btn-mute" class="btn btn-quick" title="Ton stummschalten" aria-pressed="false">♪ Ton: an</button>
+				<button type="button" id="btn-fullscreen" class="btn btn-quick" disabled title="Vollbild ein/aus">⛶ Vollbild</button>
+				<span class="quick-hint" id="quick-hint">Klick in den Monitor gibt Maus und Tastatur an den Amiga.</span>
 			</div>
 		</section>
 
 		<aside class="sidebar">
-			<section class="panel">
-				<h2>Laufwerk DF0</h2>
-				<p class="drive-name" id="df0-name">Keine Diskette eingelegt</p>
-				<label class="file-button">
-					<input type="file" id="df0-file" accept=".adf,.ADF" />
-					ADF auswählen …
-				</label>
-				<p class="hint">Die Diskette wird beim Start automatisch eingelegt. Eine Workbench-1.3.3-ADF bootet mit KickSlopStart.</p>
+			<div class="tabs" role="tablist" aria-label="Bereiche">
+				<button type="button" class="tab is-active" role="tab" id="tab-drives" aria-controls="panel-drives" aria-selected="true" data-tab="drives">Laufwerke</button>
+				<button type="button" class="tab" role="tab" id="tab-input" aria-controls="panel-input" aria-selected="false" data-tab="input">Eingabe</button>
+			</div>
+
+			<section class="panel tab-panel" id="panel-drives" role="tabpanel" aria-labelledby="tab-drives">
+				<h2>Laufwerke</h2>
+
+				<div class="drive-card" id="drive-0" data-unit="0">
+					<div class="drive-head">
+						<div class="drive-title"><span class="drive-num">DF0</span><span class="drive-role">Boot-Laufwerk</span></div>
+						<span class="led drive-led" id="drive-0-led" title="Aktivität: grün = Lesen, rot = Schreiben"></span>
+					</div>
+					<div class="drive-name empty" id="drive-0-name">Keine Diskette eingelegt</div>
+					<div class="drive-meta" id="drive-0-meta">&nbsp;</div>
+					<div class="drive-track" id="drive-0-track">Spur: – · Seite: – · Leerlauf</div>
+					<div class="drive-actions">
+						<label class="btn btn-small file-button">
+							<input type="file" id="drive-0-file" accept=".adf,.ADF" />
+							ADF laden …
+						</label>
+						<button type="button" class="btn btn-small" id="drive-0-eject" disabled>Auswerfen</button>
+					</div>
+					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
+				</div>
+
+				<div class="drive-card" id="drive-1" data-unit="1">
+					<div class="drive-head">
+						<div class="drive-title"><span class="drive-num">DF1</span><span class="drive-role">Zweitlaufwerk</span></div>
+						<span class="led drive-led" id="drive-1-led" title="Aktivität: grün = Lesen, rot = Schreiben"></span>
+					</div>
+					<div class="drive-name empty" id="drive-1-name">Keine Diskette eingelegt</div>
+					<div class="drive-meta" id="drive-1-meta">&nbsp;</div>
+					<div class="drive-track" id="drive-1-track">Spur: – · Seite: – · Leerlauf</div>
+					<div class="drive-actions">
+						<label class="btn btn-small file-button">
+							<input type="file" id="drive-1-file" accept=".adf,.ADF" />
+							ADF laden …
+						</label>
+						<button type="button" class="btn btn-small" id="drive-1-eject" disabled>Auswerfen</button>
+					</div>
+					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
+				</div>
+
+				<p class="hint">ADF-Dateien auf ein Laufwerk ziehen oder über „ADF laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt.</p>
 			</section>
-			<section class="panel">
-				<h2>System</h2>
-				<dl class="facts">
-					<dt>Prozessor</dt><dd>Motorola 68000</dd>
-					<dt>Chipsatz</dt><dd>OCS · PAL</dd>
-					<dt>Speicher</dt><dd>512 KiB Chip + 512 KiB Slow</dd>
-					<dt>ROM</dt><dd id="rom-info">KickSlopStart</dd>
-					<dt>Audio</dt><dd id="audio-info">–</dd>
-				</dl>
+
+			<section class="panel tab-panel" id="panel-input" role="tabpanel" aria-labelledby="tab-input" hidden>
+				<h2>Eingabe</h2>
+
+				<div class="settings">
+					<label class="check" for="in-mouse-capture">
+						<input type="checkbox" id="in-mouse-capture" checked />
+						<span><b>Maus einfangen</b> (Pointer Lock)
+							<small>Klick in den Monitor fängt die Maus ein, Esc gibt sie wieder frei. Aus: Der Mauszeiger bleibt über dem Bildschirm frei beweglich.</small>
+						</span>
+					</label>
+					<label class="check" for="in-keyboard">
+						<input type="checkbox" id="in-keyboard" checked />
+						<span><b>Amiga-Tastatur aktiv</b>
+							<small>Nach einem Klick in den Monitor gehen die Tasten an den Amiga; ein Klick in ein Bedienfeld gibt die Tastatur wieder an den Browser.</small>
+						</span>
+					</label>
+
+					<div class="setting-row">
+						<label for="in-port0">Port 1 · Mausbuchse</label>
+						<select id="in-port0">
+							<option value="mouse">Maus</option>
+							<option value="joyemu">Joystick per Tastatur (WASD, Feuer: 1 / 2)</option>
+							<option value="joy">Joystick (Gamepad)</option>
+						</select>
+					</div>
+					<div class="setting-row" id="gamepad0-row" hidden>
+						<label for="in-gamepad0">Gamepad an Port 1</label>
+						<select id="in-gamepad0"></select>
+					</div>
+
+					<div class="setting-row">
+						<label for="in-port1">Port 2 · Joystickbuchse</label>
+						<select id="in-port1">
+							<option value="joyemu-arrows">Tastatur: Pfeiltasten (Feuer: rechte Umschalt / Strg)</option>
+							<option value="joyemu-wasd">Tastatur: WASD (Feuer: linke Umschalt / Leertaste)</option>
+							<option value="joyemu-numpad">Tastatur: Ziffernblock (Feuer: 0 / Eingabe)</option>
+							<option value="joy">Joystick (Gamepad)</option>
+							<option value="none">Aus</option>
+						</select>
+					</div>
+					<div class="setting-row" id="gamepad1-row" hidden>
+						<label for="in-gamepad1">Gamepad an Port 2</label>
+						<select id="in-gamepad1"></select>
+					</div>
+
+					<div class="notice" id="input-restart-note" hidden>
+						<span>Die geänderten Eingabe-Einstellungen gelten erst nach einem Neustart des Emulators.</span>
+						<button type="button" class="btn btn-small" id="btn-restart">Jetzt neu starten</button>
+					</div>
+
+					<dl class="keylegend">
+						<dt>Amiga-Tasten</dt>
+						<dd>Windows-/Meta-Taste links = linke Amiga-Taste, rechts = rechte Amiga-Taste.</dd>
+						<dt>Joystick</dt>
+						<dd>Tasten, die den Joystick bewegen, gehen nicht zusätzlich an die Amiga-Tastatur. Gamepads werden über die Gamepad-API des Browsers gelesen.</dd>
+					</dl>
+				</div>
 			</section>
 		</aside>
 	</main>
