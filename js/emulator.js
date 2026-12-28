@@ -32,7 +32,7 @@ var A500_FEHLERTEXTE = (function() {
 	t[SAEE_CPU_Requires68030] = "Dieses ROM benötigt einen 68030-Prozessor.";
 	t[SAEE_CPU_Requires68040] = "Dieses ROM benötigt einen 68040/68060-Prozessor.";
 	t[SAEE_Memory_NoKickstartRom] = "Es ist kein Kickstart-ROM geladen.";
-	t[SAEE_Memory_NoExtendedRom] = "Dieses ROM benötigt ein zusätzliches Extended-ROM.";
+	t[SAEE_Memory_NoExtendedRom] = "Dieses ROM benötigt ein zusätzliches Extended-ROM (z. B. AROS): bitte im Reiter „Hardware“ unter „Kickstart-ROM“ die Datei aros-amiga-m68k-ext.bin auswählen.";
 	t[SAEE_Memory_RomSize] = "Das Kickstart-ROM hat eine ungültige Größe (erwartet werden 256 KiB).";
 	t[SAEE_Memory_RomKey] = "Für dieses verschlüsselte ROM wird eine Key-Datei benötigt.";
 	t[SAEE_Memory_RomDecode] = "Die Key-Datei für das ROM ist ungültig.";
@@ -74,6 +74,11 @@ function A500Emulator() {
 	var audioFallbackUsed = false;
 
 	var romCache = null;
+
+	/* Nach einem fehlgeschlagenen Start (z. B. ROM benötigt anderen Prozessor oder
+	   Extended-ROM) kann SAE unvollstaendig initialisiert zurueckbleiben. Beim
+	   naechsten configure() wird dann eine frische SAE-Instanz angelegt. */
+	var needsFreshInstance = false;
 
 	/*---------------------------------------------------------------*/
 	/* Ereignisse */
@@ -128,6 +133,21 @@ function A500Emulator() {
 		file.prot = false;
 	}
 
+	function toBytes(value) {
+		if (value instanceof Uint8Array) return value;
+		if (value instanceof ArrayBuffer) return new Uint8Array(value);
+		if (value && value.buffer instanceof ArrayBuffer) return new Uint8Array(value.buffer, value.byteOffset || 0, value.byteLength || value.length);
+		return new Uint8Array(value || []);
+	}
+
+	/* SAE erkennt AROS am Namen (rom.name muss kleingeschriebenes "aros" enthalten). */
+	function romNameFuerSae(name, isMain) {
+		name = String(name || (isMain ? "kickstart.rom" : "extended.rom"));
+		if (isMain && /aros/i.test(name) && name.indexOf("aros") === -1)
+			name = name.replace(/aros/i, "aros");
+		return name;
+	}
+
 	function isRunning() {
 		return !!(sae && sae.running);
 	}
@@ -168,17 +188,27 @@ function A500Emulator() {
 	/*---------------------------------------------------------------*/
 	/* Lebenszyklus */
 
-	this.init = function() {
-		if (sae !== null) return;
+	function createSaeInstance() {
 		sae = new ScriptedAmigaEmulator();
 		inf = sae.getInfo();
 		cfg = sae.getConfig();
 		installHooks(cfg);
+	}
+
+	this.init = function() {
+		if (sae !== null) return;
+		createSaeInstance();
 	};
 
 	this.configure = function(options) {
 		options = options || {};
 		if (sae === null) throw new Error("A500Emulator.init() wurde nicht aufgerufen");
+
+		if (needsFreshInstance) {
+			try { if (sae.running) sae.stop(); } catch (e) {}
+			createSaeInstance();
+			needsFreshInstance = false;
+		}
 
 		/* Modell zuerst; ROM danach setzen (setModel laesst ROM-/Floppy-Dateien unberuehrt). */
 		sae.setModel(SAEC_Model_A500, 0);
@@ -191,8 +221,30 @@ function A500Emulator() {
 		cfg.memory.z2FastSize = 0;
 		cfg.memory.z3FastSize = 0;
 
-		/* KickSlopStart-ROM erst NACH setModel() setzen. */
-		setConfigFile(cfg.memory.rom, getKickSlopRom());
+		/* ROM erst NACH setModel() setzen: eigenes ROM (z. B. Kickstart 1.3, AROS)
+		   oder das eingebettete KickSlopStart. options.rom = { name, data, crc32?, ext? } */
+		var customRom = options.rom || null;
+		cfg.memory.extRom.clr();
+		if (customRom && customRom.data) {
+			var romBytes = toBytes(customRom.data);
+			if (customRom.ext && customRom.ext.data) {
+				var extBytes = toBytes(customRom.ext.data);
+				setConfigFile(cfg.memory.extRom, {
+					name: romNameFuerSae(customRom.ext.name, false),
+					data: extBytes,
+					size: extBytes.length,
+					crc32: (typeof customRom.ext.crc32 === "number") ? (customRom.ext.crc32 >>> 0) : crc32(extBytes)
+				});
+			}
+			setConfigFile(cfg.memory.rom, {
+				name: romNameFuerSae(customRom.name, true),
+				data: romBytes,
+				size: romBytes.length,
+				crc32: (typeof customRom.crc32 === "number") ? (customRom.crc32 >>> 0) : crc32(romBytes)
+			});
+		} else {
+			setConfigFile(cfg.memory.rom, getKickSlopRom());
+		}
 
 		/* Video: 2D-Canvas, 720x568 (HiRes, doppelte Zeilen), damit Workbench 1.3 passt. */
 		cfg.video.enabled = true;
@@ -228,6 +280,25 @@ function A500Emulator() {
 		else
 			currentAudioApi = SAEC_Config_Audio_API_AudioWorklet;
 		cfg.audio.api = currentAudioApi;
+
+		/* Laufwerke aus dem App-Zustand setzen (wichtig nach einer frisch angelegten
+		   SAE-Instanz; sonst bleiben die in cfg eingetragenen Disketten erhalten). */
+		if (options.disks) {
+			for (var du = 0; du < 2; du++) {
+				var disk = options.disks[du];
+				if (disk && disk.data) {
+					var dbytes = toBytes(disk.data);
+					setConfigFile(cfg.floppy.drive[du].file, {
+						name: disk.name,
+						data: dbytes,
+						size: dbytes.length,
+						crc32: (typeof disk.crc32 === "number") ? (disk.crc32 >>> 0) : crc32(dbytes)
+					});
+				} else {
+					cfg.floppy.drive[du].file.clr();
+				}
+			}
+		}
 
 		/* Eingabegeraete (Port 1 = Maus, Port 2 = Joystick) */
 		applyInput(cfg, options.input || {});
@@ -308,9 +379,11 @@ function A500Emulator() {
 				cfg.audio.api = currentAudioApi;
 				return sae.start();
 			}
+			if (err !== SAEE_None) needsFreshInstance = true;
 			return err;
 		}).catch(function(e) {
 			var code = (e && typeof e.err === "number") ? e.err : SAEE_Internal;
+			needsFreshInstance = true;
 			emit("error", code, (e && e.message) ? e.message : String(e));
 			return code;
 		});
@@ -318,7 +391,13 @@ function A500Emulator() {
 
 	this.stop = function() {
 		if (sae === null) return SAEE_NotRunning;
-		return sae.stop();
+		var err = sae.stop();
+		/* Nach jedem Halt wird beim naechsten Start eine frische SAE-Instanz angelegt:
+		   das vermeidet Alt-Zustaende (Speicherbänke, ROM-Groessen, schneller Stop) und
+		   ist unkritisch, weil configure() Modell, ROM, Laufwerke, Video/Audio und
+		   Eingabe ohnehin bei jedem Start vollstaendig setzt. */
+		if (err === SAEE_None) needsFreshInstance = true;
+		return err;
 	};
 
 	this.reset = function(hard, keyboard) {

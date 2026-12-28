@@ -106,6 +106,7 @@ var A500Board = (function() {
 	var els = {};
 	var selectedId = null;
 	var chipGroups = {};
+	var romSubEl = null;
 
 	function svgEl(name, attrs) {
 		var el = document.createElementNS(SVG_NS, name);
@@ -209,7 +210,13 @@ var A500Board = (function() {
 			var g = buildDip(chip);
 			els.chips.appendChild(g);
 			if (chip.clickable) chipGroups[chip.id] = g;
+			if (chip.id === "rom") romSubEl = g.querySelector(".chip-sub");
 		});
+	}
+
+	/* Beschriftung des ROM-Chips auf dem Mainboard aktualisieren. */
+	function setRomLabel(text) {
+		if (romSubEl) romSubEl.textContent = text;
 	}
 
 	function selectChip(id) {
@@ -303,6 +310,7 @@ var A500Board = (function() {
 	return {
 		init: init,
 		selectChip: selectChip,
-		isSelected: isSelected
+		isSelected: isSelected,
+		setRomLabel: setRomLabel
 	};
 })();

@@ -47,6 +47,7 @@
 	<script src="js/rom-kickslop.js"></script>
 	<script src="js/emulator.js"></script>
 	<script src="js/storage.js"></script>
+	<script src="js/serial-bridge.js"></script>
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
 	<script src="js/ui/library.js"></script>
@@ -91,20 +92,23 @@
 	<main class="layout">
 		<section class="stage" aria-label="Monitor">
 			<div class="crt" id="crt">
-				<div class="crt-bezel">
-					<div id="screen" class="monitor-surface"></div>
-					<!-- CRT-Effekte: reine CSS-Ebenen ueber dem Canvas, abschaltbar -->
-					<div class="crt-fx" aria-hidden="true">
-						<div class="fx-layer fx-scanlines" id="fx-scanlines"></div>
-						<div class="fx-layer fx-glow" id="fx-glow"></div>
-						<div class="fx-layer fx-vignette" id="fx-vignette"></div>
-						<div class="fx-layer fx-flicker" id="fx-flicker"></div>
+				<!-- Vollbild wird auf dieser Bildschirmfläche angefordert (inkl. CRT-Ebenen) -->
+				<div class="crt-bezel" id="crt-bezel">
+					<div class="screen-wrap" id="screen-wrap">
+						<div id="screen" class="monitor-surface"></div>
+						<!-- CRT-Effekte: reine CSS-Ebenen ueber dem Canvas, abschaltbar -->
+						<div class="crt-fx" aria-hidden="true">
+							<div class="fx-layer fx-scanlines" id="fx-scanlines"></div>
+							<div class="fx-layer fx-glow" id="fx-glow"></div>
+							<div class="fx-layer fx-vignette" id="fx-vignette"></div>
+							<div class="fx-layer fx-flicker" id="fx-flicker"></div>
+						</div>
+						<div class="screen-idle" id="screen-idle">
+							<span class="screen-idle-title">SYSTEM AUS</span>
+							<span class="screen-idle-hint">„Start“ drücken, um den Amiga 500 einzuschalten.</span>
+						</div>
+						<div class="screen-pause" id="screen-pause" hidden><span>PAUSE</span></div>
 					</div>
-					<div class="screen-idle" id="screen-idle">
-						<span class="screen-idle-title">SYSTEM AUS</span>
-						<span class="screen-idle-hint">„Start“ drücken, um den Amiga 500 einzuschalten.</span>
-					</div>
-					<div class="screen-pause" id="screen-pause" hidden><span>PAUSE</span></div>
 				</div>
 				<div class="crt-chin">
 					<span class="crt-brand">A500 LAB · PAL 50 Hz</span>
@@ -123,7 +127,7 @@
 			<div class="quickbar" role="group" aria-label="Schnellsteuerung">
 				<button type="button" id="btn-pause" class="btn btn-quick" disabled title="Emulation anhalten oder fortsetzen">⏸ Pause</button>
 				<button type="button" id="btn-mute" class="btn btn-quick" title="Ton stummschalten" aria-pressed="false">♪ Ton: an</button>
-				<button type="button" id="btn-fullscreen" class="btn btn-quick" disabled title="Vollbild ein/aus">⛶ Vollbild</button>
+				<button type="button" id="btn-fullscreen" class="btn btn-quick" disabled title="Vollbild ein/aus (mit CRT-Effekten, Esc beendet)">⛶ Vollbild</button>
 				<details class="crt-details" id="crt-details">
 					<summary class="btn btn-quick" title="CRT-Effekte einstellen">▤ CRT-Effekte</summary>
 					<div class="crt-panel" role="group" aria-label="CRT-Effekte">
@@ -135,6 +139,10 @@
 						<p class="crt-note">Nur CSS-Ebenen über dem Bildschirm – kein WebGL, keine externen Inhalte.</p>
 					</div>
 				</details>
+				<span class="restart-hint" id="restart-hint" hidden>
+					Einstellungen geändert – wirksam nach Neustart.
+					<button type="button" class="btn btn-small" id="btn-restart-quick">Jetzt neu starten</button>
+				</span>
 				<span class="quick-hint" id="quick-hint">Klick in den Monitor gibt Maus und Tastatur an den Amiga.</span>
 			</div>
 		</section>
@@ -219,6 +227,8 @@
 						</span>
 					</label>
 
+					<div class="gamepad-status" id="gamepad-status" aria-live="polite">Joysticks werden gesucht …</div>
+
 					<div class="setting-row">
 						<label for="in-port0">Port 1 · Mausbuchse</label>
 						<select id="in-port0">
@@ -248,7 +258,7 @@
 					</div>
 
 					<div class="notice" id="input-restart-note" hidden>
-						<span>Die geänderten Eingabe-Einstellungen gelten erst nach einem Neustart des Emulators.</span>
+						<span>Die geänderten Einstellungen (Eingabe bzw. ROM) gelten erst nach einem Neustart des Emulators.</span>
 						<button type="button" class="btn btn-small" id="btn-restart">Jetzt neu starten</button>
 					</div>
 
@@ -256,7 +266,7 @@
 						<dt>Amiga-Tasten</dt>
 						<dd>Windows-/Meta-Taste links = linke Amiga-Taste, rechts = rechte Amiga-Taste.</dd>
 						<dt>Joystick</dt>
-						<dd>Tasten, die den Joystick bewegen, gehen nicht zusätzlich an die Amiga-Tastatur. Gamepads werden über die Gamepad-API des Browsers gelesen.</dd>
+						<dd>Tasten, die den Joystick bewegen, gehen nicht zusätzlich an die Amiga-Tastatur. Gamepads und USB-Joysticks werden über die Gamepad-API des Browsers gelesen; bis zu zwei Geräte lassen sich gleichzeitig an Port 1 und Port 2 betreiben. Vor dem Start einmal eine Taste drücken, damit der Browser den Controller meldet.</dd>
 					</dl>
 				</div>
 			</section>
@@ -311,6 +321,33 @@
 					<dt>ROM</dt><dd id="board-rom-info">KickSlopStart</dd>
 					<dt>Audio</dt><dd>Paula · 4 Kanäle · WebAudio 48 kHz</dd>
 				</dl>
+
+				<h2 class="console-subhead">Kickstart-ROM</h2>
+				<div class="rom-box" id="rom-box">
+					<div class="rom-current">
+						<span class="rom-label">Aktiv</span>
+						<span class="rom-name" id="rom-name">KickSlopStart (eingebettet)</span>
+						<span class="rom-meta" id="rom-meta">&nbsp;</span>
+					</div>
+					<div class="rom-current rom-ext" id="rom-ext-box">
+						<span class="rom-label">Extended</span>
+						<span class="rom-name" id="rom-ext-name">kein Extended-ROM</span>
+						<span class="rom-meta" id="rom-ext-meta">&nbsp;</span>
+					</div>
+					<div class="rom-actions">
+						<label class="btn btn-small file-button" title="Eigenes Kickstart-ROM (256 KiB) oder AROS-ROM (512 KiB) laden">
+							<input type="file" id="rom-main-file" accept=".rom,.ROM,.bin,.BIN" />
+							Kickstart-ROM wählen …
+						</label>
+						<label class="btn btn-small file-button" id="rom-ext-button" title="Extended-ROM für AROS (aros-amiga-m68k-ext.bin, 512 KiB)">
+							<input type="file" id="rom-ext-file" accept=".rom,.ROM,.bin,.BIN" disabled />
+							Extended-ROM wählen …
+						</label>
+						<button type="button" class="btn btn-small" id="rom-ext-clear" disabled title="Extended-ROM entfernen">Extended entfernen</button>
+						<button type="button" class="btn btn-small" id="rom-reset" disabled title="Wieder das eingebettete KickSlopStart-ROM verwenden">KickSlopStart verwenden</button>
+					</div>
+					<p class="hint" id="rom-hint">Standard ist das eingebettete KickSlopStart-ROM. Eigene ROMs (z. B. originales Kickstart 1.3 mit 256 KiB oder AROS) werden nur lokal im Browser gespeichert und nie hochgeladen. Für AROS zusätzlich das Extended-ROM (<code>aros-amiga-m68k-ext.bin</code>) wählen; der Dateiname des Haupt-ROMs muss „aros“ enthalten. Der Wechsel gilt nach einem Neustart des Emulators.</p>
+				</div>
 			</section>
 
 			<section class="panel tab-panel" id="panel-console" role="tabpanel" aria-labelledby="tab-console" hidden>
@@ -319,12 +356,39 @@
 				<div class="console-toolbar">
 					<button type="button" id="serial-clear" class="btn btn-small">Leeren</button>
 					<label class="console-check"><input type="checkbox" id="serial-autoscroll" checked /> Auto-Scroll</label>
-					<span class="console-count" id="serial-count">0 Bytes</span>
+					<span class="console-count" id="serial-count" title="Empfangene Bytes (Amiga → Konsole)">0 Bytes</span>
+					<span class="console-count console-count-tx" id="serial-tx-count" title="Über die Konsole an den Amiga gesendete Bytes">0 gesendet</span>
 				</div>
 				<pre id="serial-output" class="serial-output" tabindex="0" aria-label="Serielle Ausgabe"></pre>
 				<div class="serial-send">
 					<input type="text" id="serial-input" class="text-input" placeholder="Text an den Amiga senden …" autocomplete="off" spellcheck="false" aria-label="Text an die serielle Schnittstelle senden" />
-					<button type="button" id="serial-send" class="btn btn-small" title="Text mit Zeilenumbruch an die serielle Schnittstelle senden">Senden</button>
+					<select id="serial-eol" class="eol-select" title="Zeilenende beim Senden" aria-label="Zeilenende beim Senden">
+						<option value="lf" selected>LF (\n)</option>
+						<option value="cr">CR (\r)</option>
+						<option value="crlf">CR+LF (\r\n)</option>
+						<option value="none">ohne</option>
+					</select>
+					<button type="button" id="serial-send" class="btn btn-small" title="Text an die serielle Schnittstelle senden">Senden</button>
+				</div>
+
+				<h2 class="console-subhead">Host-COM-Port (Passthrough)</h2>
+				<div class="bridge-box" id="bridge-box">
+					<p class="hint">Leitet Bytes zwischen dem emulierten Amiga und einem echten seriellen Gerät am Host weiter (Web-Serial-API). Amiga-Ausgaben gehen an den Host-Port, Host-Eingaben landen in der Warteschlange für <code>serial.device</code>; die Konsole oben zeigt weiterhin die Amiga-Seite.</p>
+					<div class="bridge-row">
+						<label class="bridge-baud" for="bridge-baud">Baudrate
+							<select id="bridge-baud">
+								<option value="9600">9600</option>
+								<option value="19200">19200</option>
+								<option value="38400">38400</option>
+								<option value="57600">57600</option>
+								<option value="115200" selected>115200</option>
+							</select>
+						</label>
+						<button type="button" id="bridge-connect" class="btn btn-small">Host-COM-Port verbinden …</button>
+						<button type="button" id="bridge-disconnect" class="btn btn-small" disabled>Trennen</button>
+					</div>
+					<div class="bridge-status" id="bridge-status" aria-live="polite">Nicht verbunden</div>
+					<p class="hint" id="bridge-hint"></p>
 				</div>
 
 				<h2 class="console-subhead">Ereignisprotokoll</h2>

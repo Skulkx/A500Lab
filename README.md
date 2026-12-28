@@ -34,7 +34,11 @@ Tests gebraucht, nicht zum Betrieb.
   Disknamen, Größe/CRC32, LED (grün = Lesen, rot = Schreiben), Spur/Seite und
   den Speicherstatus. Ohne Diskette bootet KickSlopStart nicht (siehe Hinweise).
 - **Schnellsteuerung** unter dem Monitor: Pause/Weiter, Ton stumm/an,
-  Vollbild (Esc beendet es im Browser), CRT-Effekte.
+  Vollbild, CRT-Effekte. Das Vollbild umfasst die gesamte Bildschirmfläche mit
+  Canvas, Pause-/Idle-Overlay und CRT-Ebenen (Scanlines, Leuchtkraft, Vignette,
+  Flimmern bleiben also auch im Vollbild sichtbar); Esc beendet es im Browser,
+  Stop/Fehler verlassen es automatisch. Geänderte Einstellungen (Eingabe oder
+  ROM) zeigen dort einen Hinweis mit „Jetzt neu starten“.
 - **Bibliothek** (Reiter „Bibliothek“): Jede geladene ADF wird automatisch in
   IndexedDB abgelegt. Von dort in DF0/DF1 einlegen, exportieren oder löschen.
   Geänderte Disketten werden automatisch gespeichert (Schreibzugriffe holt die
@@ -44,20 +48,38 @@ Tests gebraucht, nicht zum Betrieb.
   wiederhergestellt. Ohne IndexedDB läuft alles weiter, dann aber nur im
   Arbeitsspeicher – die Seite weist oben und in der Bibliothek darauf hin.
 - **Eingabe** (Reiter „Eingabe“): Maus einfangen (Pointer Lock), Amiga-Tastatur,
-  Port 1 (Maus / Joystick per WASD+1/2 / Gamepad) und Port 2 (Joystick per
-  Pfeiltasten, WASD, Ziffernblock, Gamepad oder Aus). Geänderte
-  Eingabeeinstellungen gelten nach „Jetzt neu starten“. Klick in den Monitor
-  gibt Maus und Tastatur an den Amiga, ein Klick in ein Bedienfeld gibt die
-  Tastatur an den Browser zurück. Windows-/Meta-Taste = Amiga-Taste.
+  Port 1 (Maus / Joystick per WASD+1/2 / Joystick per Gamepad) und Port 2
+  (Joystick per Pfeiltasten, WASD, Ziffernblock, Gamepad oder Aus). Gamepads
+  und USB-Joysticks werden über die Gamepad-API erkannt und mit Namen
+  angezeigt; bis zu zwei Geräte lassen sich gleichzeitig an Port 1 und Port 2
+  betreiben (dasselbe Gerät nicht doppelt; Mischbetrieb mit Tastatur-Joystick
+  möglich). Vor dem Start einmal eine Taste am Controller drücken, damit der
+  Browser ihn meldet. Geänderte Einstellungen gelten nach „Jetzt neu starten“.
+  Klick in den Monitor gibt Maus und Tastatur an den Amiga, ein Klick in ein
+  Bedienfeld gibt die Tastatur an den Browser zurück. Windows-/Meta-Taste =
+  Amiga-Taste.
 - **Hardware** (Reiter „Hardware“): eigene SVG-Mainboard-Grafik mit
   anklickbaren Chips (68000, Agnus, Denise, Paula, CIA-A, CIA-B) und
-  Erklärtexten samt Einstellung im Emulator.
+  Erklärtexten samt Einstellung im Emulator. Darunter **Kickstart-ROM**:
+  Standard ist das eingebettete KickSlopStart; eigene ROMs lassen sich laden –
+  z. B. originales Kickstart 1.3 (256 KiB, 512 KiB) oder AROS (Haupt-ROM
+  `aros-amiga-m68k-rom.bin` 512 KiB plus Extended-ROM
+  `aros-amiga-m68k-ext.bin` 512 KiB). Eigene ROMs werden nur lokal in
+  IndexedDB gespeichert, nie hochgeladen und nie ins Repository übernommen;
+  „KickSlopStart verwenden“ stellt den Standard wieder her. Ein ROM-Wechsel im
+  laufenden Betrieb wirkt nach „Jetzt neu starten“.
 - **CRT-Effekte:** Scanlines, Leuchtkraft & Farbe, Vignette und Flimmern –
   reine CSS-Ebenen über dem Canvas, einzeln und als Ganzes abschaltbar,
-  Einstellung wird gespeichert.
+  Einstellung wird gespeichert; sie funktionieren auch im Vollbild.
 - **Konsole** (Reiter „Konsole“): serielle Ausgabe über `cfg.hook.serial`
-  (Bytes von `serial.device`), Eingabefeld zum Senden über `cfg.hook.serial.get`,
-  dazu ein Ereignisprotokoll der Oberfläche.
+  (Bytes von `serial.device`), Eingabefeld zum Senden über `cfg.hook.serial.get`
+  mit wählbarem Zeilenende (LF, CR, CR+LF, ohne), Empfangs- und Sendezähler
+  sowie Ereignisprotokoll. Darunter der **Host-COM-Port (Passthrough)**: Über
+  die Web-Serial-API des Browsers wird ein echtes serielles Gerät am Host
+  angeschlossen (Baudrate 9600–115200, 8N1). Amiga-Ausgaben gehen an den
+  Host-Port, Host-Eingaben landen in der Warteschlange für `serial.device`.
+  Ist die API nicht verfügbar, bleiben die Knöpfe deaktiviert und ein Hinweis
+  erscheint; die Konsole selbst funktioniert immer.
 
 ## Stand der Umsetzung
 
@@ -68,6 +90,7 @@ Tests gebraucht, nicht zum Betrieb.
 | 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren, Fallback ohne IndexedDB | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
 | 4 | Labor: CRT-Monitor mit abschaltbaren Effekten, A500-Mainboard-SVG mit Chips und Erklärtexten, serielle Konsole, Offline-Nachweis | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | nur Analyse: [Debugger-Analyse](docs/debugger-analyse.md) mit Änderungsvorschlag; Umsetzung wartet auf Freigabe |
+| Erweiterungen | CRT-Effekte im Vollbild, Kickstart-ROM-Auswahl (Original/AROS), mehrere Joysticks, COM-Port-Terminal + Host-Passthrough | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Nachbesserungen“ |
 
 ## Offline und Datenschutz
 
@@ -96,11 +119,25 @@ Tests gebraucht, nicht zum Betrieb.
 - **Ohne Diskette** zeigt KickSlopStart v0.2.74 in SAE (auch im
   Upstream-Beispiel) nach dem Start einen weißen Bildschirm statt des
   Insert-Disk-Bildschirms. Mit einer bootfähigen ADF in DF0 bootet er.
-- **Vollbild:** SAE schaltet den Canvas selbst in den Vollbildmodus; die
-  CSS-CRT-Ebenen und die Bedienelemente sind dann nicht sichtbar. Esc beendet
-  das Vollbild im Browser.
+- **Vollbild:** Das Vollbild zeigt die Bildschirmfläche mit CRT-Effekten
+  (schwarze Ränder bei abweichendem Seitenverhältnis); Bedienelemente sind
+  dabei nicht sichtbar. Esc beendet das Vollbild im Browser, Stop/Fehler
+  verlassen es automatisch.
+- **Eigene ROMs:** Der A500 bleibt als Hardware fest eingestellt (68000, OCS,
+  PAL, 512 KiB Chip + 512 KiB Slow). ROMs, die einen anderen Prozessor
+  verlangen (z. B. Kickstart 3.1 für A1200), werden mit passender deutscher
+  Meldung abgelehnt. Für AROS muss der Dateiname des Haupt-ROMs „aros“
+  enthalten (die Release-Dateien tun das) und das Extended-ROM geladen sein.
+- **Host-COM-Port:** Die Web-Serial-API muss der Browser bereitstellen
+  (Chrome, Edge, Firefox in sicheren Kontexten, z. B. `http://127.0.0.1` oder
+  `https`). Die eingestellte Baudrate ist die Host-Gegenstelle; die
+  Amiga-Software bestimmt ihr eigenes serielles Tempo. Mit echter serieller
+  Hardware wurde nicht getestet, wohl aber die komplette Brücke mit einem
+  simulierten Port.
 - **Gamepads** werden über die Gamepad-API des Browsers gelesen; vor dem Start
-  einmal eine Taste drücken, damit der Browser den Controller meldet.
+  einmal eine Taste drücken, damit der Browser den Controller meldet. Mit
+  physischen Controllern wurde nicht getestet (Test mit zwei synthetischen
+  Gamepads).
 - **Serielle Konsole:** KickSlopStart schreibt im Normalbetrieb nichts auf die
   serielle Schnittstelle; die Konsole zeigt Ausgaben von Software, die
   `serial.device` verwendet.
@@ -113,7 +150,8 @@ start.ps1 / start.sh     lokaler Server (127.0.0.1, python -m http.server)
 css/app.css              Gestaltung inkl. CRT-Effekte
 js/app.js                Start und Verdrahtung der Oberfläche
 js/emulator.js           einzige Schicht, die SAE anspricht
-js/storage.js            IndexedDB: ADF-Bibliothek und Einstellungen
+js/storage.js            IndexedDB: ADF-Bibliothek, Einstellungen, eigenes ROM
+js/serial-bridge.js      Host-COM-Port-Brücke (Web-Serial-API)
 js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
 js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
 js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte

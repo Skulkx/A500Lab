@@ -42,6 +42,9 @@ var A500Controls = (function() {
 		els.alertClose = $("alert-close");
 		els.restart = $("btn-restart");
 		els.restartNote = $("input-restart-note");
+		els.restartHint = $("restart-hint");
+		els.restartQuick = $("btn-restart-quick");
+		els.gamepadStatus = $("gamepad-status");
 
 		els.inputs = {
 			mouseCapture: $("in-mouse-capture"),
@@ -62,6 +65,7 @@ var A500Controls = (function() {
 		els.mute.addEventListener("click", function() { app.toggleMute(); });
 		els.fullscreen.addEventListener("click", function() { app.toggleFullscreen(); });
 		els.restart.addEventListener("click", function() { app.restart(); });
+		if (els.restartQuick) els.restartQuick.addEventListener("click", function() { app.restart(); });
 
 		els.inputs.mouseCapture.addEventListener("change", function() {
 			app.updateSettings({ mouseCapture: els.inputs.mouseCapture.checked });
@@ -90,8 +94,21 @@ var A500Controls = (function() {
 			});
 		});
 
-		window.addEventListener("gamepadconnected", refreshGamepads);
-		window.addEventListener("gamepaddisconnected", refreshGamepads);
+		window.addEventListener("gamepadconnected", function(ev) {
+			var pad = ev && ev.gamepad;
+			if (app) app.log("Joystick erkannt: " + (pad && pad.id ? pad.id : "Gerät") + (pad && typeof pad.index === "number" ? " (Index " + pad.index + ")" : ""), "info");
+			gamepadSig = "";
+			refreshGamepads(true);
+		});
+		window.addEventListener("gamepaddisconnected", function(ev) {
+			var pad = ev && ev.gamepad;
+			if (app) app.log("Joystick getrennt" + (pad && pad.id ? ": " + pad.id : ""), "info");
+			gamepadSig = "";
+			refreshGamepads(true);
+		});
+		/* Gamepads melden sich nur ueber Events; zusaetzlich regelmaessig pruefen,
+		   falls ein Browser Verbindungsaenderungen erst spaeter in getGamepads() zeigt. */
+		setInterval(function() { refreshGamepads(false); }, 1500);
 
 		/* CRT-Effekte */
 		els.crt = {
@@ -127,32 +144,67 @@ var A500Controls = (function() {
 			var panel = document.getElementById("panel-" + tab.getAttribute("data-tab"));
 			if (panel) panel.hidden = tab.getAttribute("data-tab") !== name;
 		}
-		if (name === "input") refreshGamepads();
+		if (name === "input") refreshGamepads(true);
 		if (app && app.onTabShown) app.onTabShown(name);
 	}
 
-	function refreshGamepads() {
+	/* Joystick-/Gamepad-Liste der Gamepad-API. Erkennt beliebig viele Geraete
+	   (Indizes 0..n; mindestens vier Steckplaetze), zeigt verbundene Geraete mit
+	   Namen an und laesst fuer Port 1 und Port 2 je ein Geraet auswaehlen. */
+	var gamepadSig = null;
+
+	function refreshGamepads(force) {
 		if (!app) return;
 		var pads = [];
 		try {
 			if (navigator.getGamepads) pads = navigator.getGamepads() || [];
 		} catch (e) { pads = []; }
 
+		var count = Math.max(4, pads.length || 0);
+		[0, 1].forEach(function(n) {
+			var cur = parseInt(app.state.settings.input["gamepad" + n], 10) || 0;
+			if (cur + 1 > count) count = cur + 1;
+		});
+
+		var list = [];
+		var sig = [];
+		for (var i = 0; i < count; i++) {
+			var pad = pads[i];
+			var on = !!(pad && pad.connected);
+			list.push({ index: i, connected: on, id: on ? String(pad.id || "Joystick") : "" });
+			sig.push(i + ":" + (on ? String(pad.id || "?") : "-"));
+		}
+		var signature = sig.join("|");
+		if (!force && signature === gamepadSig) return;
+		gamepadSig = signature;
+
 		[0, 1].forEach(function(n) {
 			var sel = n === 0 ? els.inputs.gamepad0 : els.inputs.gamepad1;
 			if (!sel) return;
-			var cur = app.state.settings.input["gamepad" + n];
+			var cur = parseInt(app.state.settings.input["gamepad" + n], 10) || 0;
 			while (sel.firstChild) sel.removeChild(sel.firstChild);
-			for (var i = 0; i < 4; i++) {
-				var pad = pads[i];
+			list.forEach(function(item) {
 				var opt = document.createElement("option");
-				opt.value = String(i);
-				opt.textContent = "Gamepad " + (i + 1) + (pad && pad.connected ? ": " + pad.id : " (nicht verbunden)");
+				opt.value = String(item.index);
+				opt.textContent = "Joystick " + (item.index + 1) + (item.connected ? ": " + item.id : " (nicht verbunden)");
 				sel.appendChild(opt);
-			}
+			});
 			sel.value = String(cur);
 			if (sel.value !== String(cur)) sel.value = "0";
 		});
+
+		if (els.gamepadStatus) {
+			var found = list.filter(function(x) { return x.connected; });
+			if (!found.length) {
+				els.gamepadStatus.textContent = "Keine Joysticks erkannt – Gamepad/Joystick anschließen und eine Taste drücken. Alternativ Tastatur-Joystick an einem Port wählen.";
+				els.gamepadStatus.className = "gamepad-status";
+			} else {
+				els.gamepadStatus.textContent = "Erkannt: " + found.map(function(x) {
+					return "Joystick " + (x.index + 1) + " – " + x.id;
+				}).join(" · ");
+				els.gamepadStatus.className = "gamepad-status has-pads";
+			}
+		}
 	}
 
 	/* Formular auf die aktuellen Einstellungen setzen. */
@@ -163,7 +215,7 @@ var A500Controls = (function() {
 		els.inputs.port1.value = settings.input.port1;
 		if (els.inputs.port0.selectedIndex < 0) els.inputs.port0.value = "mouse";
 		if (els.inputs.port1.selectedIndex < 0) els.inputs.port1.value = "joyemu-arrows";
-		refreshGamepads();
+		refreshGamepads(true);
 		refresh();
 	}
 
@@ -201,6 +253,7 @@ var A500Controls = (function() {
 		els.mute.title = muted ? "Ton ist stummgeschaltet – klicken zum Einschalten" : "Ton ist an – klicken zum Stummschalten";
 
 		if (els.restartNote) els.restartNote.hidden = !s.configDirty;
+		if (els.restartHint) els.restartHint.hidden = !s.configDirty;
 
 		var inp = s.settings.input;
 		if (els.inputs.gamepad0Row) els.inputs.gamepad0Row.hidden = inp.port0 !== "joy";

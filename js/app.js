@@ -51,10 +51,15 @@
 				vignette: true,
 				flicker: true
 			}
-		}
+		},
+		/* Aktives Kickstart-ROM: eingebettetes KickSlopStart oder eigene Datei (z. B. Kickstart 1.3, AROS). */
+		rom: makeEmbeddedRom()
 	};
 
-	var appliedConfig = null; /* Schnappschuss der Eingabe beim letzten Start */
+	var appliedConfig = null; /* Schnappschuss der Eingabe/ROM beim letzten Start */
+
+	var ROM_SIZES_MAIN = [262144, 524288, 1048576];
+	var ROM_SIZES_EXT = [262144, 524288];
 
 	function $(id) { return document.getElementById(id); }
 
@@ -81,6 +86,48 @@
 
 	function runningish() {
 		return state.phase === "running" || state.phase === "paused";
+	}
+
+	/*---------------------------------------------------------------*/
+	/* Kickstart-ROM */
+
+	function makeEmbeddedRom() {
+		return {
+			mode: "embedded",
+			name: (typeof ROM_KICKSLOP !== "undefined") ? ROM_KICKSLOP.name : "KickSlopStart",
+			size: (typeof ROM_KICKSLOP !== "undefined") ? ROM_KICKSLOP.size : 262144,
+			crc32: null,
+			data: null,
+			ext: null,
+			version: (typeof ROM_KICKSLOP !== "undefined") ? ROM_KICKSLOP.version : "",
+			sha256: (typeof ROM_KICKSLOP !== "undefined") ? ROM_KICKSLOP.sha256 : ""
+		};
+	}
+
+	function romSnapshotKey() {
+		var r = state.rom;
+		if (!r || r.mode !== "custom") return "embedded";
+		return "custom|" + r.name + "|" + r.size + "|" + (r.crc32 >>> 0) + "|" +
+			(r.ext ? (r.ext.name + ":" + r.ext.size + ":" + (r.ext.crc32 >>> 0)) : "-");
+	}
+
+	function shortText(s, max) {
+		s = String(s || "");
+		return s.length > max ? s.slice(0, max - 1) + "…" : s;
+	}
+
+	function romDisplayName() {
+		var r = state.rom;
+		if (r.mode !== "custom") return "KickSlopStart " + (r.version || "") + " (eingebettet)";
+		return r.name + (r.ext ? " + " + r.ext.name : "");
+	}
+
+	function romShortLabel() {
+		var r = state.rom;
+		if (r.mode !== "custom") return "KickSlopStart · 256K";
+		var kb = Math.round(r.size / 1024);
+		var nm = r.name.replace(/\.(rom|bin)$/i, "");
+		return shortText(nm + " · " + kb + "K", 24);
 	}
 
 	/*---------------------------------------------------------------*/
@@ -149,6 +196,7 @@
 	/* Einstellungen fuer SAE */
 
 	function buildConfigOptions() {
+		var r = state.rom;
 		return {
 			videoId: "screen",
 			audioApi: "auto",
@@ -159,7 +207,14 @@
 				port1: state.settings.input.port1,
 				gamepad0: state.settings.input.gamepad0,
 				gamepad1: state.settings.input.gamepad1
-			}
+			},
+			rom: (r.mode === "custom") ? {
+				name: r.name,
+				data: r.data,
+				crc32: r.crc32,
+				ext: r.ext ? { name: r.ext.name, data: r.ext.data, crc32: r.ext.crc32 } : null
+			} : null,
+			disks: [state.drives[0] || null, state.drives[1] || null]
 		};
 	}
 
@@ -167,7 +222,8 @@
 		return JSON.stringify({
 			mouseCapture: state.settings.mouseCapture !== false,
 			keyboard: state.settings.keyboard !== false,
-			input: state.settings.input
+			input: state.settings.input,
+			rom: romSnapshotKey()
 		});
 	}
 
@@ -251,7 +307,7 @@
 			if (["joyemu-arrows", "joyemu-wasd", "joyemu-numpad", "joy", "none"].indexOf(saved.input.port1) >= 0) s.input.port1 = saved.input.port1;
 			["gamepad0", "gamepad1"].forEach(function(k) {
 				var n = parseInt(saved.input[k], 10);
-				if (!isNaN(n) && n >= 0 && n <= 3) s.input[k] = n;
+				if (!isNaN(n) && n >= 0 && n <= 15) s.input[k] = n;
 			});
 		}
 		if (saved.crt && typeof saved.crt === "object") {
@@ -262,11 +318,191 @@
 	}
 
 	/*---------------------------------------------------------------*/
+	/* Kickstart-ROM: Auswahl, Anzeige, lokale Ablage */
+
+	function renderRomUI() {
+		var r = state.rom;
+		var custom = r.mode === "custom";
+		var nameEl = $("rom-name"), metaEl = $("rom-meta");
+		if (nameEl) nameEl.textContent = custom ? r.name : ("KickSlopStart " + (r.version || "") + " (eingebettet)");
+		if (metaEl) {
+			metaEl.textContent = custom
+				? (formatBytes(r.size) + " Bytes · CRC32 " + hex8(r.crc32) +
+					((state.storageAvailable && state.storageReady) ? " · lokal gespeichert" : " · nur diese Sitzung"))
+				: (formatBytes(r.size) + " Bytes · SHA-256 " + String(r.sha256 || "").slice(0, 16) + "… · MIT-Lizenz");
+		}
+		var ext = custom ? r.ext : null;
+		var extName = $("rom-ext-name"), extMeta = $("rom-ext-meta");
+		if (extName) extName.textContent = ext ? ext.name : "kein Extended-ROM";
+		if (extMeta) extMeta.textContent = ext ? (formatBytes(ext.size) + " Bytes · CRC32 " + hex8(ext.crc32)) : "\u00a0";
+
+		var extFile = $("rom-ext-file");
+		if (extFile) extFile.disabled = !custom;
+		var extButton = $("rom-ext-button");
+		if (extButton) {
+			extButton.classList.toggle("is-disabled", !custom);
+			extButton.title = custom ? "Extended-ROM für AROS (aros-amiga-m68k-ext.bin, 512 KiB)" : "Zuerst ein eigenes Kickstart-ROM wählen";
+		}
+		var extClear = $("rom-ext-clear");
+		if (extClear) extClear.disabled = !ext;
+		var reset = $("rom-reset");
+		if (reset) reset.disabled = !custom;
+
+		var facts = $("board-rom-info");
+		if (facts) {
+			facts.textContent = custom
+				? (r.name + (ext ? " + " + ext.name : "") + " (" + Math.round(r.size / 1024) + " KiB)")
+				: ("KickSlopStart " + (r.version || "") + " (256 KiB)");
+		}
+		if (window.A500Board && A500Board.setRomLabel) A500Board.setRomLabel(romShortLabel());
+	}
+
+	function persistRom() {
+		if (!state.storageAvailable || !state.storageReady) return;
+		var r = state.rom;
+		var payload = null;
+		if (r.mode === "custom") {
+			payload = {
+				mode: "custom",
+				name: r.name,
+				size: r.size,
+				crc32: r.crc32,
+				data: r.data,
+				ext: r.ext ? { name: r.ext.name, size: r.ext.size, crc32: r.ext.crc32, data: r.ext.data } : null
+			};
+		}
+		A500Storage.setSetting("rom", payload).catch(function(err) {
+			log("ROM-Auswahl konnte nicht gespeichert werden: " + ((err && err.message) || err), "warn");
+		});
+	}
+
+	function restoreRom(saved) {
+		try {
+			if (!saved || saved.mode !== "custom" || !saved.data) return false;
+			var data = A500Storage.toBytes(saved.data);
+			if (ROM_SIZES_MAIN.indexOf(data.length) < 0) return false;
+			var ext = null;
+			if (saved.ext && saved.ext.data) {
+				var edata = A500Storage.toBytes(saved.ext.data);
+				if (ROM_SIZES_EXT.indexOf(edata.length) >= 0) {
+					ext = {
+						name: String(saved.ext.name || "extended.rom"),
+						data: edata,
+						size: edata.length,
+						crc32: (typeof saved.ext.crc32 === "number") ? (saved.ext.crc32 >>> 0) : crc32(edata)
+					};
+				}
+			}
+			state.rom = {
+				mode: "custom",
+				name: String(saved.name || "kickstart.rom"),
+				data: data,
+				size: data.length,
+				crc32: (typeof saved.crc32 === "number") ? (saved.crc32 >>> 0) : crc32(data),
+				ext: ext
+			};
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	function loadRomFile(kind, file) {
+		if (!file) return;
+		clearError();
+		readFileBytes(file, function(err, bytes) {
+			if (err) { showError(err.message); return; }
+			var name = file.name || (kind === "ext" ? "extended.rom" : "kickstart.rom");
+			var size = bytes ? bytes.length : 0;
+
+			if (kind === "ext") {
+				if (state.rom.mode !== "custom") {
+					showError("Bitte zuerst ein eigenes Kickstart-ROM wählen, bevor ein Extended-ROM geladen wird.");
+					return;
+				}
+				if (ROM_SIZES_EXT.indexOf(size) < 0) {
+					showError("„" + name + "“ ist kein gültiges Extended-ROM (erwartet 256 KiB oder 512 KiB, erhalten " + formatBytes(size) + " Bytes).");
+					return;
+				}
+				state.rom.ext = { name: name, data: bytes, size: size, crc32: crc32(bytes) };
+				log("Extended-ROM geladen: „" + name + "“ (" + formatBytes(size) + " Bytes, CRC32 " + hex8(state.rom.ext.crc32) + ")", "info");
+			} else {
+				if (ROM_SIZES_MAIN.indexOf(size) < 0) {
+					showError("„" + name + "“ ist kein gültiges Kickstart-ROM (erwartet 256 KiB, 512 KiB oder 1 MiB, erhalten " + formatBytes(size) + " Bytes). Für AROS gehört das 512-KiB-Haupt-ROM (aros-amiga-m68k-rom.bin) hierher.");
+					return;
+				}
+				/* Ein AROS-Extended-ROM nur behalten, wenn das neue Haupt-ROM ebenfalls ein AROS-ROM ist. */
+				var keepExt = (state.rom.mode === "custom" && /aros/i.test(name)) ? state.rom.ext : null;
+				state.rom = { mode: "custom", name: name, data: bytes, size: size, crc32: crc32(bytes), ext: keepExt };
+				log("Kickstart-ROM geladen: „" + name + "“ (" + formatBytes(size) + " Bytes, CRC32 " + hex8(state.rom.crc32) + ")", "info");
+				if (/aros/i.test(name) && !keepExt)
+					log("Hinweis: Für AROS wird zusätzlich das Extended-ROM (aros-amiga-m68k-ext.bin) benötigt.", "warn");
+			}
+
+			updateDirtyState();
+			renderRomUI();
+			refreshUI();
+			persistRom();
+		});
+	}
+
+	function resetRom() {
+		state.rom = makeEmbeddedRom();
+		updateDirtyState();
+		renderRomUI();
+		refreshUI();
+		persistRom();
+		log("Wieder eingebettetes KickSlopStart-ROM gewählt (gilt ab dem nächsten Start)", "info");
+	}
+
+	function clearRomExt() {
+		if (state.rom.mode !== "custom" || !state.rom.ext) return;
+		state.rom.ext = null;
+		updateDirtyState();
+		renderRomUI();
+		refreshUI();
+		persistRom();
+		log("Extended-ROM entfernt", "info");
+	}
+
+	function bindRomUi() {
+		var main = $("rom-main-file"), ext = $("rom-ext-file"), reset = $("rom-reset"), extClear = $("rom-ext-clear");
+		if (main) main.addEventListener("change", function() {
+			var f = main.files && main.files[0];
+			main.value = "";
+			if (f) loadRomFile("main", f);
+		});
+		if (ext) ext.addEventListener("change", function() {
+			var f = ext.files && ext.files[0];
+			ext.value = "";
+			if (f) loadRomFile("ext", f);
+		});
+		if (reset) reset.addEventListener("click", resetRom);
+		if (extClear) extClear.addEventListener("click", clearRomExt);
+	}
+
+	/*---------------------------------------------------------------*/
 	/* Steuerung */
 
 	function start() {
 		if (!(state.phase === "stopped" || state.phase === "error")) return;
 		clearError();
+
+		/* Zwei Gamepad-Ports duerfen nicht dasselbe Geraet verwenden (SAE lehnt das sonst ab). */
+		var inp = state.settings.input;
+		if (inp.port0 === "joy" && inp.port1 === "joy" && Number(inp.gamepad0) === Number(inp.gamepad1)) {
+			showError("Dasselbe Gamepad kann nicht gleichzeitig an Port 1 und Port 2 verwendet werden. Bitte zwei verschiedene Joysticks auswählen oder einen Port auf Tastatur-Joystick stellen.");
+			return;
+		}
+
+		/* AROS braucht zusaetzlich das Extended-ROM; vorab pruefen, damit SAE gar nicht
+		   erst mit fehlenden ROM-Dateien initialisiert wird. */
+		if (state.rom.mode === "custom" && /aros/i.test(state.rom.name) && !state.rom.ext) {
+			showError("Für das AROS-ROM wird zusätzlich das Extended-ROM benötigt (aros-amiga-m68k-ext.bin). Bitte im Reiter „Hardware“ unter „Kickstart-ROM“ auswählen.");
+			setPhase("error");
+			return;
+		}
+
 		setPhase("starting", "Startet …");
 
 		try {
@@ -345,12 +581,18 @@
 		persistSettingsSoon();
 	}
 
+	/* Vollbild ueber die Fullscreen-API auf die Bildschirmflaeche (#crt-bezel):
+	   Canvas, CRT-Ebenen und Pause-/Idle-Overlays sind darin enthalten. */
 	function toggleFullscreen() {
 		if (!runningish()) return;
-		var want = !state.fullscreen;
-		var err = emu.screen(want);
-		if (err !== SAEE_None) {
-			showError(a500FehlerText(err));
+		if (state.fullscreen || A500Monitor.isFullscreen()) {
+			A500Monitor.exitFullscreen().catch(function(err) {
+				showError("Vollbild konnte nicht beendet werden: " + ((err && err.message) || String(err || "unbekannter Fehler")));
+			});
+		} else {
+			A500Monitor.enterFullscreen().catch(function(err) {
+				showError("Vollbild konnte nicht geöffnet werden: " + ((err && err.message) || String(err || "unbekannter Fehler")));
+			});
 		}
 	}
 
@@ -690,16 +932,23 @@
 	}
 
 	function loadPersistedState() {
+		var savedSettings = null;
 		return A500Storage.getSetting("settings", null).then(function(saved) {
+			savedSettings = saved;
 			if (saved && typeof saved === "object") mergeSettings(saved);
+			return A500Storage.getSetting("rom", null);
+		}).then(function(savedRom) {
+			if (restoreRom(savedRom))
+				log("Eigenes Kickstart-ROM aus lokaler Ablage geladen: „" + state.rom.name + "“", "info");
 			A500Controls.renderSettings(state.settings);
 			if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
+			renderRomUI();
 			var mounts = [];
-			if (saved && saved.drives) {
-				if (typeof saved.drives.df0 === "string" && saved.drives.df0)
-					mounts.push(mountFromLibrary(0, saved.drives.df0, { persist: false, quiet: true }));
-				if (typeof saved.drives.df1 === "string" && saved.drives.df1)
-					mounts.push(mountFromLibrary(1, saved.drives.df1, { persist: false, quiet: true }));
+			if (savedSettings && savedSettings.drives) {
+				if (typeof savedSettings.drives.df0 === "string" && savedSettings.drives.df0)
+					mounts.push(mountFromLibrary(0, savedSettings.drives.df0, { persist: false, quiet: true }));
+				if (typeof savedSettings.drives.df1 === "string" && savedSettings.drives.df1)
+					mounts.push(mountFromLibrary(1, savedSettings.drives.df1, { persist: false, quiet: true }));
 			}
 			return Promise.all(mounts);
 		});
@@ -754,12 +1003,13 @@
 			A500Monitor.setRunning(true);
 			if (state.settings.muted) emu.mute(true);
 			var via = emu.getAudioApi() === "worklet" ? "AudioWorklet" : "ScriptProcessor";
-			log("Emulator gestartet – Audio über " + via +
+			log("Emulator gestartet – ROM: " + romDisplayName() + ", Audio über " + via +
 				(emu.getAudioFallbackUsed() ? " (Worklet-Rückfall)" : ""), "ok");
 		});
 
 		emu.on("stopped", function() {
 			state.paused = false;
+			if (A500Monitor.isFullscreen()) A500Monitor.exitFullscreen().catch(function() {});
 			state.fullscreen = false;
 			A500Monitor.reset();
 			A500Monitor.setRunning(false);
@@ -795,11 +1045,6 @@
 			log(p ? "Emulation angehalten (Pause)" : "Emulation fortgesetzt", "info");
 		});
 
-		emu.on("screened", function(s) {
-			state.fullscreen = !!s;
-			refreshUI();
-		});
-
 		emu.on("ledPower", function(on) {
 			A500Monitor.setPower(on);
 		});
@@ -822,6 +1067,7 @@
 
 		emu.on("serial", function(charCode) {
 			if (window.A500Debug) A500Debug.serialByte(charCode);
+			if (window.A500SerialBridge) A500SerialBridge.onAmigaByte(charCode);
 		});
 
 		emu.on("error", function(err, msg) {
@@ -857,6 +1103,11 @@
 		persistSettings: persistSettingsSoon,
 		persistSettingsNow: persistSettingsNow,
 		updateSettings: updateSettings,
+		loadRomFile: loadRomFile,
+		resetRom: resetRom,
+		clearRomExt: clearRomExt,
+		persistRom: persistRom,
+		renderRomUI: renderRomUI,
 		notify: notify,
 		showError: showError,
 		clearError: clearError,
@@ -897,15 +1148,18 @@
 		app.emu = emu;
 		emu.init();
 
-		A500Monitor.init();
+		A500Monitor.init(app);
+		A500SerialBridge.init(app);
 		A500Debug.init(app);
 		A500Board.init(app);
+		bindRomUi();
 		bindEmulatorEvents();
 		bindPageLifecycle();
 		A500Controls.init(app);
 		A500Drives.init(app);
 		A500Library.init(app);
 		A500Controls.renderSettings(state.settings);
+		renderRomUI();
 
 		var info = emu.getRomInfo();
 		log("A500 Lab bereit – KickSlopStart " + info.version + ", SAE " + emu.getVersion(), "ok");

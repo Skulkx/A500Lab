@@ -166,7 +166,7 @@ Geprüfte Schritte (Ergebnis in Chrome `file://` bzw. `http://`):
 | DF1: Drag & Drop (synthetisches `drop`-Event mit `DataTransfer`/`File`) | Diskette eingelegt, Name „drag-drop.adf“, `getDisk(1)` liefert sie |
 | DF1 auswerfen im Lauf / erneut einlegen | `getDisk(1)` null, UI „Keine Diskette eingelegt“, Eject deaktiviert; danach wieder eingelegt und von SAE erkannt |
 | DF0 auswerfen im Lauf | `getDisk(0)` null, Spuranzeige zurück auf „–“ |
-| Vollbild | `document.fullscreenElement` = CANVAS, `cfg.hook.event.screened` → Status/Knopf „⛶ Fenster“; Verlassen über `document.exitFullscreen()` → Knopf „⛶ Vollbild“ (im echten Browser beendet Esc das Vollbild; im Headless-Browser löst Esc die Browser-Vollbildtaste nicht aus) |
+| Vollbild | `document.fullscreenElement` = CANVAS, `cfg.hook.event.screened` → Status/Knopf „⛶ Fenster“; Verlassen über `document.exitFullscreen()` → Knopf „⛶ Vollbild“ (im echten Browser beendet Esc das Vollbild; im Headless-Browser löst Esc die Browser-Vollbildtaste nicht aus). **Hinweis:** Später umgestellt auf Vollbild der gesamten Bildschirmfläche inklusive CRT-Ebenen – siehe „Nachbesserungen“ unten. |
 | Eingabe ändern im Lauf (Mausfang aus) | `configDirty` = true, Hinweis „… erst nach einem Neustart …“ sichtbar |
 | „Jetzt neu starten“ | Emulator stoppt und startet neu, Status „Läuft“; `cfg.video.cursor = SAEC_Config_Video_Cursor_Hide` |
 | Gamepad an Port 2 = Index 3 (nicht verbunden) | Fehlermeldung „Der gewählte Gamecontroller ist nicht verbunden. Bitte Controller anschließen und neu starten.“, Status „Fehler“; danach ohne Gamepad wieder startbar und stoppbar |
@@ -349,9 +349,10 @@ und `start.sh 8092` (Git Bash unter Windows) liefern beide HTTP 200 auf
 
 ### Nicht geprüft / Einschränkungen
 
-- Im Vollbild (SAE-`screen()`) ist nur der Canvas im Vollbild; die
-  CSS-CRT-Ebenen und Bedienelemente sind dort nicht sichtbar (Esc beendet das
-  Vollbild im echten Browser).
+- ~~Im Vollbild (SAE-`screen()`) ist nur der Canvas im Vollbild; die
+  CSS-CRT-Ebenen und Bedienelemente sind dort nicht sichtbar.~~ **Behoben:**
+  Vollbild wird jetzt auf die Bildschirmfläche inklusive CRT-Ebenen angefordert
+  (siehe „Nachbesserungen“ unten). Esc beendet das Vollbild im echten Browser.
 - Die Mainboard-Grafik ist eine stilisierte eigene Darstellung, kein
   maßstabsgetreuer Nachbau; die serielle Konsole zeigt nur Daten, die
   emulierte Software über `serial.device` sendet (KickSlopStart schweigt im
@@ -367,3 +368,156 @@ beschreibt, wie SAE intern CPU-Register (`SAER_CPU_regs`) und Speicher
 und macht einen Änderungsvorschlag für eine öffentliche Debug-Schnittstelle in
 SAE. Es wurde kein Kern-Patch vorgenommen; die Umsetzung wartet auf Freigabe.
 Keine Tests, da nichts implementiert wurde.
+
+---
+
+## Nachbesserungen (28.12.2026)
+
+Vier Erweiterungen auf Wunsch, geprüft mit dem Skript `extras-test.js`
+(Playwright) auf **allen sechs Kombinationen** Chrome/Edge/Firefox ×
+`file://`/`http://127.0.0.1` – **alle bestanden, keine unerwarteten
+JS-/Konsolenfehler**. Zusätzlich Regression der bestehenden Skripte
+(`phase2-test.js`, `phase3-test.js`, `phase4-test.js`) auf Chrome `file://` und
+`http://`, Firefox `file://` und `http://` (Schnelllauf), Edge `file://`
+(Schnelllauf) – bestanden.
+
+### 1. CRT-Effekte im Vollbild
+
+- Das Vollbild wird nicht mehr über SAEs `sae.screen()` auf den Canvas allein
+  angefordert, sondern über die Fullscreen-API auf die neue Bildschirmfläche
+  `#crt-bezel` (enthält `.screen-wrap` mit Canvas, `.crt-fx`-Ebenen, Pause- und
+  Idle-Overlay). `js/ui/monitor.js` verwaltet `enterFullscreen()`,
+  `exitFullscreen()` und den `fullscreenchange`-Handler; `js/app.js` schaltet
+  nur noch um. Stop/Fehler verlassen das Vollbild automatisch.
+- CSS: `#crt-bezel:fullscreen` füllt den Bildschirm schwarz, `.screen-wrap`
+  wird mittig mit Seitenverhältnis 720:568 dargestellt
+  (`width: min(100vw, calc(100vh * 720 / 568))`). Die Ebenen `.screen-idle`,
+  `.screen-pause` und `.crt-fx` liegen jetzt passend zu `.screen-wrap`
+  (`inset: 0`), sodass sie in jedem Modus deckungsgleich mit dem Canvas sind.
+
+| Prüfung | Ergebnis |
+|---|---|
+| `document.fullscreenElement` nach Klick auf „Vollbild“ | `#crt-bezel`; Status „Fenster“; Canvas und CRT-Ebenen liegen darin |
+| Geometrie (Chrome, 1440 × 1000) | Rahmen 1440 × 1000; Bildschirmfläche 1268 × 1000 bei (86, 0) – 720:568 mittig; `.crt-fx` exakt gleiche Maße/Position; Canvas füllt die Fläche |
+| CRT-Ebenen im Vollbild | alle vier aktiv (`hidden=false`, `display≠none`), Canvas-Filter `saturate(1.14) contrast(1.04) brightness(1.04)`; Screenshot zeigt Scanlines, Vignette, Leuchtkraft |
+| Leuchtkraft im Vollbild umschalten | aus → Filter `none`, wieder an → Filter zurück |
+| Stop im Vollbild | Vollbild wird verlassen, Status „Bereit“, Knopf „Vollbild“ |
+| Erneut starten → Vollbild → `document.exitFullscreen()` | Status/Knopf aktualisiert |
+
+### 2. Kickstart-ROM auswählen (Original-ROM, AROS)
+
+- Reiter „Hardware“ → „Kickstart-ROM“: aktuelles ROM (Name, Größe, CRC32/SHA-256,
+  Quelle), optionales Extended-ROM, Knöpfe „Kickstart-ROM wählen …“ (256 KiB,
+  512 KiB oder 1 MiB), „Extended-ROM wählen …“ (256/512 KiB, nur bei eigenem
+  ROM), „Extended entfernen“, „KickSlopStart verwenden“ (zurück zum
+  eingebetteten ROM). Eigene ROMs werden nur lokal in IndexedDB (`rom`)
+  gespeichert und nie hochgeladen; ohne IndexedDB gelten sie für die Sitzung.
+- `js/emulator.js`: `configure({ rom })` setzt `cfg.memory.rom` und optional
+  `cfg.memory.extRom` (Name mit kleingeschriebenem „aros“ wird für SAE
+  normalisiert, damit der AROS-Pfad greift). Ohne `rom` bleibt KickSlopStart.
+- `js/app.js`: Prüfung der Größen, Vorabprüfung „AROS ohne Extended-ROM“ mit
+  verständlicher Meldung (bevor SAE gestartet wird), ROM-Wechsel im laufenden
+  Betrieb setzt `configDirty` → Hinweis „Einstellungen geändert …“ in der
+  Schnellsteuerung und im Eingabe-Reiter mit „Jetzt neu starten“.
+- **SAE-Stabilität:** Nach jedem Stop sowie nach einem fehlgeschlagenen Start
+  wird beim nächsten Start eine frische `ScriptedAmigaEmulator`-Instanz
+  angelegt und Modell, ROM, Laufwerke (aus dem App-Zustand), Video, Audio und
+  Eingabe neu gesetzt. Grund: Wurde der Emulator sehr kurz nach einem Neustart
+  wieder gestoppt, blieb SAE beim nächsten AROS-Start in einem Alt-Zustand
+  hängen (PC `fe9878`, dunkler Bildschirm). Mit frischer Instanz bootet AROS
+  in dieser Abfolge zuverlässig (PC `fe8f1a`, Logo).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Standard | „KickSlopStart v0.2.74 (eingebettet)“, 262.144 Bytes, SHA-256, MIT; Extended-/Reset-Knopf deaktiviert |
+| Ungültiges ROM (1.000 Bytes) | Meldung „… kein gültiges Kickstart-ROM (erwartet 256 KiB, 512 KiB oder 1 MiB …)“; Auswahl bleibt eingebettet |
+| Originales Kickstart 1.3 (256 KiB, CRC32 `C4F0F55F`) | geladen, UI + Mainboard-Beschriftung aktualisiert; Start → Insert-Disk-Bildschirm (Hand mit Diskette, 4 Farben, Helligkeit 244 statt weiß 255), `cfg.memory.rom.crc32` passt, kein Extended-ROM |
+| ROM-Wechsel im Lauf (Reset auf eingebettet) | `configDirty=true`, Hinweis in Schnellsteuerung (`#restart-hint`) und Eingabe-Reiter; „Jetzt neu starten“ übernimmt das eingebettete ROM |
+| AROS-Haupt-ROM ohne Extended-ROM | Start wird mit Meldung abgelehnt („Für das AROS-ROM wird zusätzlich das Extended-ROM benötigt (aros-amiga-m68k-ext.bin) …“), Status „Fehler“ |
+| AROS (`aros-amiga-m68k-rom.bin` + `aros-amiga-m68k-ext.bin`, je 512 KiB) | geladen, Extended-Anzeige + CRC32; Start → AROS-Logo erscheint (15 Farben, Helligkeit ≈ 1), `cfg.memory.rom.name` = `aros-amiga-m68k-rom.bin`, `extRom.name` = `aros-amiga-m68k-ext.bin`, Größe 524.288 |
+| Reload | AROS-Paar aus IndexedDB wiederhergestellt; „Extended entfernen“ → kein Extended-ROM; „KickSlopStart verwenden“ + Reload → wieder eingebettet |
+| Abfolge KickSlopStart → Kickstart 1.3 → Reset/Neustart → Stop → AROS | AROS bootet (frische SAE-Instanz) |
+
+Getestet mit eigenen ROM-Dateien außerhalb des Repositories (Kickstart 1.3 aus
+dem eigenen Bestand, AROS-Builds `aros-amiga-m68k-rom.bin`/`-ext.bin` aus dem
+SAE-Repository); im Repository liegen nur KickSlopStart und `embed-rom.py`.
+
+### 3. Ein bis mehrere Joysticks
+
+- Reiter „Eingabe“: Statuszeile „Erkannt: Joystick 1 – <Name> · Joystick 2 –
+  <Name>“ (bzw. Hinweis, wenn keiner erkannt ist), Auswahllisten für Port 1
+  (Mausbuchse) und Port 2 (Joystickbuchse) mit allen von
+  `navigator.getGamepads()` gelieferten Geräten (Indizes 0…n, mindestens vier
+  Plätze, nicht verbundene mit „(nicht verbunden)“). Aktualisierung bei
+  `gamepadconnected`/`gamepaddisconnected` (mit Protokolleintrag) und alle
+  1,5 s; Erkennung/Änderungen werden nur bei tatsächlicher Änderung neu
+  aufgebaut.
+- Beide Ports können gleichzeitig auf Joystick (Gamepad) stehen. Gleicher
+  Geräte-Index auf beiden Ports wird vor dem Start mit klarer Meldung
+  abgelehnt; ein nicht verbundenes Gerät liefert weiterhin die deutsche
+  SAE-Fehlermeldung. Mischbetrieb (Gamepad + Tastatur-Joystick) funktioniert.
+- Persistenz: Gamepad-Indizes 0…15 werden gespeichert/geladen.
+
+Automatisiert mit zwei synthetischen Gamepads (Gamepad-API überschrieben):
+
+| Prüfung | Ergebnis |
+|---|---|
+| Erkennung | „Erkannt: Joystick 1 – Fake Pad Alpha (Vendor: 1234) · Joystick 2 – Fake Pad Beta (Vendor: 5678)“; Protokoll: „Joystick erkannt: … (Index 1)“ |
+| Auswahllisten | Einträge „Joystick 1: Fake Pad Alpha …“, „Joystick 2: Fake Pad Beta …“, „Joystick 3/4 (nicht verbunden)“ |
+| Gleicher Index an beiden Ports | Start abgelehnt: „Dasselbe Gamepad kann nicht gleichzeitig an Port 1 und Port 2 verwendet werden. …“, Status bleibt „Bereit“ |
+| Zwei Gamepads (Index 0 an Port 1, Index 1 an Port 2) | Start läuft; `cfg.ports[0/1].type = Joy`, `device` 0 bzw. 1 |
+| Eingaben | Linke Richtung + Feuer auf Pad 1, oben + Feuer auf Pad 2 → `SAER.input.JOY0DAT()` 0 → 0xFF00 (65280), `JOY1DAT()` 0 → 0x0100 (256) |
+| Trennen von Pad 2 im Lauf | Status zeigt nur noch Pad 1, Liste „Joystick 2 (nicht verbunden)“ |
+| Nicht verbundenes Gerät (Index 3/„Joystick 4“) | „Der gewählte Gamecontroller ist nicht verbunden. …“, Status „Fehler“ |
+| Mischbetrieb | Gamepad an Port 1 + Pfeiltasten-Joystick an Port 2 startet (`type` 2/3) |
+
+Nicht mit physischer Hardware getestet (kein Controller im Testsystem).
+
+### 4. COM-Port: Terminal und Host-Passthrough
+
+**Terminal (Serielle Konsole):**
+- Zeilenenden: CR, LF und CRLF werden als ein Umbruch dargestellt (CR-only-
+  Ausgaben erzeugen ebenfalls Zeilenumbrüche); Backspace und nicht druckbare
+  Bytes wie bisher.
+- Senden: Auswahl des Zeilenendes (LF, CR, CR+LF, ohne) neben dem Eingabefeld;
+  Empfangs- und Sendezähler getrennt („26 Bytes“ / „0 gesendet“); „Leeren“
+  setzt beide zurück; Protokolleintrag nennt Bytezahl und Zeilenende.
+
+**Host-COM-Port (Web-Serial-Brücke, `js/serial-bridge.js`):**
+- „Host-COM-Port verbinden …“ öffnet die Port-Auswahl des Browsers
+  (`navigator.serial.requestPort()`), öffnet den Port mit der gewählten
+  Baudrate (9600 … 115200, 8N1), liest Host→Amiga in einer Schleife und
+  schreibt Amiga→Host gebündelt (4 ms) in den WritableStream. Host→Amiga-Bytes
+  gehen über `emu.serialSend()` in die Warteschlange von
+  `cfg.hook.serial.get()`, Amiga→Host-Bytes stammen aus dem `serial`-Event
+  (`cfg.hook.serial.put`). Statuszeile mit Gerät, Baudrate und Zählern
+  (Host→Amiga / Amiga→Host), „Trennen“, Fehleranzeige, Protokoll.
+- Ist die Web-Serial-API nicht verfügbar, sind die Knöpfe deaktiviert und ein
+  Hinweis wird angezeigt (Konsole bleibt nutzbar). In der Testumgebung meldeten
+  Chrome 159, Edge 159 und Firefox 162 `navigator.serial` sowohl auf `file://`
+  als auch auf `http://127.0.0.1` als verfügbar.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Terminal CR/LF/CRLF | Eingabe `"Zeile1\rZeile2\r\nZeile3\n\nZeile4"` → Anzeige `"Zeile1\nZeile2\nZeile3\n\nZeile4"` |
+| Senden LF / CR / CR+LF / ohne | `cfg.hook.serial.get()` liefert `[65,84,10]`, `[65,84,13]`, `[65,84,13,10]`, `[65,84]`; Sendezähler 3 → 12 gesendet; Protokoll „(3 Bytes, LF)“, „(3 Bytes, CR)“, „(4 Bytes, CR+LF)“, „(2 Bytes, ohne Zeilenende)“ |
+| Brücke mit gemocktem seriellen Port (Web-Streams) | Verbinden: `open({baudRate:19200, dataBits:8, stopBits:1, parity:'none', …})`; Status „Verbunden: Fake USB-Serial · VID 0403 · PID 6001 · 19200 Baud · Host→Amiga 0 B · Amiga→Host 0 B“ |
+| Amiga → Host | `serial.put("Hallo Host!")` → Host erhielt 11 Bytes „Hallo Host!“; Status „Amiga→Host 11 B“ |
+| Host → Amiga | Host sendet „PING“ → `serial.get()` liefert 80, 73, 78, 71, dann −1; Status „Host→Amiga 4 B“ |
+| Binärbytes | Host sendet `00 FF 0A 41` → Warteschlange liefert 0, 255, 10, 65 unverändert |
+| Trennen | Port geschlossen, Status „Nicht verbunden“, Knöpfe zurückgesetzt, Protokoll „… verbunden: Fake USB-Serial (19200 Baud, 8N1)“ / „Host-COM-Port getrennt“; danach keine weiteren Bytes an den Host-Port |
+
+**Nicht mit echter serieller Hardware getestet** (kein COM-Gerät angeschlossen);
+die Brücke ist mit gemocktem `navigator.serial` (echte ReadableStream/
+WritableStream-Objekte) end-to-end geprüft. Baudrate ist die Host-Einstellung;
+die emulierte Amiga-Serialgeschwindigkeit richtet sich weiterhin nach der
+Amiga-Software.
+
+### Regressionsstand nach den Nachbesserungen
+
+- `extras-test.js`: Chrome `file://`/`http://`, Edge `file://`/`http://`,
+  Firefox `file://`/`http://` – alle bestanden.
+- `phase2-test.js` (Chrome `file://`, Chrome `http://` vollständig; Firefox
+  `file://`/`http://`, Edge `file://` Schnelllauf), `phase3-test.js`
+  (Chrome `file://` und `http://`), `phase4-test.js` (Chrome `file://`/`http://`,
+  Firefox `file://`, Edge `file://`) – alle bestanden.

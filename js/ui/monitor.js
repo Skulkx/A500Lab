@@ -1,5 +1,5 @@
 /*-------------------------------------------------------------------------
-| A500 Lab - Monitorbereich (Statusanzeigen, Overlays, spaeter CRT-Effekte)
+| A500 Lab - Monitorbereich (Statusanzeigen, Overlays, CRT-Effekte, Vollbild)
 |
 | This program is free software; you can redistribute it and/or modify
 | it under the terms of the GNU General Public License as published by
@@ -7,16 +7,26 @@
 | (at your option) any later version.
 |
 | Siehe LICENSE, licenses/GPL-2.0.txt und THIRD-PARTY.md.
+|
+| Vollbild: Der Vollbildmodus wird ueber die Fullscreen-API auf die
+| Bildschirmflaeche (#crt-bezel, enthaelt Canvas + Overlays + CRT-Ebenen)
+| angefordert - nicht auf den Canvas allein. So bleiben Scanlines, Vignette,
+| Leuchtkraft und Flimmern auch im Vollbild sichtbar.
 -------------------------------------------------------------------------*/
 
 var A500Monitor = (function() {
 	"use strict";
 
+	var appRef = null;
 	var els = {};
 	var last = { power: false, fps: null, cpu: null, driveLed: [0, 0] };
+	var lastFullscreen = false;
 
-	function init() {
+	function init(app) {
+		appRef = app || null;
 		els.crt = document.getElementById("crt");
+		els.bezel = document.getElementById("crt-bezel");
+		els.wrap = document.getElementById("screen-wrap");
 		els.idle = document.getElementById("screen-idle");
 		els.pause = document.getElementById("screen-pause");
 		els.power = document.getElementById("led-power");
@@ -29,6 +39,8 @@ var A500Monitor = (function() {
 			vignette: document.getElementById("fx-vignette"),
 			flicker: document.getElementById("fx-flicker")
 		};
+		document.addEventListener("fullscreenchange", onFullscreenChange);
+		document.addEventListener("webkitfullscreenchange", onFullscreenChange);
 	}
 
 	/* CRT-Effekte: reine CSS-Ebenen ueber dem Canvas, einzeln abschaltbar.
@@ -44,6 +56,52 @@ var A500Monitor = (function() {
 				els.fx[k].hidden = !(on && crt[k] !== false);
 		}
 	}
+
+	/*--------------------------------------------------------------- Vollbild */
+
+	function fullscreenElement() {
+		return document.fullscreenElement || document.webkitFullscreenElement || null;
+	}
+
+	function isFullscreen() {
+		return !!els.bezel && fullscreenElement() === els.bezel;
+	}
+
+	function onFullscreenChange() {
+		var active = isFullscreen();
+		if (active === lastFullscreen) return;
+		lastFullscreen = active;
+		if (appRef) {
+			appRef.state.fullscreen = active;
+			appRef.log(active ? "Vollbild ein (mit CRT-Effekten)" : "Vollbild aus", "info");
+			if (appRef.refreshUI) appRef.refreshUI();
+		}
+	}
+
+	function enterFullscreen() {
+		var el = els.bezel;
+		if (!el) return Promise.reject(new Error("Bildschirmfläche nicht gefunden."));
+		var req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+		if (!req) return Promise.reject(new Error("Dieser Browser unterstützt das Vollbild nicht."));
+		try {
+			return Promise.resolve(req.call(el));
+		} catch (e) {
+			return Promise.reject(e);
+		}
+	}
+
+	function exitFullscreen() {
+		if (!fullscreenElement()) return Promise.resolve();
+		var ex = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+		if (!ex) return Promise.resolve();
+		try {
+			return Promise.resolve(ex.call(document));
+		} catch (e) {
+			return Promise.reject(e);
+		}
+	}
+
+	/*--------------------------------------------------------------- Anzeigen */
 
 	function setRunning(running) {
 		if (els.idle) els.idle.hidden = !!running;
@@ -93,6 +151,9 @@ var A500Monitor = (function() {
 	return {
 		init: init,
 		applyCrt: applyCrt,
+		isFullscreen: isFullscreen,
+		enterFullscreen: enterFullscreen,
+		exitFullscreen: exitFullscreen,
 		setRunning: setRunning,
 		setPaused: setPaused,
 		setPower: setPower,
