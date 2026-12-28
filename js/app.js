@@ -819,10 +819,17 @@
 		});
 	}
 
+	/* CRC32 früherer mitgelieferter AMOS-Disketten (ohne deutsche KeyMap).
+	   Solche Kopien werden beim nächsten Start der AMOS-Karte automatisch
+	   durch den eingebetteten Stand ersetzt; vom Nutzer geänderte Kopien
+	   (andere CRC32, z. B. mit gespeicherten Programmen) bleiben erhalten. */
+	var OLD_BUNDLED_AMOS_CRCS = [0x5FD602F7];
+
 	/* Mitgelieferte AMOS-Professional-2.0-Diskette (js/disk-amospro.js): in DF0
-	   einlegen und optional sofort starten. Ist die Diskette schon in der
-	   Bibliothek (evtl. mit gespeicherten AMOS-Programmen), wird diese Kopie
-	   verwendet; sonst wird sie frisch aus den eingebetteten Daten angelegt.
+	   einlegen und optional sofort starten. Eine Kopie in der Bibliothek wird
+	   nur verwendet, wenn sie dem eingebetteten Stand entspricht oder vom
+	   Nutzer geändert wurde (z. B. mit gespeicherten AMOS-Programmen); eine
+	   veraltete unveränderte mitgelieferte Kopie wird aktualisiert.
 	   opts = { start: true|false, turbo: true|false }. Liefert ein Promise
 	   mit { ok, message? }. */
 	function insertBundledAmos(opts) {
@@ -836,6 +843,19 @@
 		}
 		clearError();
 
+		var bytes;
+		try { bytes = base64ToBytes(img.base64); }
+		catch (e) { return Promise.resolve({ ok: false, message: "Die AMOS-Diskette konnte nicht dekodiert werden." }); }
+		var embeddedCrc = crc32(bytes) >>> 0;
+
+		function isOldBundled(crc) {
+			crc = crc >>> 0;
+			for (var i = 0; i < OLD_BUNDLED_AMOS_CRCS.length; i++) {
+				if (crc === OLD_BUNDLED_AMOS_CRCS[i]) return true;
+			}
+			return false;
+		}
+
 		function finish(ok) {
 			if (!ok) return { ok: false, message: "Die AMOS-Diskette konnte nicht in DF0 eingelegt werden." };
 			log("DF0: „" + img.name + "“ (mitgelieferte Diskette, " + img.license + "-Lizenz)", "info");
@@ -847,9 +867,6 @@
 		}
 
 		function insertFresh() {
-			var bytes;
-			try { bytes = base64ToBytes(img.base64); }
-			catch (e) { return Promise.resolve({ ok: false, message: "Die AMOS-Diskette konnte nicht dekodiert werden." }); }
 			var disk = makeDisk(img.name, bytes);
 			if (state.storageAvailable && state.storageReady) {
 				return A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
@@ -866,13 +883,33 @@
 		}
 
 		var cur = state.drives[0];
-		if (cur && cur.name === img.name) return Promise.resolve(finish(true));
+		if (cur && cur.name === img.name && (cur.crc32 >>> 0) !== embeddedCrc && !isOldBundled(cur.crc32)) {
+			return Promise.resolve(finish(true)); /* eigene/geänderte Kopie nicht anfassen */
+		}
 		if (state.storageAvailable && state.storageReady) {
 			var meta = null;
 			for (var i = 0; i < (state.library || []).length; i++) {
 				if (state.library[i].name === img.name) { meta = state.library[i]; break; }
 			}
+			if (meta && (meta.crc32 >>> 0) === embeddedCrc) {
+				return mountFromLibrary(0, meta.id, { quiet: true }).then(function(ok) {
+					return ok ? finish(true) : insertFresh();
+				});
+			}
+			if (meta && isOldBundled(meta.crc32)) {
+				/* alte unveränderte mitgelieferte Kopie in der Bibliothek aktualisieren */
+				return A500Storage.updateDiskData(meta.id, bytes, embeddedCrc).then(function() {
+					return mountFromLibrary(0, meta.id, { quiet: true });
+				}).then(function(ok) {
+					refreshLibrary();
+					return ok ? finish(true) : insertFresh();
+				}).catch(function(e) {
+					log("Aktualisierung der AMOS-Diskette in der Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
+					return insertFresh();
+				});
+			}
 			if (meta) {
+				/* vom Nutzer geänderte Kopie (z. B. mit gespeicherten Programmen) verwenden */
 				return mountFromLibrary(0, meta.id, { quiet: true }).then(function(ok) {
 					return ok ? finish(true) : insertFresh();
 				});

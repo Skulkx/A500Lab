@@ -1,18 +1,44 @@
-# A500 Lab - Patch fuer KickSlopStart v0.2.74 (MIT, Copyright (c) 2026 Thaolia)
-# Fix: RAWMOUSE-Events des gameport.device tragen IEQUALIFIER_RELATIVEMOUSE (0x8000).
-# AMOS (IoHandler, Pri 100) verwirft RAWMOUSE sonst und Intuition bekommt ihn nicht ->
-# Mauszeiger in AMOS unter KickSlopStart unsichtbar/eingefroren.
+# A500 Lab - Patch fuer KickSlopStart v0.2.74
+# KickSlopStart: MIT License, Copyright (c) 2026 Thaolia (siehe licenses/KickSlopStart-MIT.txt)
+# Patch-Code: MIT License, Copyright (c) 2026 die A500-Lab-Autoren (bewusst unter derselben
+# permissiven Lizenz wie KickSlopStart, damit das gepatchte ROM insgesamt unter MIT bleibt)
+# Fix: RAWMOUSE-Events des gameport.device tragen
+#  - IEQUALIFIER_RELATIVEMOUSE (0x8000): AMOS aktualisiert sonst seine Mausposition nicht,
+#  - IEQUALIFIER_LEFTBUTTON/RBUTTON/MIDBUTTON (0x4000/0x2000/0x1000): AMOS liest den
+#    Tastenzustand aus ie_Qualifier (T_MouXOld); ohne die Bits ignoriert AMOS Klicks.
+# Intuition nutzt ie_Code und war von beidem nicht betroffen (Workbench-Klicks gingen).
 # Anwenden im KickSlopStart-Quellbaum: git apply tools/patches/kickslopstart-relmouse.patch
 --- a/src/exec/gameport.s
 +++ b/src/exec/gameport.s
-@@ -900,7 +900,9 @@
+@@ -892,7 +892,7 @@
+         moveq   #1,d1
+ .gp_emit:
+         move.l  GP_INPUTBASE,d0
+-        beq.s   .gp_noemit          ; no injection target
++        beq.w   .gp_noemit          ; no injection target
+         move.l  d0,a4               ; a4 = input.device base
+         lea     -72(sp),sp          ; stack scratch: InputEvent(22) @ sp, IOStdReq(48) @ sp+24
+         move.l  sp,a1               ; build the RAWMOUSE InputEvent
+@@ -900,7 +900,21 @@
          move.b  #IECLASS_RAWMOUSE,IE_CLASS(a1)
          clr.b   IE_SUBCLASS(a1)
          move.w  d3,IE_CODE(a1)
 -        move.w  KBD_QUAL,IE_QUALIFIER(a1) ; the keyboard's qualifiers, as input.device merges them (Shift-click)
-+        move.w  KBD_QUAL,d0
-+        or.w    #$8000,d0              ; A500 Lab: IEQUALIFIER_RELATIVEMOUSE (AMOS-Maus)
-+        move.w  d0,IE_QUALIFIER(a1)     ; keyboard qualifiers + relative-mouse flag
++        move.w  KBD_QUAL,d0             ; Tastatur-Qualifier (Shift/Alt/...)
++        btst    #6,d6                   ; linke Taste (CIAA PRA Bit 6, aktiv low)
++        bne.s   .gq_no_l
++        or.w    #$4000,d0               ; IEQUALIFIER_LEFTBUTTON
++.gq_no_l:
++        btst    #8,d6                   ; rechte Taste (in d6 als Bit 8)
++        beq.s   .gq_no_r
++        or.w    #$2000,d0               ; IEQUALIFIER_RBUTTON
++.gq_no_r:
++        btst    #9,d6                   ; mittlere Taste (Bit 9)
++        beq.s   .gq_no_m
++        or.w    #$1000,d0               ; IEQUALIFIER_MIDBUTTON
++.gq_no_m:
++        or.w    #IEQUAL_RELMOUSE<<8,d0  ; A500 Lab: IEQUALIFIER_RELATIVEMOUSE
++        move.w  d0,IE_QUALIFIER(a1)     ; Qualifier inkl. Tastenzustand + Relativmaus
          move.w  d4,IE_X(a1)
          move.w  d5,IE_Y(a1)
          move.l  a6,-(sp)            ; input.device stamps its events with the system time: double-clicks and the

@@ -5,8 +5,10 @@ Das Gesamtprojekt „A500 Lab“ steht unter **GPL-2.0-or-later** (SPDX:
 Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) und
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
 von `sae/`, der eingebetteten KickSlopStart-Daten, der eingebetteten
-Laufwerks-Samples und der eingebetteten AMOS-Diskette) trägt denselben
-Lizenzhinweis in den Dateiköpfen.
+Laufwerks-Samples und der eingebetteten AMOS-Diskette; ausgenommen ist auch
+der KickSlopStart-Patch `tools/patches/kickslopstart-relmouse.patch`, der wie
+KickSlopStart selbst unter MIT steht) trägt denselben Lizenzhinweis in den
+Dateiköpfen.
 
 ## Prüfstand (GitHub-Veröffentlichung, 28.12.2026)
 
@@ -62,21 +64,30 @@ wurden die Test- und Demo-Dateien des Upstream-Repositories sowie `db/aros-*.bin
 - **ROM (eingebettet):** `KickSlopStart-v0.2.74-a500lab.rom`, 262.144 Bytes
   – eigener Build aus dem Quellstand `v0.2.74` mit dem unten beschriebenen
   A500-Lab-Patch; **nicht** das unveränderte Release-ROM.
-  - SHA-256: `be09e292c991fb8ce5490cad9918f6e177ad6a6014e0599cc86e20fc0912920a`
+  - SHA-256: `020056d0432da986700e58d989a530692fb9dffc6d194c8e908872f8629649f9`
   - unverändertes Release `KickSlopStart-v0.2.74.rom`: SHA-256
     `0f92627384790fcea2cdb779cb52acf748c7be94468a8b6dad4f5dc2768f5f80`
     (geprüft gegen `SHA256SUMS`). Der Quellstand v0.2.74 ließ sich mit vasm
     2.0g/vlink 0.18a (Release nutzt vasm 2.0f/vlink 0.18) byteidentisch
     reproduzieren; erst der Patch ändert das ROM.
   - **A500-Lab-Patch:** [`tools/patches/kickslopstart-relmouse.patch`](tools/patches/kickslopstart-relmouse.patch)
-    (eine Änderung in `src/exec/gameport.s`, `gp_emit`: `RAWMOUSE`-Events
-    setzen zusätzlich `IEQUALIFIER_RELATIVEMOUSE`, `$8000`). Ohne das Flag
-    verwirft AMOS (eigener `IoHandler`, Priorität 100) die Mausereignisse und
-    Intuition erhält sie nicht mehr; der Mauszeiger in AMOS war unter
-    KickSlopStart unsichtbar/eingefroren. Mit Patch funktioniert die Maus wie
-    unter Kickstart 1.3. Der Patch ist eine eigenständige A500-Lab-Änderung
-    (GPL-2.0-or-later, Autor die A500-Lab-Autoren) an MIT-lizenziertem Code;
-    das Ergebnis bleibt unter der MIT-Lizenz von KickSlopStart.
+    (Änderung in `src/exec/gameport.s`, `gp_emit`: `RAWMOUSE`-Events setzen
+    zusätzlich `IEQUALIFIER_RELATIVEMOUSE` `$8000` sowie
+    `IEQUALIFIER_LEFTBUTTON`/`RIGHTBUTTON`/`MIDBUTTON`
+    `$4000`/`$2000`/`$1000` in `ie_Qualifier`, außerdem wird dort ein
+    kurzer `beq.s` zu `beq.w`, damit der Zweig nach dem eingefügten Block in
+    Reichweite bleibt). Ohne das Relativmaus-Flag verwirft AMOS (eigener
+    `IoHandler`, Priorität 100) die Mausereignisse, bevor Intuition sie sieht;
+    der AMOS-Mauszeiger blieb unter KickSlopStart unsichtbar/eingefroren. Ohne
+    die Tasten-Bits liest AMOS' `MBout`/`MRout` immer „nicht gedrückt“ (es
+    verwendet `ie_Qualifier`, nicht `ie_Code`) – Mausbewegung ging, Klicks
+    wurden ignoriert; Intuition/Workbench nutzt `ie_Code` und war nicht
+    betroffen. Mit Patch funktionieren AMOS-Maus und -Klicks wie unter
+    Kickstart 1.3. Der Patch ist eine eigenständige A500-Lab-Änderung und
+    bewusst unter derselben MIT-Lizenz wie KickSlopStart gestellt
+    (Copyright (c) 2026 die A500-Lab-Autoren); das gepatchte ROM bleibt damit
+    insgesamt unter der MIT-Lizenz, die Copyright- und Lizenzhinweise von
+    KickSlopStart bleiben erhalten (siehe `licenses/KickSlopStart-MIT.txt`).
   - liegt als Base64 in [`js/rom-kickslop.js`](js/rom-kickslop.js), erzeugt mit
     `tools/embed-rom.py --patch-note ...`
 - **ADF (nicht im Repository):** `KickSlopStart-v0.2.74.adf`, 901.120 Bytes

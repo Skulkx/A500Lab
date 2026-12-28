@@ -134,7 +134,11 @@ Tests gebraucht, nicht zum Betrieb.
   der Bibliothek und werden beim nächsten Einlegen wiederverwendet.
   Die Diskette aktiviert beim Start automatisch eine **deutsche
   Tastaturbelegung** (QWERTZ mit ä/ö/ü/ß; `SetMap` + `devs/keymaps/d` auf der
-  Diskette, eigenständige KeyMap). AMOS Professional 2.0 steht unter der
+  Diskette, eigenständige KeyMap) – es gibt nichts umzuschalten. Eine ältere,
+  unveränderte Kopie der mitgelieferten Diskette in der Bibliothek wird beim
+  nächsten Start der AMOS-Karte automatisch durch den neuen Stand ersetzt
+  (vom Nutzer geänderte Kopien mit gespeicherten Programmen bleiben erhalten).
+  AMOS Professional 2.0 steht unter der
   MIT-Lizenz (© 1992 EuroPress Software, 2020 François Lionet), die beiden
   Zusatzprogramme unter GPL-2.0-or-later; siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
 - **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
@@ -238,8 +242,11 @@ Tests gebraucht, nicht zum Betrieb.
     originalen Kickstart 1.3 gebootet wird.
   - **Maus unter KickSlopStart:** Das eingebettete ROM v0.2.74 trägt einen
     kleinen A500-Lab-Patch (`tools/patches/kickslopstart-relmouse.patch`):
-    Mausereignisse setzen `IEQUALIFIER_RELATIVEMOUSE`, sonst verwirft AMOS sie
-    und der AMOS-Mauszeiger bleibt stehen. Details in
+    Mausereignisse setzen `IEQUALIFIER_RELATIVEMOUSE` sowie die Tasten-Bits
+    (`LEFTBUTTON`/`RIGHTBUTTON`/`MIDBUTTON`) in `ie_Qualifier`. Ohne das
+    Relativmaus-Bit bleibt der AMOS-Zeiger stehen, ohne die Tasten-Bits
+    ignoriert AMOS Klicks (es liest den Tastenzustand aus `ie_Qualifier`);
+    Workbench nutzt `ie_Code` und war nicht betroffen. Details in
     [`THIRD-PARTY.md`](THIRD-PARTY.md).
   - **Originales Kickstart 1.3:** Die Diskette startet auch mit einem eigenen
     Kickstart-1.3-ROM (A500, 256 KiB). Die `S/startup-sequence` benutzt dafür
@@ -346,7 +353,8 @@ Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
 
 Das derzeit eingebettete ROM ist der Quellstand v0.2.74 **plus** dem Patch
 [`tools/patches/kickslopstart-relmouse.patch`](tools/patches/kickslopstart-relmouse.patch)
-(Maus-Flag `IEQUALIFIER_RELATIVEMOUSE` für AMOS). Es wird aus dem
+(Relativmaus-Flag `IEQUALIFIER_RELATIVEMOUSE` und Tasten-Bits in
+`ie_Qualifier` für AMOS-Maus und -Klicks). Es wird aus dem
 KickSlopStart-Quellbaum mit vasm/vlink gebaut (der ungepatchte Quellstand
 ergibt byteidentisch das Release-ROM) und mit
 `python tools/embed-rom.py <rom> --version v0.2.74 --sha256 <hash> --patch-note "<text>"`
@@ -366,7 +374,7 @@ gepatchten Hash.
   `sae/audio.js` unverändert (`sae/VERSION`, `sae/PATCHES.md`).
 - **KickSlopStart:** MIT, Copyright (c) 2026 Thaolia; eingebettet ist ein
   eigener Build aus dem Quellstand v0.2.74 mit dem dokumentierten
-  A500-Lab-Patch (Maus-Flag, `tools/patches/kickslopstart-relmouse.patch`),
+  A500-Lab-Patch (Maus- und Tasten-Qualifier, `tools/patches/kickslopstart-relmouse.patch`),
   262.144 Bytes, SHA-256 in [`THIRD-PARTY.md`](THIRD-PARTY.md), Lizenztext in
   [`licenses/KickSlopStart-MIT.txt`](licenses/KickSlopStart-MIT.txt).
 - **Laufwerks-Sounds:** „Improved drive sounds“ aus WinUAE/FS-UAE

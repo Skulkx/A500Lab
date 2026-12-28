@@ -32,8 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXPECTED_ROM = {
     "size": 262144,
-    # KickSlopStart v0.2.74 + A500-Lab-Patch RELATIVEMOUSE (tools/patches/kickslopstart-relmouse.patch)
-    "sha256": "be09e292c991fb8ce5490cad9918f6e177ad6a6014e0599cc86e20fc0912920a",
+    # KickSlopStart v0.2.74 + A500-Lab-Patch: RELATIVEMOUSE + Tasten-Qualifier
+    # (tools/patches/kickslopstart-relmouse.patch)
+    "sha256": "020056d0432da986700e58d989a530692fb9dffc6d194c8e908872f8629649f9",
 }
 EXPECTED_SOUNDS = {
     "click": ("drive_click.wav", 17998, "5af419a5d606a1f0c23205f1f0a3ae27718bf0c01ad8bcc77b539e186280bc5e"),

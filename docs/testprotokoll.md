@@ -945,7 +945,7 @@ Splash erscheinen nach 39,6 s (Original-Diskettengeschwindigkeit), `teal
 (45 s) geprüft: AMOS startet. Mit `crlf`-Startup-Sequenz erfolgte dagegen
 reproduzierbar `Unknown command DF0:AMOSPro`.
 
-### 2. Maus in AMOS unter KickSlopStart
+### 2. Maus und Klicks in AMOS unter KickSlopStart
 
 **Ursache:** AMOS hängt einen eigenen `input.device`-Handler mit Priorität 100
 ein (`+W.s`, `IoHandler`). Für `RAWMOUSE`-Events prüft er
@@ -958,25 +958,47 @@ Flag; unter KickSlopStart blieben AMOS' `T_MouseX/Y` und der Zeiger darum
 eingefroren (Mausbewegung kam als `JOY0DAT`-Änderung an, `SAER.input`-Events
 wurden registriert, aber die Sprite-Daten änderten sich nicht).
 
-**Änderung:** `tools/patches/kickslopstart-relmouse.patch` ergänzt in
-`gp_emit` `or.w #$8000` auf die Qualifier. Das eingebettete ROM
-`KickSlopStart-v0.2.74-a500lab.rom` wurde aus dem Quellstand v0.2.74 mit
-vasm 2.0g/vlink (wie im Release: `-DPROD=1`, `kick.ld`, `mkrom.py`) gebaut.
-Der ungepatchte Quellstand ergab byteidentisch das Release-ROM
-(SHA-256 `0f926273…f5f80`); mit Patch:
-`be09e292c991fb8ce5490cad9918f6e177ad6a6014e0599cc86e20fc0912920a`.
+**Zweite Ursache (Klicks):** AMOS' `MBout`/`MRout` lesen den Tastenzustand aus
+`T_MouXOld`, das `IoHandler` aus `ie_Qualifier` übernimmt. KickSlopStart setzte
+auch die Tasten-Bits `IEQUALIFIER_LEFTBUTTON`/`RIGHTBUTTON`/`MIDBUTTON`
+(`$4000`/`$2000`/`$1000`) nicht in `ie_Qualifier` (nur `ie_Code` wurde
+gesetzt). Intuition/Workbench nutzt `ie_Code`, deshalb gingen Klicks dort; in
+AMOS bewegte sich der Zeiger nach dem ersten Patch, aber Klicks wurden
+ignoriert.
+
+**Änderung:** `tools/patches/kickslopstart-relmouse.patch` setzt in `gp_emit`
+zusätzlich zum Relativmaus-Flag die drei Tasten-Bits (aus `d6`: CIAA PRA
+Bit 6 links aktiv low, Bit 8 rechts, Bit 9 Mitte) und macht aus einem
+`beq.s` ein `beq.w`, damit der Zweig nach dem eingefügten Block in Reichweite
+bleibt. Das eingebettete ROM `KickSlopStart-v0.2.74-a500lab.rom` wurde aus
+dem Quellstand v0.2.74 mit vasm 2.0g/vlink (wie im Release: `-DPROD=1`,
+`kick.ld`, `mkrom.py`) gebaut. Der ungepatchte Quellstand ergab byteidentisch
+das Release-ROM (SHA-256 `0f926273…f5f80`); mit Patch:
+`020056d0432da986700e58d989a530692fb9dffc6d194c8e908872f8629649f9`.
 `tools/embed-rom.py` (`--patch-note`), `tools/verify-embedded.py`,
 `THIRD-PARTY.md`, `js/rom-kickslop.js` und `README.md` wurden aktualisiert.
 
-**Test (Chrome, `file://`, AMOS-Karte mit Turbo-Diskette):**
+**Test Maus (Chrome, `file://`, AMOS-Karte mit Turbo-Diskette):**
 - Vorher (v0.2.74): Mausbewegung (+200, +100 CSS-Pixel) änderte nur 65
   Bildpunkte (Editor-Cursor), kein Zeiger; `JOY0DAT` änderte sich, die
   Sprite-Daten (POS/CTL) blieben unverändert (`0x3440/0x3F01`).
-- Nachher (gepatchtes ROM, eingebettet): 944 geänderte Bildpunkte, der
+- Nachher (gepatchtes ROM, eingebettet): 945 geänderte Bildpunkte, der
   gelbe AMOS-Zeiger ist sichtbar und wandert mit der Maus (Screenshot
   `amosm2-patched-1-after-move.png` / `amosm2-embedded-1-after-move.png`).
-- Die AMOS-Karte startet mit dem gepatchten ROM weiterhin in 24,1–24,9 s
-  (Turbo), Splash und Editor erscheinen, keine JS-Fehler.
+
+**Test Klicks (Chrome, `file://`, AMOS-Karte mit Turbo-Diskette, Skript
+`amos-click2.js`):** Maus wird per Pointer Lock in die obere linke Ecke
+gefahren (AMOS-Menüknopf) und links geklickt; gemessen werden die
+Bildpunkt-Änderungen vor/nach dem Klick:
+- originales Kickstart 1.3: 467.056 geänderte Bildpunkte (AMOS-Menü/
+  Direktmodus öffnet sich, Screenshot `amosclick2-ks13-1-afterclick.png`).
+- v0.2.74 mit nur Relativmaus-Patch (Stand c65c854): 0 Pixel – Klick wirkte
+  nicht.
+- finaler Patch (Relativmaus + Tasten-Bits), als Datei und eingebettet:
+  467.334 bzw. 467.419 Pixel – Klick öffnet das AMOS-Menü wie unter
+  Kickstart 1.3.
+- Die AMOS-Karte startet mit dem gepatchten ROM weiterhin in 24,8 s (Turbo),
+  Splash und Editor erscheinen, keine JS-Fehler.
 
 ### 3. Deutsches Keyboardlayout
 
@@ -1012,6 +1034,19 @@ Workbench-Dateien nötig.
   Tastenfolge ergibt `zyZY` und die deutschen Sonderzeichen; der
   Original-Kickstart-Font stellt ä/ö/ü/ß im AMOS-Editor als Kästchen dar
   (Keycodes korrekt, Sichtbarkeit hängt vom ROM-Font ab).
+- **Alte Bibliothekskopie (häufige Ursache für „noch US“):** In der
+  Bibliothek liegt die mitgelieferte Diskette aus einer früheren Sitzung
+  (Name `AMOS Professional 2.0.adf`, CRC32 `5FD602F7`, alte Startup-Sequenz
+  ohne `SetMap`). `app.js` erkennt diese alte unveränderte Kopie an der CRC32
+  und aktualisiert sie beim Klick auf „AMOS Professional starten“ in place
+  (gleiche Bibliotheks-ID, kein Duplikat). Test `amos-migrate-test.js`
+  (Chrome, `file://`): alte Diskette (CRC32 `5FD602F7`) in die Bibliothek
+  gelegt, Seite neu geladen, AMOS-Karte gestartet → Bibliothek und DF0 haben
+  danach CRC32 `0311181A` (neue ADF), ein Eintrag, gleiche ID; AMOS bootet
+  (27,0 s inkl. Migration), Tippen physisch `y`, `z`, `;` ergibt `zyö`
+  (Screenshot `amos-migrate-after.png`). Vom Nutzer geänderte Kopien (andere
+  CRC32, z. B. mit gespeicherten AMOS-Programmen) werden weiterhin verwendet
+  und nicht überschrieben.
 
 ### 4. „Wobbly“-Klang (Tonhöhen-Wobble)
 
