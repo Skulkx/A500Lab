@@ -745,3 +745,95 @@ Klicks, 1 Motorstart, 1 `snatch`, Pause → Motor aus, Pegel 0, keine Fehler.
 | `extras-test.js` | ok | ok | ok | ok | ok |
 
 (Testserver Port 8091 nach den Läufen beendet.)
+
+### 10. Eigenes Laufwerk über Greaseweazle
+
+Ziel: ein echtes 3,5-Zoll-Laufwerk am Greaseweazle-Adapter direkt an A500 Lab
+anbinden. Da der SAE-Kern unverändert bleibt und nur Disk-Images liest, ist
+das echte Laufwerk als Quelle und Ziel für ADF-Images angebunden (kein
+Echtzeit-FloppyBridge): echte Diskette → ADF in Bibliothek/DF0/DF1 und ADF →
+echte Diskette. Umsetzung: `js/greaseweazle.js` (Web-Serial-Transport,
+Greaseweazle-Protokoll, Flux-Stream-Kodierung, Flux-PLL, AmigaDOS-MFM-Codec),
+`js/ui/greaseweazle.js` (Karte „Eigenes Laufwerk“ im Reiter „Laufwerke“),
+`app.importDiskBytes()` in `js/app.js`; Details in
+[docs/greaseweazle.md](greaseweazle.md).
+
+**(a) Codec-Kreuzvergleich mit der Greaseweazle-Referenz** (`gw-crosscheck.js`:
+JS-Modul gegen eine Python-Portierung von `amigados.py`/`ibm.py`/`track.py`):
+
+| Prüfung | Ergebnis |
+|---|---|
+| `encodeTrackRaw` für die Spuren 0, 1, 2, 17, 60, 159 | 6/6 byteidentisch zur Referenz (je 12.668 Rohbytes) |
+| `trackFluxTicks` | Intervallanzahl identisch zur Referenz |
+| Referenz-Decoder mit ±4 % Jitter | 6/6 Spuren 11/11 Sektoren, Bytes gleich |
+| JS-Decoder mit idealem Flux | 6/6 Spuren 11/11 Sektoren bytegleich |
+| `encodeFluxStream`/`decodeFluxStream` | Rundlauf exakt (inkl. 100-µs-Platzhalter und 0-Ende) |
+| JS-Decoder mit Jitter 3–5 %, Tempo ×0,98/×1,02, 48 und 72 MHz | 11/11 Sektoren bytegleich |
+
+Gesamt: 33 Prüfungen, 0 Fehler.
+
+**(b) Simulierter Greaseweazle über die echte Web-Serial-Schnittstelle**
+(`greaseweazle-test.js` + `gw-mock.js`: injiziertes `navigator.serial` mit
+Mock-Port, der das Greaseweazle-Protokoll spricht, Flux mit Jitter liefert und
+geschriebenen Flux wieder dekodiert):
+
+| Prüfung | Ergebnis (Chrome, Edge, Firefox × file/http) |
+|---|---|
+| Karte initial: Status „Nicht verbunden“, Knopfzustände, Hinweis, LED aus | ok |
+| Verbinden: Status „Verbunden: Greaseweazle 1.0 · 72 MHz · IBM PC · Laufwerk A · …“, LED an, Knopfzustände | ok |
+| Protokollfolge beim Verbinden | exakt `GetInfo, Reset, GetParams(Delays,10), SetBusType(1), Select(0), Seek(0), Head(0), Motor(1), GetPin(26), Motor(0)` |
+| Einlesen: Fortschritt sichtbar, Abbrechen aktiv, andere Knöpfe gesperrt | ok |
+| Einlesen: 1760/1760 Sektoren, ADF (901.120 Bytes) bytegleich in DF0, Name `greaseweazle-JJJJMMTT-HHMMSS.adf` | ok |
+| ADF zusätzlich in der Bibliothek (IndexedDB), Ereignisprotokoll enthält Zusammenfassung | ok |
+| Laufwerk am Adapter wechseln (IBM PC B) | `Deselect`, `SetBusType(1)`, `Select(1)`, TRK0-Probe; Status angepasst |
+| Emulator-Laufwerk DF1 (leer) / DF0 (belegt) | „Schreiben“ deaktiviert mit Hinweis / aktiv |
+| Schreiben: Rückfrage nennt Überschreiben, Quelle und Laufwerk | ok |
+| Schreiben: 160 Spuren in Reihenfolge 0…159, jede mit 11/11 Sektoren dekodiert | ok |
+| Schreiben: simulierte echte Diskette enthält danach exakt das ADF | ok |
+| Rückprüfung: 160/160 Spuren OK, Erfolgsmeldung | ok |
+| Schreibschutz: Meldung „Die Diskette ist schreibgeschützt.“, Abbruch nach dem ersten `WriteFlux`, Bedienung danach frei | ok |
+| Abgelehnte Rückfrage: nichts gesendet | ok |
+| Teilweise lesbare Diskette (2 + 11 Sektoren fehlen): Warnung „158 Spuren vollständig, 1 teilweise, 1 leer, 0 CRC-Fehler“, fehlende Sektoren mit `-=[BAD SECTOR]=-` gefüllt, übrige Bytes gleich, zusätzlich in der Bibliothek | ok |
+| Keine Diskette (`NoIndex`): Fehlermeldung, Laufwerk und Bibliothek unverändert | ok |
+| Unformatierte Diskette: 160 Spuren gelesen, 0 Sektoren → „Kein AmigaDOS-DD-Format erkannt“, nichts eingelegt | ok |
+| `FluxOverflow` einmalig: automatische Wiederholung (161 Lesevorgänge), danach ADF korrekt | ok |
+| Abbrechen während des Einlesens: Fortschritt lief, Abbruch ohne Einlegen, Bedienung frei | ok |
+| Trennen: Motor aus, `Deselect`, Port geschlossen, Status „Nicht verbunden“ | ok |
+| Verbindungsfehler: TRK0 fehlt, Firmware 0.20 (zu alt), Update-Modus | je klare Meldung, Verbindung nicht aufgebaut |
+| Geräteauswahl abgebrochen (`NotFoundError`) | kein Fehler, „Geräteauswahl abgebrochen.“ |
+| Erneutes Verbinden nach Fehlern/Abbruch | ok |
+| Ohne Web Serial (`navigator.serial` entfernt): Hinweis, „Verbinden“ deaktiviert | ok |
+| JS-/Konsolenfehler | keine |
+
+Web-Serial-Verfügbarkeit in der Testumgebung (echte Browser, ohne Mock):
+Chrome, Edge und Firefox melden `navigator.serial` als Objekt und
+`isSecureContext = true` für `file://` und `http://127.0.0.1`.
+
+**Einschränkung:** Es stand kein Greaseweazle und kein physisches Laufwerk zur
+Verfügung; getestet wurde gegen den protokollgetreuen Simulator und die
+Greaseweazle-Referenz, nicht auf echter Hardware.
+
+### 11. Laufwerksgeräusche: Spurwechsel-Klicks tiefer und dumpfer
+
+Rückmeldung: Die Samples klingen insgesamt besser, im Original wirke
+insbesondere das „Schnarren“ beim Spurwechsel etwas tiefer und dumpfer.
+Die Klick-Stimmen laufen deshalb in `js/hardware-sound.js` über einen
+Tiefpass (2,4 kHz, Q 0,7) und eine Bassanhebung (+2 dB bei 450 Hz) und werden
+mit `playbackRate = 0,92` etwas langsamer abgespielt. Motor-, Kopf- und
+Spin-Samples bleiben unverändert.
+
+Analyse des Klick-Samples (`drive_click.wav`, Spektralschwerpunkt und
+Effektivwert, Simulation mit RBJ-Biquads und Tiefpass):
+
+| Variante | Schwerpunkt | RMS | Peak | Dauer |
+|---|---:|---:|---:|---:|
+| Rohaufnahme | 1453 Hz | 0,212 | 1,000 | 0,204 s |
+| Tiefpass 2400 Hz + Bassanhebung 2 dB/450 Hz + Rate 0,92 | ~729 Hz | 0,210 (×0,99) | 1,01 | 0,221 s |
+
+Tests: `sound-unit-test.js` (Chrome, Edge, Firefox) bestanden – u. a.
+Klick-RMS-Peak bei 100 % Lautstärke 0,24–0,28 (vorher 0,21), Leerlauf-
+Schleife 0,026, `snatch` 0,36, `startup` 0,05; Maximalpegel beim echten
+KickSlopStart-Boot bei Standardlautstärke 60 % unverändert ca. 0,35 (kein
+Übersteuern). `additions-test.js` (6 Kombinationen) sowie Regressionen
+`phase2`, `phase3`, `phase4`, `extras` (Chrome/Edge/Firefox × file/http)
+bestanden.

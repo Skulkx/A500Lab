@@ -96,9 +96,21 @@ Tests gebraucht, nicht zum Betrieb.
   Hochlauf (`startup`), Kopfaufsetzen beim ersten Start mit Diskette
   (`snatch`), Endlosschleife (`spin` mit Diskette, `spinnd` leer) und
   Spurwechsel-Klicks (bis zu 3 gleichzeitig, max. 22 je Spurdifferenz).
-  Einlegen und Auswerfen ergänzt ein kurzer synthetischer Rastklang.
+  Die Klicks laufen über einen Tiefpass (2,4 kHz) mit leichter Bassanhebung
+  und etwas langsamerer Wiedergabe – das Schnarren klingt dadurch tiefer und
+  dumpfer als die Rohaufnahme. Einlegen und Auswerfen ergänzt ein kurzer
+  synthetischer Rastklang.
   Ein-/ausschaltbar, Lautstärkeregler (Standard 60 %), Einstellung wird
   gespeichert; „Ton: stumm“ und Pause schalten auch diese Geräusche aus.
+- **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
+  echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter per Web-Serial-API
+  anbinden (Chrome, Edge, Firefox; `file://`, `http://127.0.0.1` oder https).
+  „Diskette einlesen & einlegen“ liest die echte Diskette (80 Zylinder × 2
+  Seiten, AmigaDOS-DD, 11 Sektoren) als Flux, dekodiert sie im Browser zu
+  einem ADF und legt sie direkt in DF0/DF1 und in der Bibliothek ab.
+  „Auf echte Diskette schreiben“ schreibt ein ADF aus DF0/DF1 Spur für Spur
+  zurück (mit Rückfrage und optionaler Rückprüfung). Details und Grenzen:
+  [docs/greaseweazle.md](docs/greaseweazle.md).
 - **Konsole** (Reiter „Konsole“): serielle Ausgabe über `cfg.hook.serial`
   (Bytes von `serial.device`), Eingabefeld zum Senden über `cfg.hook.serial.get`
   mit wählbarem Zeilenende (LF, CR, CR+LF, ohne), Empfangs- und Sendezähler
@@ -174,6 +186,16 @@ Tests gebraucht, nicht zum Betrieb.
   unverschlüsselte ZIPs mit „gespeichert“ oder „Deflate“ werden unterstützt.
   Archiv mit mehreren ADFs: die erste wird verwendet (Hinweis nennt die
   Anzahl); einzelne Disketten lassen sich weiterhin direkt als ADF laden.
+- **Eigenes Laufwerk (Greaseweazle):** Das echte Laufwerk ist Quelle und Ziel
+  für ADF-Images, kein Echtzeit-Laufwerk: Der SAE-Kern bleibt unverändert und
+  arbeitet nur mit Disk-Images. Der Greaseweazle muss Firmware ≥ 0.31 im
+  Normalmodus haben; unterstützt wird AmigaDOS-DD (80 Spuren, 2 Seiten,
+  11 Sektoren). Fehlende Sektoren werden mit „-=[BAD SECTOR]=-“ gefüllt und
+  gemeldet. Schreiben überschreibt die echte Diskette nach einer Rückfrage.
+  Getestet mit einem protokollgetreuen Simulator (Web-Serial-Mock) und per
+  Codec-Kreuzvergleich mit der Greaseweazle-Referenz, nicht auf echter
+  Hardware. Der Browser-Zugriff erfolgt über die lokale Web-Serial-API; es
+  werden keine Daten an Server übertragen.
 - **Laufwerksgeräusche:** Werden nur bei laufendem Emulator abgespielt; der
   erste Start-Klick entsperrt die Audioausgabe des Browsers. Die Geräusche
   reagieren auf SAEs LED-/Spur-Hooks (`hook.led.df`) sowie Ein-/Auswurf in der
@@ -194,22 +216,26 @@ js/emulator.js           einzige Schicht, die SAE anspricht
 js/storage.js            IndexedDB: ADF-Bibliothek, Einstellungen, eigenes ROM
 js/zip.js                ZIP-Leser für ADF-Disketten in ZIP-Archiven
 js/serial-bridge.js      Host-COM-Port-Brücke (Web-Serial-API)
+js/greaseweazle.js       Eigenes Laufwerk: Greaseweazle-Protokoll, Flux-PLL, AmigaDOS-MFM-Codec
 js/hardware-sound.js     Laufwerksgeräusche: Zustandsautomat + WebAudio-Wiedergabe
 js/sounds-floppy.js      generiert: WinUAE/FS-UAE-Laufwerks-Samples als Base64
 js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
 js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
 js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte
 js/ui/drives.js          Laufwerkskarten DF0/DF1, Drag & Drop, Spur/LED
+js/ui/greaseweazle.js    Karte „Eigenes Laufwerk“ (Verbinden, Einlesen, Schreiben)
 js/ui/library.js         ADF-Bibliothek (Liste, Einlegen, Export, Löschen)
 js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellungen
 js/ui/board.js           Mainboard-SVG: Chips und Erklärtexte
 js/ui/debug.js           serielle Konsole und Ereignisprotokoll
 sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
 tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom
+tools/embed-sounds.py    erzeugt js/sounds-floppy.js aus den WinUAE/FS-UAE-WAVs
 licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
 docs/debugger-analyse.md Phase 5: Register-/Speicherzugriff, Vorschlag an SAE
+docs/greaseweazle.md     Eigenes Laufwerk über Greaseweazle: Bedienung, Protokoll, Codec, Grenzen
 THIRD-PARTY.md           Herkunft, Versionen, SHA-256, Lizenzen
 handoff.md               ursprüngliche Aufgabenbeschreibung
 ```

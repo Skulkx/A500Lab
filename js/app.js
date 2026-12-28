@@ -676,11 +676,14 @@
 		var d = state.drives[unit];
 		if (!d) {
 			A500Drives.renderDisk(unit, null);
-			return;
+		} else {
+			A500Drives.renderDisk(unit, { name: d.name, meta: diskMeta(d) });
+			var st = driveStatus(d);
+			A500Drives.renderStatus(unit, st.text, st.kind);
 		}
-		A500Drives.renderDisk(unit, { name: d.name, meta: diskMeta(d) });
-		var st = driveStatus(d);
-		A500Drives.renderStatus(unit, st.text, st.kind);
+		/* Karte "Eigenes Laufwerk": Schreib-Knopf haengt davon ab, ob im gewaehlten
+		   Emulator-Laufwerk eine Diskette liegt. */
+		if (window.A500GreaseUI && A500GreaseUI.refresh) A500GreaseUI.refresh();
 	}
 
 	function renderLibrary() {
@@ -722,14 +725,17 @@
 	}
 
 	/* Gepruefte ADF-Bytes in die Bibliothek uebernehmen und ins Laufwerk legen.
-	   sourceZip/adfCount beschreiben die Herkunft aus einem ZIP-Archiv. */
-	function acceptDiskBytes(unit, name, bytes, sourceZip, adfCount) {
+	   sourceZip/adfCount beschreiben die Herkunft aus einem ZIP-Archiv;
+	   originNote ist ein freier Herkunftstext (z. B. "vom echten Laufwerk gelesen"). */
+	function acceptDiskBytes(unit, name, bytes, sourceZip, adfCount, originNote) {
 		var problem = validateAdf(name, bytes);
 		if (problem) { showError(problem); return; }
 		var disk = makeDisk(name, bytes);
-		var origin = sourceZip
-			? (" (aus ZIP „" + sourceZip + "“" + (adfCount > 1 ? ", " + adfCount + " ADFs im Archiv – erste verwendet" : "") + ")")
-			: "";
+		var origin = originNote
+			? (" (" + originNote + ")")
+			: (sourceZip
+				? (" (aus ZIP „" + sourceZip + "“" + (adfCount > 1 ? ", " + adfCount + " ADFs im Archiv – erste verwendet" : "") + ")")
+				: "");
 
 		if (state.storageAvailable && state.storageReady) {
 			A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
@@ -1146,6 +1152,12 @@
 		toggleMute: toggleMute,
 		toggleFullscreen: toggleFullscreen,
 		loadDiskFile: loadDiskFile,
+		/* Fuer externe Quellen (z. B. Greaseweazle): gepruefte ADF-Bytes in ein
+		   Laufwerk legen und in die Bibliothek uebernehmen. */
+		importDiskBytes: function(unit, name, bytes, originNote) {
+			clearError();
+			acceptDiskBytes(unit, name, bytes, null, 0, originNote || "");
+		},
 		ejectDisk: ejectDisk,
 		insertDisk: insertDisk,
 		mountFromLibrary: mountFromLibrary,
@@ -1256,6 +1268,7 @@
 		bindKeyboardShortcuts();
 		A500Controls.init(app);
 		A500Drives.init(app);
+		if (window.A500GreaseUI) A500GreaseUI.init(app);
 		A500Library.init(app);
 		A500Controls.renderSettings(state.settings);
 		renderRomUI();

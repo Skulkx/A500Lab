@@ -49,10 +49,12 @@
 	<script src="js/storage.js"></script>
 	<script src="js/zip.js"></script>
 	<script src="js/serial-bridge.js"></script>
+	<script src="js/greaseweazle.js"></script>
 	<script src="js/sounds-floppy.js"></script>
 	<script src="js/hardware-sound.js"></script>
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
+	<script src="js/ui/greaseweazle.js"></script>
 	<script src="js/ui/library.js"></script>
 	<script src="js/ui/board.js"></script>
 	<script src="js/ui/debug.js"></script>
@@ -151,7 +153,7 @@
 							<input type="range" id="soundfx-volume" min="0" max="100" step="5" value="60" />
 							<span id="soundfx-volume-label">60 %</span>
 						</label>
-						<p class="crt-note">Aufgenommene Laufwerksklänge aus dem WinUAE/FS-UAE-Soundsatz (Motor, Anlauf, Kopfaufsetzen, Spurwechsel-Klicks), eingebettet und komplett offline nutzbar; Einlegen und Auswerfen sind kurz synthetisch ergänzt. „Ton: stumm“ schaltet auch diese Geräusche aus.</p>
+						<p class="crt-note">Aufgenommene Laufwerksklänge aus dem WinUAE/FS-UAE-Soundsatz (Motor, Anlauf, Kopfaufsetzen, Spurwechsel-Klicks), eingebettet und komplett offline nutzbar; die Spurwechsel-Klicks sind per Tiefpass und Bassanhebung etwas tiefer und dumpfer abgestimmt. Einlegen und Auswerfen sind kurz synthetisch ergänzt. „Ton: stumm“ schaltet auch diese Geräusche aus.</p>
 					</div>
 				</details>
 				<span class="restart-hint" id="restart-hint" hidden>
@@ -215,6 +217,49 @@
 				</div>
 
 				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek.</p>
+
+				<div class="drive-card hw-drive" id="greaseweazle-card">
+					<div class="drive-head">
+						<div class="drive-title"><span class="drive-num">GW</span><span class="drive-role">Eigenes Laufwerk (Greaseweazle, Web Serial)</span></div>
+						<span class="led drive-led" id="gw-led" title="Adapter verbunden"></span>
+					</div>
+					<p class="hint gw-intro">Ein echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter als Quelle und Ziel für DF0/DF1: eine echte Diskette in ein ADF einlesen und direkt einlegen oder ein ADF auf eine echte Diskette schreiben. Alles läuft lokal im Browser (Chrome/Edge).</p>
+					<div class="gw-row">
+						<label class="gw-field" for="gw-drive">Laufwerk am Adapter
+							<select id="gw-drive">
+								<option value="ibm:0" selected>IBM PC · Laufwerk A</option>
+								<option value="ibm:1">IBM PC · Laufwerk B</option>
+								<option value="shugart:0">Shugart · Laufwerk 0</option>
+								<option value="shugart:1">Shugart · Laufwerk 1</option>
+								<option value="shugart:2">Shugart · Laufwerk 2</option>
+								<option value="shugart:3">Shugart · Laufwerk 3</option>
+							</select>
+						</label>
+						<button type="button" id="gw-connect" class="btn btn-small">Greaseweazle verbinden …</button>
+						<button type="button" id="gw-disconnect" class="btn btn-small" disabled>Trennen</button>
+					</div>
+					<div class="gw-status" id="gw-status" aria-live="polite">Nicht verbunden</div>
+					<div class="gw-row">
+						<label class="gw-field" for="gw-unit">Emulator-Laufwerk
+							<select id="gw-unit">
+								<option value="0" selected>DF0</option>
+								<option value="1">DF1</option>
+							</select>
+						</label>
+						<button type="button" id="gw-read" class="btn btn-small" disabled title="Diskette vom echten Laufwerk in ein ADF einlesen und in das gewählte Laufwerk legen">Diskette einlesen &amp; einlegen</button>
+						<button type="button" id="gw-write" class="btn btn-small" disabled title="Keine Diskette im gewählten Emulator-Laufwerk">Auf echte Diskette schreiben</button>
+						<button type="button" id="gw-cancel" class="btn btn-small btn-danger" disabled>Abbrechen</button>
+					</div>
+					<div class="gw-row gw-checks">
+						<label class="console-check"><input type="checkbox" id="gw-verify" checked /> Nach dem Schreiben jede Spur zurücklesen und prüfen</label>
+					</div>
+					<div class="gw-progress" id="gw-progress" hidden>
+						<div class="gw-progress-bar"><span id="gw-progress-fill"></span></div>
+						<div class="gw-progress-text" id="gw-progress-text" aria-live="polite"></div>
+					</div>
+					<div class="gw-result" id="gw-result" aria-live="polite"></div>
+					<p class="hint" id="gw-hint"></p>
+				</div>
 			</section>
 
 			<section class="panel tab-panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>

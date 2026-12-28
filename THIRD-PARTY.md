@@ -78,6 +78,21 @@ Projekt steht in keiner Verbindung zu ihnen.
   JavaScript-Umsetzung nach dem Vorbild von `driveclick.cpp` aus
   WinUAE/FS-UAE (kein C-Code übernommen).
 
+## Greaseweazle (nur Protokoll-/Codec-Referenz)
+
+- **Upstream:** <https://github.com/keirf/greaseweazle> (Keir Fraser)
+- **Lizenz:** Public Domain / Unlicense (<https://unlicense.org>)
+- **Verwendung:** Kein Code übernommen. Die Greaseweazle-Anbindung in
+  `js/greaseweazle.js` (USB-CDC-Befehlssatz, Flux-Stream-Kodierung,
+  Flux-PLL und AmigaDOS-MFM-Codec) ist eine eigenständige JavaScript-Umsetzung
+  nach den öffentlichen Referenzen des Projekts (`greaseweazle/usb.py`,
+  `codec/amiga/amigados.py`, `codec/ibm/ibm.py`, `track.py`). Die
+  Kompatibilität des Codecs mit der Referenz (Rohspur-Bytes, Sektor-Dekodierung
+  unter Jitter) wurde per Kreuzvergleich geprüft, siehe
+  `docs/testprotokoll.md`.
+- **Hardware:** Greaseweazle ist ein separates Open-Hardware-Projekt; dieses
+  Repository enthält weder Firmware noch Schaltplandaten.
+
 ## e486-web (nur Vorbild)
 
 <https://github.com/jandej/e486-web> diente ausschließlich als Ideenvorlage für

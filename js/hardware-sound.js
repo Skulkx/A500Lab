@@ -18,7 +18,9 @@
 |     auf), danach "startup" (Hochlauf); an den Vorlauf schliesst sich die
 |     Endlosschleife "spin" (mit Diskette) bzw. "spinnd" (leer) an
 |   - Spurwechsel: ein Klick-Sample je Schritt, Abstand je nach Anzahl der
-|     Schritte 12..26 ms (max. 22 Klicks je Spurdifferenz)
+|     Schritte 12..26 ms (max. 22 Klicks je Spurdifferenz); die Klicks laufen
+|     ueber Tiefpass + Bassanhebung und etwas langsamer (playbackRate 0.92),
+|     damit das Schnarren tiefer und dumpfer klingt als die Rohaufnahme
 | Einlegen und Auswerfen sind nicht Teil des WinUAE-Soundsatzes und werden
 | weiterhin kurz synthetisch erzeugt (Verriegelung/Entriegelung).
 | Die eigene AudioContext ist unabhaengig von SAEs Paula-Audio; der
@@ -41,6 +43,15 @@ var A500Sound = (function() {
 	var MOTOR_GAIN = 0.9;         /* Pegel der Motor-/Kopf-Samples (snatch, startup, spin) */
 	var CLICK_GAIN = 0.55;        /* Pegel der Spurwechsel-Klicks (bis zu 3 Stimmen) */
 	var MASTER_SCALE = 0.6;       /* Grundpegel gegenueber Paula-Audio */
+	/* Klangfarbe der Spurwechsel-Klicks: die Aufnahme ist hoehenreicher als das
+	   Schnarren eines echten A500-Laufwerks. Ein Tiefpass (2,4 kHz), eine leichte
+	   Bassanhebung (450 Hz) und 8 % langsatere Wiedergabe machen es tiefer und
+	   dumpfer; der Pegel bleibt dabei etwa gleich. */
+	var CLICK_LOWPASS_HZ = 2400;
+	var CLICK_LOWPASS_Q = 0.7;
+	var CLICK_LOWSHELF_HZ = 450;
+	var CLICK_LOWSHELF_DB = 2;
+	var CLICK_RATE = 0.92;
 
 	var appRef = null;
 	var ctx = null;
@@ -242,7 +253,17 @@ var A500Sound = (function() {
 		g.out.connect(master);
 		g.clickGain = ctx.createGain();
 		g.clickGain.gain.value = CLICK_GAIN;
-		g.clickGain.connect(g.out);
+		g.clickTone = ctx.createBiquadFilter();
+		g.clickTone.type = "lowpass";
+		g.clickTone.frequency.value = CLICK_LOWPASS_HZ;
+		g.clickTone.Q.value = CLICK_LOWPASS_Q;
+		g.clickBody = ctx.createBiquadFilter();
+		g.clickBody.type = "lowshelf";
+		g.clickBody.frequency.value = CLICK_LOWSHELF_HZ;
+		g.clickBody.gain.value = CLICK_LOWSHELF_DB;
+		g.clickGain.connect(g.clickTone);
+		g.clickTone.connect(g.clickBody);
+		g.clickBody.connect(g.out);
 		return g;
 	}
 
@@ -528,13 +549,14 @@ var A500Sound = (function() {
 			}
 			var src = ctx.createBufferSource();
 			src.buffer = bufs.click;
+			src.playbackRate.value = CLICK_RATE;
 			src.connect(d.clickGain);
 			try {
 				src.start(when, table.offsets[track], dur);
 			} catch (e) {
 				try { src.start(when, table.offsets[track]); } catch (e2) {}
 			}
-			voices.push({ src: src, start: when, end: when + dur });
+			voices.push({ src: src, start: when, end: when + dur / CLICK_RATE });
 		}
 	}
 
