@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # A500 Lab - lokaler Test- und Bedien-Webserver (Linux/macOS)
+# Copyright (C) 2026 die A500-Lab-Autoren
+# License: GPL-2.0-or-later (see LICENSE and licenses/GPL-2.0.txt)
+# Third-party components: see THIRD-PARTY.md
 # Aufruf: ./start.sh [Port]        (Standard: 8080)
 # Bindet nur an 127.0.0.1. Beenden mit Strg+C.
 set -eu

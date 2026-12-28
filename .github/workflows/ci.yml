@@ -1,0 +1,38 @@
+name: Prüfung
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Keine geschützten Amiga-Images im Repository
+        run: |
+          if git ls-files | grep -Ei '\.(rom|adf|adz|dms|hdf|ipf|scp)$'; then
+            echo "::error::Originale ROMs/ADFs/andere Amiga-Images dürfen nicht eingecheckt werden."
+            exit 1
+          fi
+
+      - name: Eingebettete Drittinhalte prüfen (ROM, WinUAE/FS-UAE-Samples)
+        run: python tools/verify-embedded.py
+
+      - name: JavaScript-Syntax prüfen
+        run: |
+          set -e
+          for f in js/*.js js/ui/*.js; do node --check "$f"; done
+
+      - name: Python-Syntax prüfen
+        run: python -m py_compile tools/*.py

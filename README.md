@@ -7,6 +7,23 @@ läuft mit dem freien Kickstart-Ersatz
 Die Oberfläche ist deutsch und komplett offline nutzbar – keine CDNs, keine
 externen Schriften, keine Telemetrie, kein `fetch()` für lokale Dateien.
 
+| Laufwerke, Monitor & Steuerung | Mainboard & ROM-Auswahl |
+|---|---|
+| ![A500 Lab – Oberfläche](docs/screenshot.png) | ![A500 Lab – Hardware-Reiter](docs/screenshot-hardware.png) |
+
+- **A500 im Browser:** SAE-Kern mit eingebettetem KickSlopStart-ROM (kein
+  originales Kickstart nötig), 68000, OCS, PAL, 512 KiB Chip- + 512 KiB Slow-RAM.
+- **DF0/DF1:** ADF und ZIP-Archive per Dateiauswahl oder Drag & Drop,
+  Hot-Swap, ADF-Bibliothek in IndexedDB, Export, Autosave.
+- **Bedienung:** Maus/Tastatur (Pointer Lock), Gamepads, Pause (Strg+P), Ton,
+  Vollbild mit CRT-Effekten, deutsche Fehlermeldungen.
+- **Labor:** anklickbares A500-Mainboard, serielle Konsole mit
+  Host-COM-Durchleitung, Kickstart-ROM-Auswahl (eigene ROMs oder AROS).
+- **Extras:** Laufwerksgeräusche aus dem WinUAE/FS-UAE-Soundsatz und ein
+  echtes Diskettenlaufwerk am Greaseweazle-Adapter als ADF-Quelle/-Ziel.
+- **Offline:** reines HTML/CSS/JS ohne Build und Framework – läuft per
+  `file://` oder über den mitgelieferten lokalen Server.
+
 ## Starten
 
 Es gibt zwei Wege, das Labor zu öffnen:
@@ -129,8 +146,9 @@ Tests gebraucht, nicht zum Betrieb.
 | 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren, Fallback ohne IndexedDB | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
 | 4 | Labor: CRT-Monitor mit abschaltbaren Effekten, A500-Mainboard-SVG mit Chips und Erklärtexten, serielle Konsole, Offline-Nachweis | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
-| 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | nur Analyse: [Debugger-Analyse](docs/debugger-analyse.md) mit Änderungsvorschlag; Umsetzung wartet auf Freigabe |
+| 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | nur Analyse: [Debugger-Analyse](docs/debugger-analyse.md) mit Änderungsvorschlag; Umsetzung zurückgestellt |
 | Erweiterungen | CRT-Effekte im Vollbild, Kickstart-ROM-Auswahl (Original/AROS), mehrere Joysticks, COM-Port-Terminal + Host-Passthrough | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Nachbesserungen“ |
+| Erweiterungen 2 | Aufgenommene Laufwerksgeräusche (WinUAE/FS-UAE), eigenes Laufwerk über Greaseweazle | umgesetzt, siehe Testprotokoll Abschnitte 9–11 |
 
 ## Offline und Datenschutz
 
@@ -236,9 +254,28 @@ docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
 docs/debugger-analyse.md Phase 5: Register-/Speicherzugriff, Vorschlag an SAE
 docs/greaseweazle.md     Eigenes Laufwerk über Greaseweazle: Bedienung, Protokoll, Codec, Grenzen
+docs/auftrag.md          ursprüngliche Aufgabenbeschreibung (mit erledigten Phasen)
+docs/screenshot*.png     Bilder für diese README
+tools/verify-embedded.py prüft ROM-/WAV-Hashes und das Verbot von Amiga-Images
+.github/workflows/ci.yml Prüfung: Syntax, eingebettete Hashes, keine Amiga-Images
 THIRD-PARTY.md           Herkunft, Versionen, SHA-256, Lizenzen
-handoff.md               ursprüngliche Aufgabenbeschreibung
+LICENSE                  vollständiger Lizenztext (GNU GPL v2)
 ```
+
+## Prüfungen (Entwicklung)
+
+- `python tools/verify-embedded.py` prüft die SHA-256-Werte des eingebetteten
+  KickSlopStart-ROMs und der fünf WinUAE/FS-UAE-WAVs und stellt sicher, dass
+  keine originalen Amiga-Images (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`,
+  `.ipf`, `.scp`) im Projektordner liegen.
+- `python -m py_compile tools/*.py` und `node --check js/*.js js/ui/*.js`
+  prüfen die Syntax; dieselben Schritte laufen in
+  [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+- Die ausführlichen Browser-Tests (Playwright: Chrome/Edge/Firefox ×
+  `file://`/`http://127.0.0.1`, u. a. Boot, Speichern, Laufwerksgeräusche,
+  Greaseweazle-Simulator) sind im [Testprotokoll](docs/testprotokoll.md)
+  dokumentiert. Die Testskripte und Testmedien liegen außerhalb des
+  Repositories.
 
 ## ROM aktualisieren
 
@@ -252,16 +289,31 @@ Das Skript prüft Größe (256 KiB) und SHA-256 gegen die `SHA256SUMS` des
 Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
 `THIRD-PARTY.md` aktualisieren und die Änderung committen.
 
-## Rechtliches
+## Rechtliches und Lizenzen
 
-- **SAE:** GPL-2.0-or-later, Copyright (C) 2012 Rupert Hausberger. Das
-  Gesamtprojekt steht unter GPL-2.0-or-later (siehe [`LICENSE`](LICENSE) und
-  [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt)).
-- **KickSlopStart:** MIT, Copyright (c) 2026 Thaolia; Version, SHA-256 und
-  Lizenztext in [`THIRD-PARTY.md`](THIRD-PARTY.md) und
-  [`licenses/KickSlopStart-MIT.txt`](licenses/KickSlopStart-MIT.txt).
+- **Lizenz:** Das Gesamtprojekt steht unter **GPL-2.0-or-later** (SPDX:
+  `GPL-2.0-or-later`), Copyright (C) 2026 die A500-Lab-Autoren. Der
+  vollständige Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) (Kopie
+  in [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt)); die Dateiköpfe und
+  [`THIRD-PARTY.md`](THIRD-PARTY.md) nennen „Version 2 oder jede spätere
+  Fassung“.
+- **SAE (Scripted Amiga Emulator):** GPL-2.0-or-later, Copyright (C) 2012
+  Rupert Hausberger. `sae/` ist bis auf den dokumentierten Patch in
+  `sae/audio.js` unverändert (`sae/VERSION`, `sae/PATCHES.md`).
+- **KickSlopStart:** MIT, Copyright (c) 2026 Thaolia; eingebettetes ROM
+  v0.2.74 (262.144 Bytes, SHA-256 in [`THIRD-PARTY.md`](THIRD-PARTY.md)),
+  Lizenztext in [`licenses/KickSlopStart-MIT.txt`](licenses/KickSlopStart-MIT.txt).
+- **Laufwerks-Sounds:** „Improved drive sounds“ aus WinUAE/FS-UAE
+  (GPL-2.0-or-later, Urheber James Bagg, Toni Wilen und Frode Solheim), als
+  Base64 in `js/sounds-floppy.js`; Quellen, Größen und SHA-256 stehen in
+  [`THIRD-PARTY.md`](THIRD-PARTY.md).
+- **Greaseweazle:** Protokoll und AmigaDOS-Codec wurden nur anhand der
+  öffentlichen Referenz (Public Domain/Unlicense) eigenständig in JavaScript
+  umgesetzt; es wurde kein Code übernommen.
 - **e486-web** diente nur als Ideenvorlage; es wurde kein Code übernommen.
-- Originale Kickstart-ROMs, Workbench- und Spiele-ADFs werden **niemals**
-  committet. `db/aros-*.bin` aus SAE wurde nicht übernommen.
-- Amiga und Kickstart sind Marken ihrer jeweiligen Inhaber; dieses Projekt
-  steht in keiner Verbindung zu ihnen.
+- **Keine geschützten Amiga-Images:** Originale Kickstart-ROMs, Workbench-
+  und Spiele-ADFs werden **niemals** committet (siehe `.gitignore`);
+  `db/aros-*.bin` aus SAE wurde nicht übernommen. Eigene ROMs und ADFs lädt
+  die Oberfläche nur lokal im Browser.
+- **Marken:** Amiga und Kickstart sind Marken ihrer jeweiligen Inhaber;
+  dieses Projekt steht in keiner Verbindung zu ihnen.

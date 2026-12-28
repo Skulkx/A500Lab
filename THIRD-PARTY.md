@@ -1,17 +1,38 @@
 # Drittkomponenten und Lizenzen
 
 Das Gesamtprojekt „A500 Lab“ steht unter **GPL-2.0-or-later** (SPDX:
-`GPL-2.0-or-later`). Der vollständige Lizenztext liegt in
+`GPL-2.0-or-later`), Copyright (C) 2026 die A500-Lab-Autoren. Der vollständige
+Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) und
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
 von `sae/`, der eingebetteten KickSlopStart-Daten und der eingebetteten
 Laufwerks-Samples) trägt denselben Lizenzhinweis in den Dateiköpfen.
+
+## Prüfstand (GitHub-Veröffentlichung, 28.12.2026)
+
+- Im Repository und in der gesamten Git-Historie liegen **keine** originalen
+  Kickstart-ROMs, Workbench-/Spiele-ADFs oder anderen Amiga-Images
+  (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`, `.ipf`, `.scp`).
+- Die eingebetteten Drittinhalte sind per SHA-256 geprüft:
+  `python tools/verify-embedded.py` (KickSlopStart-ROM, fünf WAV-Samples).
+- `sae/` entspricht dem Upstream-Commit; einzige Abweichung ist der in
+  `sae/PATCHES.md` dokumentierte Patch in `sae/audio.js` (gegen den
+  Upstream-Stand geprüft). `db/aros-*.bin` aus dem Upstream-Repository wurde
+  nicht übernommen.
+- Lizenztexte: `LICENSE` = `licenses/GPL-2.0.txt` (kanonischer GPL-2.0-Text
+  der FSF), `licenses/KickSlopStart-MIT.txt` = Upstream-Lizenz von
+  KickSlopStart.
 
 ## Scripted Amiga Emulator (SAE)
 
 - **Upstream:** <https://github.com/naTmeg/ScriptedAmigaEmulator>
 - **Commit:** `8ebce7b8beb9ebe243e5ea7b5150b3f16f665303` (Version 0.9.20, Stand 27.12.2026)
-- **Ort im Projekt:** `sae/` (unverändert übernommen, siehe `sae/VERSION` und `sae/PATCHES.md`)
-- **Lizenz:** GPL-2.0-or-later (SPDX-Lizenzkennung im Upstream-Repository)
+- **Ort im Projekt:** `sae/` (übernommen bis auf den dokumentierten Patch P1 in `sae/audio.js`; siehe `sae/VERSION` und `sae/PATCHES.md`)
+- **Lizenz:** GPL-2.0-or-later – im Upstream-Repository deklariert über
+  `package.json` (`"license": "GPL-2.0-or-later"`) und die Dateiköpfe
+  („GNU General Public License … version 2 … or (at your option) any later
+  version“). Eine eigene `LICENSE`-Datei liegt im Upstream nicht bei (GitHub
+  zeigt deshalb keine Lizenz an); der Lizenztext ist dort als `gpl.htm`
+  beigelegt. Im Projekt gilt der kanonische Text in `LICENSE`.
 - **Copyright:** Copyright (C) 2012 Rupert Hausberger
 - **Lizenztext:** [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt)
 - **Herkunft von `js/crc32.js`:** Die CRC32-Berechnung stammt aus `example.js`

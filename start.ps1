@@ -1,3 +1,7 @@
+# A500 Lab - lokaler Test- und Bedien-Webserver (Windows)
+# Copyright (C) 2026 die A500-Lab-Autoren
+# License: GPL-2.0-or-later (see LICENSE and licenses/GPL-2.0.txt)
+# Third-party components: see THIRD-PARTY.md
 <#
 .SYNOPSIS
 	Startet das lokale Test- und Bedien-Webserver fuer A500 Lab.

@@ -2,4 +2,4 @@ upstream=https://github.com/naTmeg/ScriptedAmigaEmulator
 commit=8ebce7b8beb9ebe243e5ea7b5150b3f16f665303
 version=0.9.20
 uebernommen=2026-12-27
-umfang=Verzeichnis sae/ des Upstream-Repositories, unveraendert
+umfang=Verzeichnis sae/ des Upstream-Repositories; einzige Aenderung: Patch P1 in sae/audio.js (siehe sae/PATCHES.md)

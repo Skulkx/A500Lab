@@ -1,11 +1,13 @@
-# Handoff: Amiga 500 im Browser („A500 Lab“)
+# Auftrag: Amiga 500 im Browser („A500 Lab“)
+
+> Ursprünglicher Auftrag, für die Veröffentlichung archiviert; erledigte Punkte sind abgehakt.
 
 ## 1. Auftrag
 Baue eine lokal im Browser laufende Amiga-500-Umgebung im Stil eines „Hardware-Labors“.
 
 - **Emulator-Kern:** SAE (Scripted Amiga Emulator), https://github.com/naTmeg/ScriptedAmigaEmulator
 - **Kickstart-Ersatz:** KickSlopStart, https://github.com/Thaolia/KickSlopStart (Releases)
-- **UI-Vorbild:** https://github.com/jandej/e486-web. Nur als Ideenvorlage nutzen, **keinen Code kopieren** (keine Lizenzdatei gesehen).
+- **UI-Vorbild:** https://github.com/jandej/e486-web. Nur als Ideenvorlage nutzen, **keinen Code kopieren**.
 - **Sprache der Oberfläche:** Deutsch.
 
 ## 2. Stand
@@ -57,39 +59,39 @@ licenses/
 Jede Phase endet mit lauffähigem Stand, Commit und kurzem Testprotokoll. Erst bei erfüllten Kriterien weitermachen.
 
 ### Phase 1: Grundgerüst
-- [ ] SAE-Kern übernehmen, Commit-Hash in `sae/VERSION` notieren
-- [ ] `embed-rom.py` schreiben, ROM-Version und SHA-256 prüfen und festhalten
-- [ ] Minimale Seite: Start, Stop, Reset, ADF-Auswahl für DF0
+- [x] SAE-Kern übernehmen, Commit-Hash in `sae/VERSION` notieren
+- [x] `embed-rom.py` schreiben, ROM-Version und SHA-256 prüfen und festhalten
+- [x] Minimale Seite: Start, Stop, Reset, ADF-Auswahl für DF0
 
 **Fertig, wenn:** Eine eigene Workbench-1.3.3-ADF per `file://` und per Server bootet, in Chrome/Edge und Firefox, mit Ton auf beiden Wegen.
 
 ### Phase 2: Bedienung
-- [ ] Laufwerke DF0 und DF1 mit Drag & Drop, Auswerfen, LEDs und Spuranzeige
-- [ ] Pause, Stummschalten, Vollbild, Maus, Tastatur, Joystick
-- [ ] Verständliche Fehlermeldungen (`SAEE_*`)
+- [x] Laufwerke DF0 und DF1 mit Drag & Drop, Auswerfen, LEDs und Spuranzeige
+- [x] Pause, Stummschalten, Vollbild, Maus, Tastatur, Joystick
+- [x] Verständliche Fehlermeldungen (`SAEE_*`)
 
 **Fertig, wenn:** Ein Diskettenwechsel im laufenden Betrieb funktioniert.
 
 ### Phase 3: Speichern
-- [ ] ADF-Bibliothek und Einstellungen in IndexedDB
-- [ ] Untersuchen, wie SAE Schreibzugriffe auf Disketten ablegt; geänderte ADFs speichern und exportieren
-- [ ] Ohne IndexedDB (mögliche Einschränkung bei `file://`) weiterlaufen und darauf hinweisen
+- [x] ADF-Bibliothek und Einstellungen in IndexedDB
+- [x] Untersuchen, wie SAE Schreibzugriffe auf Disketten ablegt; geänderte ADFs speichern und exportieren
+- [x] Ohne IndexedDB (mögliche Einschränkung bei `file://`) weiterlaufen und darauf hinweisen
 
 **Fertig, wenn:** Eine auf Diskette gespeicherte Datei nach Neuladen noch vorhanden ist.
 
 ### Phase 4: Labor-Oberfläche
-- [ ] CRT-Monitor mit abschaltbaren Effekten (nur CSS oder eigener Code)
-- [ ] A500-Gehäuse bzw. Mainboard als eigene SVG-Grafik mit anklickbaren Chips (CPU, Agnus, Denise, Paula, CIAs) und Erklärtexten
-- [ ] Serielle Konsole über `cfg.hook.serial`
+- [x] CRT-Monitor mit abschaltbaren Effekten (nur CSS oder eigener Code)
+- [x] A500-Gehäuse bzw. Mainboard als eigene SVG-Grafik mit anklickbaren Chips (CPU, Agnus, Denise, Paula, CIAs) und Erklärtexten
+- [x] Serielle Konsole über `cfg.hook.serial`
 
 **Fertig, wenn:** Alles ohne Netzwerk funktioniert (Netzwerk-Tab der Entwicklerwerkzeuge prüfen).
 
 ### Phase 5: Debugger (optional)
-- [ ] Zuerst nur analysieren: Wie kommt man an CPU-Register und Speicher?
+- [x] Zuerst nur analysieren: Wie kommt man an CPU-Register und Speicher?
 - [ ] Änderungsvorschlag an SAE vorlegen und **Freigabe abwarten**
 - [ ] Register-Ansicht, Hex-Viewer, Disassembler (`sae/disassembler.js` prüfen)
 
-## 8. Arbeitsregeln für den Agenten
+## 8. Arbeitsregeln während der Entwicklung
 - Vor dem Coden den SAE-Quellcode lesen, keine API erraten.
 - Bei unklaren Architekturentscheidungen **erst fragen**.
 - Änderungen in `sae/` minimal halten und in `sae/PATCHES.md` dokumentieren.

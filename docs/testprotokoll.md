@@ -317,7 +317,7 @@ unerwarteten JS-/Konsolenfehler**:
 
 | Prüfung | Ergebnis |
 |---|---|
-| Beim Laden angefragte Ressourcen | 41 Anfragen (http bis 42), ausschließlich lokal (`file:///C:/Ablage/Projekte/AmigaEmulatorLab/…` bzw. `http://127.0.0.1:8091/…`) und `data:`-Favicon; keine externen Hosts |
+| Beim Laden angefragte Ressourcen | 41 Anfragen (http bis 42), ausschließlich lokal (`file:///…/index.html` bzw. `http://127.0.0.1:8091/…`) und `data:`-Favicon; keine externen Hosts |
 | Mainboard-SVG | `viewBox="0 0 640 440"`, 6 anklickbare Chips (`role="button"`, `tabindex="0"`): CPU, Agnus, Denise, Paula, CIA-A, CIA-B; 2 Deko-Chips, 18 Leiterbahn-Pfade, 40 Goldfinger |
 | Chip-Details | jeder Chip liefert Titel, Rolle, Text (> 80 Zeichen) und ≥ 3 Spezifikationen; genau ein Chip markiert |
 | Tastaturbedienung | Fokus auf Paula + Enter → Paula ausgewählt und beschrieben |
@@ -696,8 +696,7 @@ Umsetzung:
 - Lizenz/Herkunft: `THIRD-PARTY.md` (Quellen, Urheber, SHA-256) und
   `README.md` aktualisiert; GPL-2.0-or-later bleibt gewahrt.
 
-Tests (Playwright 1.66.1, headless; Testskripte außerhalb des Repos unter
-`%TEMP%\opencode\pw`):
+Tests (Playwright 1.66.1, headless; Testskripte außerhalb des Repos):
 
 **(a) Deterministischer Unit-Test der Engine** (`sound-unit-test.js` über
 `out/sound-unit.html` mit `sounds-floppy.js` + `hardware-sound.js` ohne SAE):

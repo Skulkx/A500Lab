@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# A500 Lab - WinUAE/FS-UAE-Laufwerkssounds als Base64 einbetten
+# Copyright (C) 2026 die A500-Lab-Autoren
+# License: GPL-2.0-or-later (see LICENSE and licenses/GPL-2.0.txt)
+# Third-party components: see THIRD-PARTY.md
 """Bettet die WinUAE/FS-UAE-Laufwerkssounds als Base64 in js/sounds-floppy.js ein.
 
 Die fuenf WAV-Dateien (drive_click, drive_spin, drive_spinnd, drive_startup,

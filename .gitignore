@@ -29,3 +29,14 @@ tests/results/
 test-results/
 playwright-report/
 *.log
+__pycache__/
+*.pyc
+
+# Editor- und Betriebssystemdateien
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+.env

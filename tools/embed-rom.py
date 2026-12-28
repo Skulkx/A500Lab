@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# A500 Lab - KickSlopStart-ROM als Base64 einbetten
+# Copyright (C) 2026 die A500-Lab-Autoren
+# License: GPL-2.0-or-later (see LICENSE and licenses/GPL-2.0.txt)
+# Third-party components: see THIRD-PARTY.md
 """Bettet ein KickSlopStart-ROM als Base64 in js/rom-kickslop.js ein.
 
 KickSlopStart ist ein Clean-Room-Kickstart-1.3-Ersatz (MIT-Lizenz) von Thaolia:
