@@ -12,10 +12,17 @@ AMOS Professional 2.0 steht seit 26.04.2020 unter der MIT-Lizenz
 Der Lizenztext wird als licenses/AMOS-MIT.txt uebernommen.
 
 Die ADF ist eine OFS-Diskette (880 KiB) mit Standard-Bootblock und einer
-S/startup-sequence, die DF0:AMOSPro startet. Enthalten sind der AMOS-Editor
-samt Systembibliotheken (APSystem), Konfigurationen und einige Accessories;
+S/startup-sequence, die zuerst DF0:SetMap (deutsche Tastaturbelegung) und
+dann DF0:AMOSPro startet. Enthalten sind der AMOS-Editor samt
+Systembibliotheken (APSystem), Konfigurationen und einige Accessories;
 Tutorial, Beispiele, Hilfedateien und Productivity-Disketten passen nicht
 auf eine Diskette und bleiben aussen vor.
+
+Eigene Zusatzdateien (GPL-2.0-or-later, siehe tools/keymap/): SetMap
+(tools/keymap/SetMap, gebaut aus SetMap.s) und devs/keymaps/d (mit
+tools/keymap/gen_keymap.py erzeugte deutsche KeyMap). Die startup-sequence
+benutzt bewusst nur LF-Zeilenenden: das originale Kickstart 1.3 nimmt ein
+CR als Teil des Kommandos und meldet sonst "Unknown command".
 
 Aufruf (aus dem Projektverzeichnis):
     python tools/build-amos-adf.py --src <Repo-Ordner oder ZIP>
@@ -52,7 +59,10 @@ DISK_NAME = "AMOS Professional 2.0.adf"
 DISK_TITLE = "AMOS Professional 2.0"
 DISK_FS_NAME = "AMOSPro"
 ADF_SIZE = 901120
-STARTUP_SEQUENCE = b"DF0:AMOSPro\r\n"
+KEYMAP_DIR = ROOT / "tools" / "keymap"
+SETMAP_BIN = KEYMAP_DIR / "SetMap"
+# Nur LF! Kickstart 1.3 (originales ROM) behandelt CR als Zeichen des Kommandos.
+STARTUP_SEQUENCE = b"DF0:SetMap\nDF0:AMOSPro\n"
 
 # Dateien aus dem AMOS/-Verzeichnis des Upstream-Repositories
 TOP_FILES = [
@@ -118,6 +128,16 @@ def stage_tree(src_root: Path, stage: Path) -> None:
     (stage / "S").mkdir()
     shutil.copy2(amos / "AMOSPro_Interpreter_Config", stage / "S" / "AMOSPro_Interpreter_Config")
     (stage / "S" / "startup-sequence").write_bytes(STARTUP_SEQUENCE)
+    # Eigene Zusatzdateien: deutsche KeyMap und SetMap-Hilfsprogramm.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gen_keymap", KEYMAP_DIR / "gen_keymap.py")
+    gen_keymap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen_keymap)
+    if not SETMAP_BIN.is_file():
+        die(f"SetMap-Binary fehlt: {SETMAP_BIN} (bauen mit vasm aus tools/keymap/SetMap.s).")
+    (stage / "devs" / "keymaps").mkdir(parents=True)
+    (stage / "devs" / "keymaps" / "d").write_bytes(gen_keymap.build_hunk())
+    shutil.copy2(SETMAP_BIN, stage / "SetMap")
 
 
 def check_license(src_root: Path) -> bytes:
@@ -146,7 +166,8 @@ def build_adf(src_root: Path, adf_path: Path) -> None:
         if adf_path.exists():
             adf_path.unlink()
         cmd = [sys.executable, "-m", "amitools.tools.xdftool", "-f", str(adf_path),
-               "create", "+", "format", DISK_FS_NAME, "ofs", "+", "pack", str(stage), "+", "boot", "install"]
+               "create", "+", "format", DISK_FS_NAME, "ofs", "+", "pack", str(stage), "+", "boot", "install",
+               "+", "protect", "S/startup-sequence", "0x40"]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:
             die("xdftool fehlgeschlagen:\n" + res.stdout[-1500:] + res.stderr[-1500:])
@@ -157,7 +178,7 @@ def build_adf(src_root: Path, adf_path: Path) -> None:
                               capture_output=True, text=True)
         listing = res2.stdout
         for needle in ("AMOSPro", "APSystem", "AMOSPro_Editor", "AMOSPro.Lib", "S", "startup-sequence",
-                       "amos.library", "Editor_Config.AMOS", "AMAL_Editor.AMOS"):
+                       "amos.library", "Editor_Config.AMOS", "AMAL_Editor.AMOS", "SetMap", "keymaps"):
             if needle not in listing:
                 die(f"ADF-Inhalt unvollstaendig (fehlt: {needle}).")
         used = "?"
@@ -196,6 +217,9 @@ def write_js(adf_path: Path, js_path: Path) -> None:
 | Die Diskette enthaelt den AMOS-Editor (AMOSPro/APSystem), Konfigurationen,
 | den Compiler-Kern und einige Accessories; gebaut aus dem AMOS/-Verzeichnis
 | des Upstream-Repositories (OFS, 880 KiB, Standard-Bootblock).
+| Eigene Zusatzdateien (GPL-2.0-or-later, tools/keymap/): SetMap und
+| devs/keymaps/d (deutsche Tastaturbelegung); S/startup-sequence:
+| "DF0:SetMap" + "DF0:AMOSPro" mit LF-Zeilenenden (Kickstart-1.3-kompatibel).
 |
 | Quelle:   disks/amospro-2.0.adf
 | Groesse:  {len(data)} Bytes

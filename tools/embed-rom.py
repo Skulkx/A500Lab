@@ -19,6 +19,7 @@ Aufruf (aus dem Projektverzeichnis):
     python tools/embed-rom.py KickSlopStart-v0.2.74.rom
     python tools/embed-rom.py KickSlopStart-v0.2.74.rom --sha256sums SHA256SUMS
     python tools/embed-rom.py KickSlopStart-v0.2.74.rom --sha256 <hex> --version v0.2.74
+    python tools/embed-rom.py <rom> --sha256 <hex> --patch-note "<Hinweis auf A500-Lab-Patch>"
 
 Das erzeugte js/rom-kickslop.js wird mitversioniert; das .rom selbst nie
 (siehe .gitignore).
@@ -96,6 +97,11 @@ def main() -> int:
     ap.add_argument(
         "--out", type=Path, default=DEFAULT_OUT, help="Zieldatei (Standard: js/rom-kickslop.js)"
     )
+    ap.add_argument(
+        "--patch-note",
+        default="",
+        help="Hinweis auf einen dokumentierten A500-Lab-Patch (landet im Header und als Feld patch)",
+    )
     args = ap.parse_args()
 
     rom_path: Path = args.rom
@@ -140,6 +146,8 @@ def main() -> int:
     chunks = [b64[i : i + 120] for i in range(0, len(b64), 120)]
     b64_js = " +\n\t\t".join('"' + c + '"' for c in chunks)
     today = _dt.date.today().isoformat()
+    patch_header = f"| A500-Lab-Patch: {args.patch_note}\n" if args.patch_note else ""
+    patch_field = f"\tpatch: {js_string(args.patch_note)},\n" if args.patch_note else ""
 
     out_js = f"""/*-------------------------------------------------------------------------
 | A500 Lab - eingebettetes KickSlopStart-ROM
@@ -149,7 +157,7 @@ def main() -> int:
 | KickSlopStart {version} - Clean-Room-Kickstart-1.3-Ersatz fuer den Amiga 500
 | Copyright (c) 2026 Thaolia - MIT-Lizenz (siehe licenses/KickSlopStart-MIT.txt)
 | https://github.com/Thaolia/KickSlopStart
-|
+{patch_header}|
 | Quelle:   {rom_path.name}
 | Groesse:  {len(data)} Bytes
 | SHA-256:  {digest}
@@ -166,7 +174,7 @@ var ROM_KICKSLOP = {{
 \tlicense: "MIT",
 \tcopyright: "Copyright (c) 2026 Thaolia",
 \tsource: "https://github.com/Thaolia/KickSlopStart",
-\tsize: {len(data)},
+{patch_field}\tsize: {len(data)},
 \tsha256: "{digest}",
 \tbase64:
 \t\t{b64_js}

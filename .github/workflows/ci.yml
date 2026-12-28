@@ -36,4 +36,4 @@ jobs:
           for f in js/*.js js/ui/*.js; do node --check "$f"; done
 
       - name: Python-Syntax prüfen
-        run: python -m py_compile tools/*.py
+        run: python -m py_compile tools/*.py tools/keymap/*.py

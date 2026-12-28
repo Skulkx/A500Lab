@@ -1,0 +1,18 @@
+# A500 Lab - Patch fuer KickSlopStart v0.2.74 (MIT, Copyright (c) 2026 Thaolia)
+# Fix: RAWMOUSE-Events des gameport.device tragen IEQUALIFIER_RELATIVEMOUSE (0x8000).
+# AMOS (IoHandler, Pri 100) verwirft RAWMOUSE sonst und Intuition bekommt ihn nicht ->
+# Mauszeiger in AMOS unter KickSlopStart unsichtbar/eingefroren.
+# Anwenden im KickSlopStart-Quellbaum: git apply tools/patches/kickslopstart-relmouse.patch
+--- a/src/exec/gameport.s
++++ b/src/exec/gameport.s
+@@ -900,7 +900,9 @@
+         move.b  #IECLASS_RAWMOUSE,IE_CLASS(a1)
+         clr.b   IE_SUBCLASS(a1)
+         move.w  d3,IE_CODE(a1)
+-        move.w  KBD_QUAL,IE_QUALIFIER(a1) ; the keyboard's qualifiers, as input.device merges them (Shift-click)
++        move.w  KBD_QUAL,d0
++        or.w    #$8000,d0              ; A500 Lab: IEQUALIFIER_RELATIVEMOUSE (AMOS-Maus)
++        move.w  d0,IE_QUALIFIER(a1)     ; keyboard qualifiers + relative-mouse flag
+         move.w  d4,IE_X(a1)
+         move.w  d5,IE_Y(a1)
+         move.l  a6,-(sp)            ; input.device stamps its events with the system time: double-clicks and the

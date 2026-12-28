@@ -32,7 +32,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 EXPECTED_ROM = {
     "size": 262144,
-    "sha256": "0f92627384790fcea2cdb779cb52acf748c7be94468a8b6dad4f5dc2768f5f80",
+    # KickSlopStart v0.2.74 + A500-Lab-Patch RELATIVEMOUSE (tools/patches/kickslopstart-relmouse.patch)
+    "sha256": "be09e292c991fb8ce5490cad9918f6e177ad6a6014e0599cc86e20fc0912920a",
 }
 EXPECTED_SOUNDS = {
     "click": ("drive_click.wav", 17998, "5af419a5d606a1f0c23205f1f0a3ae27718bf0c01ad8bcc77b539e186280bc5e"),
@@ -44,7 +45,7 @@ EXPECTED_SOUNDS = {
 EXPECTED_AMOS = {
     "adf": "disks/amospro-2.0.adf",
     "size": 901120,
-    "sha256": "522c64afc020b6eb3fb4e49fd9d969c4e48cf305f5593c3ddfc13cb0ae898f49",
+    "sha256": "000bac415f8f21831362fa0a2560a6e6bcefefe551d460adf8e764b4c8f01b67",
 }
 FORBIDDEN_SUFFIXES = {".rom", ".adf", ".adz", ".dms", ".hdf", ".ipf", ".scp"}
 ALLOWED_DIRS = {".git", "node_modules"}

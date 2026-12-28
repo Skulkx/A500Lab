@@ -31,6 +31,8 @@ Es gibt zwei Wege, das Labor zu öffnen:
 1. **Direkt per Doppelklick auf `index.html`** (`file://`).
    Der Ton läuft dort über `ScriptProcessorNode`, weil Browser
    `audioWorklet.addModule("sae/audio_worklet.js")` auf `file://` blockieren.
+   Der ScriptProcessor-Pfad ist in A500 Lab gepatcht (feste Resampling-Rate
+   statt variabler Tonhöhe, siehe `sae/PATCHES.md`).
 2. **Über den lokalen Server** (bindet nur an `127.0.0.1`, Basis
    `python -m http.server`):
    - Windows: `.\start.ps1` (optional `-Port 8090`, `-NoBrowser`)
@@ -130,8 +132,11 @@ Tests gebraucht, nicht zum Betrieb.
   statt etwa einer Minute; gilt nur für diesen einen Start). Programme, die in
   AMOS auf der Diskette gespeichert werden, landen wie bei jeder Diskette in
   der Bibliothek und werden beim nächsten Einlegen wiederverwendet.
-  AMOS Professional 2.0 steht unter der MIT-Lizenz (© 1992 EuroPress
-  Software, 2020 François Lionet), siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
+  Die Diskette aktiviert beim Start automatisch eine **deutsche
+  Tastaturbelegung** (QWERTZ mit ä/ö/ü/ß; `SetMap` + `devs/keymaps/d` auf der
+  Diskette, eigenständige KeyMap). AMOS Professional 2.0 steht unter der
+  MIT-Lizenz (© 1992 EuroPress Software, 2020 François Lionet), die beiden
+  Zusatzprogramme unter GPL-2.0-or-later; siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
 - **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
   echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter per Web-Serial-API
   anbinden (Chrome, Edge, Firefox; `file://`, `http://127.0.0.1` oder https).
@@ -226,6 +231,20 @@ Tests gebraucht, nicht zum Betrieb.
   AMOS-Disketten können wie gewohnt als ADF in DF0/DF1 eingelegt werden. Die
   ADF wird mit `tools/build-amos-adf.py` aus dem MIT-lizenzierten
   Upstream-Repository gebaut (Details in [`disks/README.md`](disks/README.md)).
+  - **Deutsche Tastatur:** Die Diskette richtet über `SetMap` und
+    `devs/keymaps/d` beim Start die deutsche QWERTZ-Belegung ein (z/ y
+    getauscht, ä/ö/ü/ß auf den gewohnten Tasten, Alt/AltGr-Ebene für
+    `@ { } [ ] \ | ~`); das gilt auch, wenn die Diskette unter einem
+    originalen Kickstart 1.3 gebootet wird.
+  - **Maus unter KickSlopStart:** Das eingebettete ROM v0.2.74 trägt einen
+    kleinen A500-Lab-Patch (`tools/patches/kickslopstart-relmouse.patch`):
+    Mausereignisse setzen `IEQUALIFIER_RELATIVEMOUSE`, sonst verwirft AMOS sie
+    und der AMOS-Mauszeiger bleibt stehen. Details in
+    [`THIRD-PARTY.md`](THIRD-PARTY.md).
+  - **Originales Kickstart 1.3:** Die Diskette startet auch mit einem eigenen
+    Kickstart-1.3-ROM (A500, 256 KiB). Die `S/startup-sequence` benutzt dafür
+    nur LF-Zeilenenden; mit CRLF meldet Kickstart 1.3 `Unknown command` und
+    Workbench/AMOS brechen mit Returncode 10 ab.
 - **Eigenes Laufwerk (Greaseweazle):** Das echte Laufwerk ist Quelle und Ziel
   für ADF-Images, kein Echtzeit-Laufwerk: Der SAE-Kern bleibt unverändert und
   arbeitet nur mit Disk-Images. Der Greaseweazle muss Firmware ≥ 0.31 im
@@ -244,6 +263,11 @@ Tests gebraucht, nicht zum Betrieb.
   WinUAE/FS-UAE (GPL-2.0-or-later, siehe `THIRD-PARTY.md`); sie liegen als
   Base64 in `js/sounds-floppy.js` und werden nicht von externen Servern
   geladen. Einlegen/Auswerfen ist synthetisch ergänzt.
+- **Klang unter `file://`:** Dort läuft SAE über `ScriptProcessorNode` (siehe
+  „Starten“). Der A500-Lab-Patch P2 in `sae/audio.js` liest diesen Pfad mit
+  fester Rate und regelt den Puffer-Füllstand über die Bildrate, wie es der
+  Worklet-Pfad unter `http://127.0.0.1` tut; der frühere Tonhöhen-Wobble ist
+  damit behoben (Details und Messwerte in [`sae/PATCHES.md`](sae/PATCHES.md)).
 
 ## Verzeichnisstruktur
 
@@ -271,10 +295,12 @@ js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellunge
 js/ui/board.js           Mainboard-SVG: Chips und Erklärtexte
 js/ui/debug.js           serielle Konsole und Ereignisprotokoll
 sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
-tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom
+tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom (optional --patch-note)
 tools/embed-sounds.py    erzeugt js/sounds-floppy.js aus den WinUAE/FS-UAE-WAVs
 tools/build-amos-adf.py  baut disks/amospro-2.0.adf und js/disk-amospro.js (AMOS Pro 2.0)
-disks/amospro-2.0.adf    mitgelieferte AMOS-Professional-2.0-Diskette (MIT, siehe disks/README.md)
+tools/keymap/            SetMap.s + vorgebautes SetMap, gen_keymap.py (deutsche KeyMap, eigene GPL-Programme)
+tools/patches/           kickslopstart-relmouse.patch (A500-Lab-Patch am eingebetteten KickSlopStart-ROM)
+disks/amospro-2.0.adf    mitgelieferte AMOS-Professional-2.0-Diskette (AMOS MIT + eigene KeyMap, siehe disks/README.md)
 licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt, AMOS-MIT.txt
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
@@ -318,6 +344,15 @@ Das Skript prüft Größe (256 KiB) und SHA-256 gegen die `SHA256SUMS` des
 Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
 `THIRD-PARTY.md` aktualisieren und die Änderung committen.
 
+Das derzeit eingebettete ROM ist der Quellstand v0.2.74 **plus** dem Patch
+[`tools/patches/kickslopstart-relmouse.patch`](tools/patches/kickslopstart-relmouse.patch)
+(Maus-Flag `IEQUALIFIER_RELATIVEMOUSE` für AMOS). Es wird aus dem
+KickSlopStart-Quellbaum mit vasm/vlink gebaut (der ungepatchte Quellstand
+ergibt byteidentisch das Release-ROM) und mit
+`python tools/embed-rom.py <rom> --version v0.2.74 --sha256 <hash> --patch-note "<text>"`
+eingebettet; `tools/verify-embedded.py` und `THIRD-PARTY.md` nennen den
+gepatchten Hash.
+
 ## Rechtliches und Lizenzen
 
 - **Lizenz:** Das Gesamtprojekt steht unter **GPL-2.0-or-later** (SPDX:
@@ -327,11 +362,13 @@ Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
   [`THIRD-PARTY.md`](THIRD-PARTY.md) nennen „Version 2 oder jede spätere
   Fassung“.
 - **SAE (Scripted Amiga Emulator):** GPL-2.0-or-later, Copyright (C) 2012
-  Rupert Hausberger. `sae/` ist bis auf den dokumentierten Patch in
+  Rupert Hausberger. `sae/` ist bis auf den dokumentierten Patch P2 in
   `sae/audio.js` unverändert (`sae/VERSION`, `sae/PATCHES.md`).
-- **KickSlopStart:** MIT, Copyright (c) 2026 Thaolia; eingebettetes ROM
-  v0.2.74 (262.144 Bytes, SHA-256 in [`THIRD-PARTY.md`](THIRD-PARTY.md)),
-  Lizenztext in [`licenses/KickSlopStart-MIT.txt`](licenses/KickSlopStart-MIT.txt).
+- **KickSlopStart:** MIT, Copyright (c) 2026 Thaolia; eingebettet ist ein
+  eigener Build aus dem Quellstand v0.2.74 mit dem dokumentierten
+  A500-Lab-Patch (Maus-Flag, `tools/patches/kickslopstart-relmouse.patch`),
+  262.144 Bytes, SHA-256 in [`THIRD-PARTY.md`](THIRD-PARTY.md), Lizenztext in
+  [`licenses/KickSlopStart-MIT.txt`](licenses/KickSlopStart-MIT.txt).
 - **Laufwerks-Sounds:** „Improved drive sounds“ aus WinUAE/FS-UAE
   (GPL-2.0-or-later, Urheber James Bagg, Toni Wilen und Frode Solheim), als
   Base64 in `js/sounds-floppy.js`; Quellen, Größen und SHA-256 stehen in
@@ -342,8 +379,9 @@ Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
 - **AMOS Professional 2.0:** MIT-Lizenz, Copyright (c) 1992 Europress Software
   und (c) 2020 Francois Lionet; Quelle ist das offizielle Repository
   <https://github.com/AOZ-Studio/AMOS-Professional-Official>
-  (Commit `533b4b1f…`). Die Diskette `disks/amospro-2.0.adf` ist daraus
-  gebaut und unverändert; Lizenztext in
+  (Commit `533b4b1f…`). Die Diskette `disks/amospro-2.0.adf` ist daraus gebaut
+  und enthält zusätzlich zwei eigene GPL-2.0-or-later-Programme (`SetMap` und
+  `devs/keymaps/d`, Quellen in `tools/keymap/`); Lizenztext in
   [`licenses/AMOS-MIT.txt`](licenses/AMOS-MIT.txt), Größe und SHA-256 in
   [`THIRD-PARTY.md`](THIRD-PARTY.md) und [`disks/README.md`](disks/README.md).
 - **e486-web** diente nur als Ideenvorlage; es wurde kein Code übernommen.

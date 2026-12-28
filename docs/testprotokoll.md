@@ -917,3 +917,156 @@ Tests:
   getestet (nicht mit eigenen ROMs/AROS). `Run`-Taste/Prorammausführung wurde
   im automatisierten Test nicht geprüft; Editor, Splash und Tastatureingabe
   schon.
+## Nachbesserungen (28.12.2026, dritte Runde): vier gemeldete Probleme
+
+Gemeldet wurden: (1) AMOS bricht mit originalem Kickstart-ROM in Workbench mit
+`failed returncode 10` ab, (2) unter KickSlopStart ist in AMOS die Maus nicht
+steuerbar, (3) das Keyboardlayout ist englisch (deutsches Layout gewünscht),
+(4) der Klang aller Spiele ist „wobbly“. Alle vier Punkte sind geklärt und
+behoben; die Änderungen sind wie folgt belegt.
+
+### 1. AMOS + originales Kickstart 1.3: `Unknown command` / Returncode 10
+
+**Ursache:** Die Startup-Sequenz der AMOS-Diskette hatte CRLF-Zeilenenden
+(`DF0:AMOSPro\r\n`). KickSlopStart ignoriert das `\r`, das originale
+Kickstart 1.3 nicht: die Shell liest `DF0:AMOSPro\r` und meldet `Unknown
+command DF0:AMOSPro` (Returncode 10). Dieselbe Ursache traf eigene
+Test-Startup-Sequenzen (z. B. `cd c:\r` → „Can't find c:“).
+
+**Änderung:** `tools/build-amos-adf.py` schreibt `S/startup-sequence` nur noch
+mit LF (`DF0:SetMap\nDF0:AMOSPro\n`) und setzt das Script-Bit (`-s--rwed`);
+die ADF und `js/disk-amospro.js` wurden neu gebaut.
+
+**Test:** `disks/amospro-2.0.adf` mit eigenem Kickstart 1.3 (34.5, 256 KiB)
+gebootet (`file://`, A500, 512 KiB Chip + 512 KiB Slow): AMOS-Bildschirm und
+Splash erscheinen nach 39,6 s (Original-Diskettengeschwindigkeit), `teal
+0,732`, keine JS-Fehler. Workbench-ADF mit originalem Kickstart 1.3 und
+`DF0:SetMap`/`DF0:AMOSPro` wurde zusätzlich mit der Testkopie `amos-lf.adf`
+(45 s) geprüft: AMOS startet. Mit `crlf`-Startup-Sequenz erfolgte dagegen
+reproduzierbar `Unknown command DF0:AMOSPro`.
+
+### 2. Maus in AMOS unter KickSlopStart
+
+**Ursache:** AMOS hängt einen eigenen `input.device`-Handler mit Priorität 100
+ein (`+W.s`, `IoHandler`). Für `RAWMOUSE`-Events prüft er
+`IEQUALIFIER_RELATIVEMOUSE` (Bit 15 in `ie_Qualifier`) und verwirft das Event
+ansonsten („Event to trash“), bevor Intuitions Pointer-Handler (Priorität 50)
+es sieht. KickSlopStart v0.2.74 setzte in `src/exec/gameport.s` (`gp_emit`)
+nur die Tastatur-Qualifier (`KBD_QUAL`) in `ie_Qualifier`, nicht das
+Relativmaus-Flag. Unter originalem Kickstart 1.3 setzt `input.device` das
+Flag; unter KickSlopStart blieben AMOS' `T_MouseX/Y` und der Zeiger darum
+eingefroren (Mausbewegung kam als `JOY0DAT`-Änderung an, `SAER.input`-Events
+wurden registriert, aber die Sprite-Daten änderten sich nicht).
+
+**Änderung:** `tools/patches/kickslopstart-relmouse.patch` ergänzt in
+`gp_emit` `or.w #$8000` auf die Qualifier. Das eingebettete ROM
+`KickSlopStart-v0.2.74-a500lab.rom` wurde aus dem Quellstand v0.2.74 mit
+vasm 2.0g/vlink (wie im Release: `-DPROD=1`, `kick.ld`, `mkrom.py`) gebaut.
+Der ungepatchte Quellstand ergab byteidentisch das Release-ROM
+(SHA-256 `0f926273…f5f80`); mit Patch:
+`be09e292c991fb8ce5490cad9918f6e177ad6a6014e0599cc86e20fc0912920a`.
+`tools/embed-rom.py` (`--patch-note`), `tools/verify-embedded.py`,
+`THIRD-PARTY.md`, `js/rom-kickslop.js` und `README.md` wurden aktualisiert.
+
+**Test (Chrome, `file://`, AMOS-Karte mit Turbo-Diskette):**
+- Vorher (v0.2.74): Mausbewegung (+200, +100 CSS-Pixel) änderte nur 65
+  Bildpunkte (Editor-Cursor), kein Zeiger; `JOY0DAT` änderte sich, die
+  Sprite-Daten (POS/CTL) blieben unverändert (`0x3440/0x3F01`).
+- Nachher (gepatchtes ROM, eingebettet): 944 geänderte Bildpunkte, der
+  gelbe AMOS-Zeiger ist sichtbar und wandert mit der Maus (Screenshot
+  `amosm2-patched-1-after-move.png` / `amosm2-embedded-1-after-move.png`).
+- Die AMOS-Karte startet mit dem gepatchten ROM weiterhin in 24,1–24,9 s
+  (Turbo), Splash und Editor erscheinen, keine JS-Fehler.
+
+### 3. Deutsches Keyboardlayout
+
+**Änderung:** Eigene, von Hand gepflegte deutsche QWERTZ-KeyMap
+(`tools/keymap/gen_keymap.py` → `devs/keymaps/d`, 1008 Bytes) und eigenes
+`SetMap`-Hilfsprogramm (`tools/keymap/SetMap.s` → `tools/keymap/SetMap`,
+544 Bytes, vasm `-Fhunkexe -kick1hunks -m68000 -nosym`). `SetMap` lädt
+`DF0:devs/keymaps/d`, hängt den KeyMapNode in `keymap.resource` → `kr_List`
+(`AddHead`) und sendet `CD_SETDEFAULTKEYMAP` an `console.device` (Unit -1).
+Die KeyMap belegt die physischen PC-Tastenpositionen (die `sae/input.js` auf
+Amiga-Rawcodes abbildet) deutsch: z/y getauscht, ä/ö/ü/ß auf den gewohnten
+Tasten, Ziffern mit deutschen Shift-Zeichen (§, ", /, ), =), Sonderzeichen
+(`+ * # ' < > , ; . : - _ ^ ° ` ´`), Cursor-/Funktionstasten und Ziffernblock
+wie in KickSlopStart; Alt/AltGr-Ebene für `@ { } [ ] \ | ~` ist definiert
+(AltGr-Ebene nicht automatisiert getestet). Tote Tasten (Akzent-Komposition)
+sind bewusst nicht enthalten; `^ `´` `` ` `` sind direkte Zeichen.
+Die Diskette enthält beide Dateien; `S/startup-sequence` ruft
+`DF0:SetMap` vor `DF0:AMOSPro` auf. Keine Commodore-Daten, keine
+Workbench-Dateien nötig.
+
+**Tests:**
+- `kr_List` von `keymap.resource` nach dem Boot: Kopf `d`, dahinter `usa`
+  (KeyMapNode mit Namen `d`); vor der Änderung nur `usa`.
+- KickSlopStart-CLI (Test-ADF nur mit `DF0:SetMap`): Tippen von physisch
+  `y`, `z`, `;` ergibt `zyö` (Screenshot `wbsh-setmapok-1.png`).
+- AMOS Professional 2.0, eingebettete ADF, KickSlopStart (Turbo, 24,1 s):
+  physische Tasten `y`, `z`, `Shift+y`, `Shift+z`, `;`, `Shift+;`, `'`,
+  `Shift+'`, `[`, `Shift+[`, `-`, `Shift+-`, `Shift+.`, `.`, `Shift+2`, `\`,
+  `Shift+\` ergeben im Editor `zyZYöÖäÄüÜß?::"#\_` (Screenshot
+  `amosde-final-1-typed.png`): z/y getauscht, Umlaute und ß werden als
+  AMOS-Glyphen dargestellt.
+- AMOS Professional 2.0 mit originalem Kickstart 1.3 (39,6 s): gleiche
+  Tastenfolge ergibt `zyZY` und die deutschen Sonderzeichen; der
+  Original-Kickstart-Font stellt ä/ö/ü/ß im AMOS-Editor als Kästchen dar
+  (Keycodes korrekt, Sichtbarkeit hängt vom ROM-Font ab).
+
+### 4. „Wobbly“-Klang (Tonhöhen-Wobble)
+
+**Ursache:** Auf `file://` nutzt SAE den ScriptProcessor-Pfad. Dessen
+`process_sound_buffer_scriptprocessor()` berechnete `scale_frames` aus dem
+gleitenden 10er-Mittel von `paula.currrent` (erzeugte Samples seit dem letzten
+Callback) und resampelte mit `step = scale_frames / outputLength`. Kleine
+Takt-Schwankungen zwischen Emulation und Audio-Callback änderten damit
+ständig die Wiedergaberate (Tonhöhe). Der Worklet-Pfad unter `http://` hat
+das Problem nicht (feste Rate + Ringpuffer + `docorrection` nur auf die
+Bildrate).
+
+**Änderung:** Patch P2 in `sae/audio.js` (Doku: `sae/PATCHES.md`,
+`sae/VERSION`): feste Quellpuffergröße `round(outputLength * used_freq /
+sampleRate)` (bei Auto 1:1), Vorlauf von 2 Puffern (~85 ms), Füllstandsregelung
+über `docorrection((fill - target) * 100 / target)` solange der Cache nicht
+überläuft, Vorlauf-Reset bei Pause/Reset. Der Worklet-Pfad und
+`sae/audio_worklet.js` sind unverändert. Der frühere Patch P1 ist in P2
+aufgegangen.
+
+**Messung (Chrome, `file://`, synthetischer Testton über eine ADF:
+Testprogramm `tone3.s` spielt über Paula-DMA Kanal 0 eine 32-Sample-Periode
+mit AUD0PER 428 → ca. 259 Hz; aufgenommene ScriptProcessor-Ausgabe, 94
+Puffer à 2048 Samples bei 48 kHz, Frequenz je Puffer über positive
+Nulldurchgänge):**
+
+| | Mittel | min–max | Standardabw. | p-p / Mittel |
+|---|---:|---:|---:|---:|
+| vorher (P1-Stand) | 260,03 Hz | 255,18–267,70 Hz | 5,92 Hz | 48.143 ppm (±2,4 %) |
+| nachher (P2) | 259,80 Hz | 259,74–259,88 Hz | 0,05 Hz | 521 ppm (±0,026 %) |
+
+Zusätzlich Pause/Weiter (`audio-pause-probe.js`, gleicher Ton): Spitzenpegel
+vor Pause 0,4039, während Pause 0,0, nach Weiter 0,4039; keine JS-Fehler.
+Regressionslauf `additions-test.js` (Chrome `file://` und
+`http://127.0.0.1`) sowie `amos-test.js` (Chrome `file://` und `http://`)
+bestanden; Worklet-Pfad unter http weiterhin ohne Fehler.
+
+### Weitere Prüfungen dieser Runde
+
+- `python tools/verify-embedded.py`: ROM (gepatcht), fünf WAVs, AMOS-ADF,
+  JS-Einbettung, `AMOS-MIT.txt`, keine weiteren Amiga-Images: OK.
+- `python -m py_compile tools/build-amos-adf.py tools/embed-rom.py
+  tools/embed-sounds.py tools/verify-embedded.py tools/keymap/gen_keymap.py`:
+  OK; `node --check js/*.js js/ui/*.js`: 0 Fehler; Link-Prüfung: 43 Links,
+  0 fehlend.
+- `amos-test.js` Chrome `file://` und `http://127.0.0.1`: bestanden
+  (Boot 24,1 s mit Turbo, Splash, Editor, Tastatureingabe, Neustart,
+  Bibliothekskopie; keine JS-Fehler).
+- `additions-test.js` Chrome `file://` und `http://`: bestanden.
+- `extras-test.js` Chrome `file://`: bestanden.
+- `sound-unit-test.js` Chrome: bestanden.
+- `phase2-test.js` Chrome `file://`: bestanden (`failed: false`).
+- **Einschränkungen:** Der Testton ist ein synthetisches Testprogramm
+  außerhalb des Repositories; gemessen wurde die ScriptProcessor-Ausgabe in
+  Chrome. Andere Browser/Worklet-Aufnahmen wurden in dieser Runde nicht
+  neu vermessen. Die Alt/AltGr-Ebene der KeyMap und tote Tasten sind nicht
+  automatisiert getestet. Originale Kickstart-1.3- und Workbench-ADF-Tests
+  nutzen eigene Testmedien außerhalb des Repositories.

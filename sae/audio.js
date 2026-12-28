@@ -51,6 +51,7 @@ function SAEO_Audio() {
 		frames:0,
 		buffer:null
 	};
+	var sp_playing = false; /* ScriptProcessor: Vorlauf gefuellt? (Patch P2) */
 
 	const WORKLET_FIFO_MULT = 8; /* ring buffer headroom in the worklet, in paula.frames units */
 
@@ -235,29 +236,54 @@ function SAEO_Audio() {
 		}
 	}
 
+	/* PATCH A500 Lab P2 (siehe sae/PATCHES.md): Der ScriptProcessor-Pfad (file://)
+	   hat die Resampling-Rate bisher aus dem gleitenden Mittel der erzeugten
+	   Paula-Samples berechnet (paula.average.set(paula.currrent) -> scale_frames).
+	   Schwankungen im Erzeugungstakt wirkten dadurch direkt als Tonhoehen-Wobble.
+	   Wie im Worklet-Pfad wird jetzt mit fester Rate (used_freq / sampleRate)
+	   gelesen und der Fuellstand des Ringpuffers ueber docorrection() geregelt:
+	   dieser passt vsynctimebase (Bildrate) langsam an, nicht die Tonhoehe. */
+	const SP_TARGET_BUFFERS = 2; /* Ziel-Vorlauf im Cache in Ausgabepuffern (~85 ms) */
 	function process_sound_buffer_scriptprocessor(e) {
-		if (paused || cache.wait || paula.currrent == 0)
-			var scale_frames = paula.frames;
-		else
-			var scale_frames = paula.average.set(paula.currrent);
+		var z = e.outputBuffer.length;
+		var chn = SAEV_config.audio.channels;
+		var ratio = 1.0;
+		if (used_freq > 0 && driver.context && driver.context.sampleRate > 0)
+			ratio = used_freq / driver.context.sampleRate;
+		var srcFrames = Math.max(1, Math.min(scale.frames, Math.round(z * ratio)));
+		var target = srcFrames * SP_TARGET_BUFFERS;
 
-		/* PATCH A500 Lab (siehe sae/PATCHES.md): Beim Start erzeugt der Emulator mehrere
-		   Puffer, bevor der erste ScriptProcessor-Callback laeuft. Der gleitende Mittelwert
-		   liegt dann weit ueber scale.frames (und ist nicht ganzzahlig); cacheread/scaleplay
-		   sind nur fuer ganzzahlige Werte bis scale.frames ausgelegt und warfen bisher
-		   "offset is out of bounds". Ausreisser (> 2 Puffer) verwerfen und neu starten. */
-		if (!(scale_frames > 0) || scale_frames > paula.frames * 2) {
-			paula.average.clr();
-			paula.average.set(paula.frames);
-			scale_frames = paula.frames;
-		} else
-			scale_frames = Math.max(1, Math.min(scale.frames, Math.round(scale_frames)));
+		if (paused || cache.wait)
+			sp_playing = false;
 
-		//SAEF_log("audio.process_sound_buffer_scriptprocessor() %d %d", paula.currrent, scale_frames);
+		if (!sp_playing) {
+			var fill = cachediff(cache.writeoffset, cache.readoffset);
+			if (!paused && !cache.wait && fill >= target)
+				sp_playing = true;
+			else {
+				for (var c = 0; c < chn; c++) {
+					var d = e.outputBuffer.getChannelData(c);
+					for (var k = 0; k < z; k++)
+						d[k] = 0.0;
+				}
+				paula.currrent = 0;
+				return;
+			}
+		}
+
 		paula.currrent = 0;
+		var got = cacheread(scale.buffer, srcFrames);
+		scaleplay(e, scale.buffer, srcFrames);
 
-		cacheread(scale.buffer, scale_frames);
-		scaleplay(e, scale.buffer, scale_frames);
+		/* Fuellstand nachregeln, solange der Cache nicht ueberlaeuft (cachewrite
+		   verwirft ab cache.frames/4). docorrection begrenzt den Eingriff auf
+		   +-0.6 % Bildrate und hoechstens 0.1 % pro Schritt. */
+		var fill = cachediff(cache.writeoffset, cache.readoffset);
+		if (!paused && have_sound && fill < (cache.frames >> 2))
+			docorrection((fill - target) * 100 / target);
+
+		if (!got)
+			sp_playing = false;
 	}
 
 	/*---------------------------------*/
