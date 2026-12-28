@@ -3,6 +3,7 @@
 **Stand:** Analyse abgeschlossen. Es wurde **nichts** für den Debugger
 implementiert und **kein** Patch an SAE vorgenommen. Ein Änderungsvorschlag
 liegt unten; die Umsetzung wartet auf Freigabe (siehe [Auftrag](auftrag.md), Phase 5).
+Der ausgearbeitete Umsetzungsplan steht in [debugger-plan.md](debugger-plan.md).
 
 ## Fragen
 

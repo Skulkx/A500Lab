@@ -88,7 +88,7 @@ Jede Phase endet mit lauffähigem Stand, Commit und kurzem Testprotokoll. Erst b
 
 ### Phase 5: Debugger (optional)
 - [x] Zuerst nur analysieren: Wie kommt man an CPU-Register und Speicher?
-- [ ] Änderungsvorschlag an SAE vorlegen und **Freigabe abwarten**
+- [ ] Änderungsvorschlag an SAE vorlegen und **Freigabe abwarten** (Plan: [debugger-plan.md](debugger-plan.md))
 - [ ] Register-Ansicht, Hex-Viewer, Disassembler (`sae/disassembler.js` prüfen)
 
 ## 8. Arbeitsregeln während der Entwicklung
