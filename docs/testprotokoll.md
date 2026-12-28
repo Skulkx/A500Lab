@@ -187,3 +187,98 @@ Zusätzliche Eingabeprüfung (Chrome `file://`, `input-probe.js`):
 - Vollbild in Firefox/Edge nicht gezielt geprüft (nur Chrome); Firefox/Edge
   liefen im Schnelllauf bis einschließlich Eingabe/Neustart.
 - Disketten-Schreibzugriffe werden noch nicht gespeichert (Phase 3).
+
+---
+
+## Phase 3 – Speichern
+
+**Stand:** Commit „Phase 3: Speichern …“ (siehe `git log`).
+
+### Umfang
+
+- `js/storage.js`: IndexedDB `a500lab` (Version 1) mit den Stores `disks`
+  (ADF-Images) und `settings`. Öffnen mit Timeout (2,5 s); bei fehlendem oder
+  blockiertem IndexedDB meldet `open()` `available: false` samt Begründung.
+- ADF-Bibliothek: Jede über Dateiauswahl oder Drag & Drop geladene ADF wird
+  automatisch in die Bibliothek übernommen. Reiter „Bibliothek“ mit Liste
+  (Name, Größe, CRC32, Datum), Aktionen „→ DF0“, „→ DF1“, „Export“,
+  „Löschen“ (mit Rückfrage; eingelegte Disketten werden ausgeworfen).
+- Einstellungen in IndexedDB: Ton stumm, Mausfang, Tastatur, Port-Belegung,
+  Gamepads und die in DF0/DF1 eingelegten Bibliotheks-Disketten. Sie werden
+  beim Laden der Seite wiederhergestellt; Laufwerke werden automatisch aus der
+  Bibliothek bestückt.
+- Schreibzugriffe: Analyse in [`docs/schreibzugriffe.md`](schreibzugriffe.md).
+  Autosave 700 ms nach dem ersten Schreibzugriff, Sicherheitsprüfung alle
+  1,5 s, Abholung vor Stop/Neustart/Auswurf/Tabwechsel; Statuszeile an jeder
+  Laufwerkskarte; Export als ADF-Download vom Laufwerk und aus der Bibliothek.
+- Ohne IndexedDB: deutlicher Hinweis oben (`#storage-warning`) und im
+  Bibliothek-Bereich; die Seite läuft weiter, ADFs liegen nur im
+  Arbeitsspeicher („ohne Bibliothek“, „nur im Arbeitsspeicher“), Export
+  funktioniert.
+
+### Testaufbau
+
+Testmedium ist eine **Temporärkopie** der Workbench-1.3.3-D-ADF (nicht im
+Repository), in der `s/startup-sequence` durch ein kurzes Skript ersetzt wurde:
+
+```text
+copy s:startup-sequence df0:a500lab.txt
+echo FERTIG
+```
+
+Die Diskette enthält dadurch anfangs **keine** Datei `a500lab.txt`. KickSlopStart
+bootet die Diskette, die AmigaDOS-Shell führt `copy` aus und legt so über den
+echten OFS-Schreibpfad (dos.library → OFS-Handler → trackdisk.device) eine Datei
+auf DF0 an. Geprüft wird die gespeicherte ADF anschließend außerhalb des
+Browsers mit einem kleinen OFS-Leser (Header-Block vorhanden, Inhalt exakt
+`"copy s:startup-sequence df0:a500lab.txt\necho FERTIG\n"`).
+
+Skript `phase3-test.js` (Playwright, außerhalb des Repositories), je Browser ×
+Weg (Chrome, Edge, Firefox; `file://` und `http://127.0.0.1`):
+
+| Prüfung | Ergebnis |
+|---|---|
+| IndexedDB auf `file://` und `http://` | in allen drei Browsern verfügbar |
+| ADF laden → automatisch in Bibliothek (Name, Größe 901.120, CRC32) | OK |
+| Start → AmigaDOS schreibt `df0:a500lab.txt`; Autosave | OK, ca. 19–22 s nach Start („In Bibliothek gespeichert (HH:MM:SS)“) |
+| Gespeicherte ADF aus IndexedDB enthält `a500lab.txt` mit erwartetem Inhalt | OK (Header-Block 1389, Inhalt exakt) |
+| Ausgangs-ADF enthält die Datei noch nicht | OK (Header-Block 0) |
+| Bibliothek-UI: Eintrag, Badge „in DF0“ | OK |
+| Export aus Bibliothek (Download) | 901.120 Bytes, byteidentisch mit dem IndexedDB-Stand, Dateiname `wb-simplewrite.adf` |
+| Export vom Laufwerk DF0 | 901.120 Bytes, byteidentisch |
+| Einstellungen ändern (Ton stumm, Mausfang aus, Port 2 aus) → Reload | wiederhergestellt; UI (Knopf „Ton: stumm“, Checkbox, Select) passend |
+| Reload → Bibliothek enthält Diskette; DF0 automatisch belegt | OK |
+| **Reload → `a500lab.txt` noch vorhanden** | OK – bereits im wiederhergestellten Laufwerks-Datensatz, Inhalt exakt |
+| Reload + Start → SAE lädt die Diskette mit der Datei | OK (`sae.getDisk(0)`, Datei vorhanden) |
+| Neue Einstellungen aktiv (Cursor versteckt, Port 2 = Aus) | OK |
+| Bibliothek „→ DF1“ | OK, Diskette in DF1 eingelegt |
+| Löschen mit Rückfrage | Dialogtext nennt DF0 und DF1; beide Laufwerke ausgeworfen, Bibliothek leer |
+| Reload nach Löschen | Bibliothek und Laufwerke bleiben leer |
+| Hauptkontext ohne JS-/Konsolenfehler | OK |
+
+**Alle sechs Kombinationen (Chrome/Edge/Firefox × `file://`/`http://`) haben
+das vollständige Skript ohne Fehler bestanden.**
+
+### Fallback ohne IndexedDB (simuliert)
+
+In einem eigenen Browserkontext wurde `window.indexedDB` vor dem Laden der
+Seite entfernt (Chrome `file://` und `http://`, Edge und Firefox ebenso im
+obigen Skript):
+
+| Prüfung | Ergebnis |
+|---|---|
+| App läuft weiter; Warnhinweis `#storage-warning` sichtbar | OK („IndexedDB ist nicht verfügbar (Dieser Browser stellt kein IndexedDB bereit.). …“) |
+| Bibliothek-Bereich zeigt Hinweis, kein Leer-Text | OK |
+| ADF laden → Laufwerk funktioniert, „ohne Bibliothek“, „Nur im Arbeitsspeicher – nicht dauerhaft gespeichert“ | OK |
+| Emulator startet und stoppt | OK |
+| Export vom Laufwerk | OK, 901.120 Bytes identisch mit der Quelldatei |
+| Reload | weiterhin Hinweis, Bibliothek leer, keine Fehler |
+
+### Hinweise
+
+- Der Autosave kann während laufender Schreibvorgänge (z. B. mitten im
+  `copy`) einen Zwischenstand sichern; weitere Schreibzugriffe lösen erneut
+  `diskModified` und damit weitere Speicherungen aus. Der Test wartet auf den
+  vollständigen Dateiinhalt, nicht nur auf das erste „Gespeichert“.
+- Die Workbench-ADF mit Original-Startup-Sequenz wartet weiterhin 5 Minuten
+  (siehe Phase 1); die Kurzsequenz-Kopie dient nur dem automatisierten Test.

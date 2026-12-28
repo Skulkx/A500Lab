@@ -13,18 +13,27 @@
 	"use strict";
 
 	var ADF_SIZE = 901120;
+	var AUTOSAVE_DELAY = 700;      /* ms nach dem ersten Schreibzugriff */
+	var SAFETY_INTERVAL = 1500;    /* ms: regelmaessige Kontrolle auf ungespeicherte Aenderungen */
+	var PERSIST_DELAY = 150;       /* ms: Einstellungen entprellen */
 
 	var emu = null;
+	var saveTimers = [null, null];
+	var persistTimer = null;
 
 	var state = {
 		phase: "stopped",       /* stopped | starting | running | paused | stopping | error */
 		statusLabel: null,
 		paused: false,
 		fullscreen: false,
-		drives: [null, null],   /* je Laufwerk: { name, data, size, crc32, ... } oder null */
+		drives: [null, null],   /* je Laufwerk: { name, data, size, crc32, libraryId, dirty, pendingSaves, savedAt } */
 		configDirty: false,     /* Eingabe geaendert, gilt erst nach Neustart */
 		restartPending: false,
 		lastError: null,
+		storageReady: false,
+		storageAvailable: false,
+		storageError: null,
+		library: [],            /* Metadaten der ADF-Bibliothek (IndexedDB) */
 		settings: {
 			muted: false,
 			mouseCapture: true,
@@ -53,6 +62,14 @@
 		var s = (n >>> 0).toString(16).toUpperCase();
 		while (s.length < 8) s = "0" + s;
 		return s;
+	}
+
+	function formatTime(ts) {
+		try {
+			return new Date(ts).toLocaleTimeString("de-DE", { hour12: false });
+		} catch (e) {
+			return "";
+		}
 	}
 
 	function runningish() {
@@ -105,6 +122,21 @@
 		$("alert").classList.remove("alert-info");
 	}
 
+	function showStorageWarning() {
+		var el = $("storage-warning");
+		var txt = $("storage-warning-text");
+		if (!el || !txt) return;
+		txt.textContent = "IndexedDB ist nicht verfügbar" + (state.storageError ? " (" + state.storageError + ")" : "") +
+			". Bibliothek und Einstellungen bleiben nur bis zum Schließen der Seite erhalten. " +
+			"ADFs können weiterhin geladen und über „Export“ gesichert werden.";
+		el.hidden = false;
+	}
+
+	function hideStorageWarning() {
+		var el = $("storage-warning");
+		if (el) el.hidden = true;
+	}
+
 	/*---------------------------------------------------------------*/
 	/* Einstellungen fuer SAE */
 
@@ -149,7 +181,58 @@
 		}
 		updateDirtyState();
 		refreshUI();
-		if (window.A500Lab && A500Lab.persistSettings) A500Lab.persistSettings();
+		persistSettingsSoon();
+	}
+
+	/*---------------------------------------------------------------*/
+	/* Einstellungen und Laufwerke speichern (IndexedDB) */
+
+	function settingsBlob() {
+		return {
+			version: 1,
+			muted: !!state.settings.muted,
+			mouseCapture: state.settings.mouseCapture !== false,
+			keyboard: state.settings.keyboard !== false,
+			input: {
+				port0: state.settings.input.port0,
+				port1: state.settings.input.port1,
+				gamepad0: state.settings.input.gamepad0,
+				gamepad1: state.settings.input.gamepad1
+			},
+			drives: {
+				df0: state.drives[0] && state.drives[0].libraryId ? state.drives[0].libraryId : null,
+				df1: state.drives[1] && state.drives[1].libraryId ? state.drives[1].libraryId : null
+			}
+		};
+	}
+
+	function persistSettingsSoon() {
+		if (!state.storageAvailable || !state.storageReady) return;
+		if (persistTimer) clearTimeout(persistTimer);
+		persistTimer = setTimeout(persistSettingsNow, PERSIST_DELAY);
+	}
+
+	function persistSettingsNow() {
+		if (!state.storageAvailable || !state.storageReady) return;
+		if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
+		A500Storage.setSetting("settings", settingsBlob()).catch(function(err) {
+			log("Einstellungen konnten nicht gespeichert werden: " + ((err && err.message) || err), "warn");
+		});
+	}
+
+	function mergeSettings(saved) {
+		var s = state.settings;
+		if (typeof saved.muted === "boolean") s.muted = saved.muted;
+		if (typeof saved.mouseCapture === "boolean") s.mouseCapture = saved.mouseCapture;
+		if (typeof saved.keyboard === "boolean") s.keyboard = saved.keyboard;
+		if (saved.input && typeof saved.input === "object") {
+			if (["mouse", "joyemu", "joy"].indexOf(saved.input.port0) >= 0) s.input.port0 = saved.input.port0;
+			if (["joyemu-arrows", "joyemu-wasd", "joyemu-numpad", "joy", "none"].indexOf(saved.input.port1) >= 0) s.input.port1 = saved.input.port1;
+			["gamepad0", "gamepad1"].forEach(function(k) {
+				var n = parseInt(saved.input[k], 10);
+				if (!isNaN(n) && n >= 0 && n <= 3) s.input[k] = n;
+			});
+		}
 	}
 
 	/*---------------------------------------------------------------*/
@@ -182,7 +265,7 @@
 	function stop() {
 		if (!runningish()) return;
 		setPhase("stopping", "Stoppt …");
-		if (window.A500Lab && A500Lab.flushAllDrives) A500Lab.flushAllDrives();
+		flushAllDrives();
 		var err = emu.stop();
 		if (err !== SAEE_None) {
 			showError(a500FehlerText(err));
@@ -233,7 +316,7 @@
 			log(m ? "Ton stummgeschaltet" : "Ton eingeschaltet", "info");
 		}
 		refreshUI();
-		if (window.A500Lab && A500Lab.persistSettings) A500Lab.persistSettings();
+		persistSettingsSoon();
 	}
 
 	function toggleFullscreen() {
@@ -242,12 +325,11 @@
 		var err = emu.screen(want);
 		if (err !== SAEE_None) {
 			showError(a500FehlerText(err));
-			return;
 		}
 	}
 
 	/*---------------------------------------------------------------*/
-	/* Laufwerke */
+	/* Laufwerke, Bibliothek, Speichern */
 
 	function readFileBytes(file, callback) {
 		var reader = new FileReader();
@@ -269,26 +351,80 @@
 	}
 
 	function diskMeta(disk) {
-		return formatBytes(disk.size) + " Bytes · CRC32 " + hex8(disk.crc32);
+		var base = formatBytes(disk.size) + " Bytes · CRC32 " + hex8(disk.crc32);
+		if (disk.libraryId) base += " · Bibliothek";
+		else if (state.storageReady) base += " · ohne Bibliothek";
+		return base;
+	}
+
+	/* Zustandszeile unter der Spuranzeige */
+	function driveStatus(disk) {
+		if (disk.pendingSaves > 0)
+			return { text: "Speichert in Bibliothek …", kind: "warn" };
+		if (disk.dirty)
+			return state.storageAvailable
+				? { text: "Geändert – wird gespeichert …", kind: "warn" }
+				: { text: "Geändert – nicht dauerhaft gespeichert (Export möglich)", kind: "warn" };
+		if (disk.savedAt) {
+			var t = formatTime(disk.savedAt);
+			return state.storageAvailable
+				? { text: "In Bibliothek gespeichert (" + t + ")", kind: "ok" }
+				: { text: "Im Arbeitsspeicher gesichert (" + t + ") – Export möglich", kind: "warn" };
+		}
+		if (!state.storageAvailable && state.storageReady)
+			return { text: "Nur im Arbeitsspeicher – nicht dauerhaft gespeichert", kind: "warn" };
+		return { text: "", kind: "" };
 	}
 
 	function renderDrive(unit) {
 		var d = state.drives[unit];
-		A500Drives.renderDisk(unit, d ? { name: d.name, meta: diskMeta(d) } : null);
+		if (!d) {
+			A500Drives.renderDisk(unit, null);
+			return;
+		}
+		A500Drives.renderDisk(unit, { name: d.name, meta: diskMeta(d) });
+		var st = driveStatus(d);
+		A500Drives.renderStatus(unit, st.text, st.kind);
+	}
+
+	function renderLibrary() {
+		if (window.A500Library) A500Library.render();
+	}
+
+	function refreshLibrary() {
+		if (!state.storageAvailable) {
+			state.library = [];
+			renderLibrary();
+			return Promise.resolve();
+		}
+		return A500Storage.listDisks().then(function(list) {
+			state.library = list;
+			renderLibrary();
+		}).catch(function(err) {
+			log("Bibliothek konnte nicht gelesen werden: " + ((err && err.message) || err), "warn");
+		});
 	}
 
 	/* Legt eine Diskette ein (oder wechselt sie im laufenden Betrieb). */
 	function insertDisk(unit, disk, opts) {
+		opts = opts || {};
+		disk.libraryId = disk.libraryId || null;
+		disk.dirty = false;
+		disk.pendingSaves = 0;
+		disk.savedAt = disk.savedAt || null;
 		var err = emu.insertDisk(unit, disk);
-		if (err !== SAEE_None && typeof err === "number") {
+		if (typeof err === "number" && err !== SAEE_None) {
 			showError(a500FehlerText(err));
 			return false;
 		}
 		state.drives[unit] = disk;
 		renderDrive(unit);
+		if (opts.persist !== false) persistSettingsSoon();
+		renderLibrary();
 		return true;
 	}
 
+	/* ADF von der Festplatte laden: in die Bibliothek uebernehmen und einlegen. */
 	function loadDiskFile(unit, file) {
 		if (!file) return;
 		clearError();
@@ -298,25 +434,285 @@
 			var problem = validateAdf(name, bytes);
 			if (problem) { showError(problem); return; }
 			var disk = makeDisk(name, bytes);
-			if (window.A500Lab && A500Lab.importDisk) {
-				A500Lab.importDisk(unit, disk); /* Phase 3: Bibliothek + Persistenz */
-				return;
+
+			if (state.storageAvailable && state.storageReady) {
+				A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
+					disk.libraryId = rec.id;
+					if (insertDisk(unit, disk)) {
+						log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")", "info");
+						return refreshLibrary();
+					}
+				}).catch(function(e) {
+					log("Übernahme in die Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
+					if (insertDisk(unit, disk))
+						log("DF" + unit + ": „" + disk.name + "“ nur im Arbeitsspeicher eingelegt", "info");
+					notify("Die Diskette „" + disk.name + "“ konnte nicht in die Bibliothek übernommen werden und liegt nur im Arbeitsspeicher.");
+				});
+			} else {
+				if (insertDisk(unit, disk))
+					log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")", "info");
 			}
-			if (insertDisk(unit, disk))
-				log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")", "info");
 		});
 	}
 
+	/* Diskette aus der Bibliothek in ein Laufwerk legen (auch beim Wiederherstellen). */
+	function mountFromLibrary(unit, id, opts) {
+		opts = opts || {};
+		return A500Storage.getDisk(id).then(function(rec) {
+			if (!rec) {
+				if (!opts.quiet) { showError("Diese Diskette ist nicht mehr in der Bibliothek."); refreshLibrary(); }
+				return false;
+			}
+			var cur = state.drives[unit];
+			if (cur && cur.libraryId === id) {
+				renderLibrary();
+				return true;
+			}
+			if (cur && runningish() && emu.isDiskModified(unit)) saveDrive(unit, "vor Wechsel");
+			var disk = {
+				name: rec.name,
+				data: A500Storage.toBytes(rec.data),
+				size: rec.size,
+				crc32: rec.crc32 >>> 0,
+				libraryId: rec.id
+			};
+			var ok = insertDisk(unit, disk, { persist: opts.persist !== false });
+			if (ok) log("DF" + unit + ": „" + disk.name + "“ aus Bibliothek eingelegt (" + diskMeta(disk) + ")", "info");
+			renderLibrary();
+			return ok;
+		}).catch(function(err) {
+			if (!opts.quiet) showError("Diskette konnte nicht aus der Bibliothek geladen werden: " + ((err && err.message) || err));
+			return false;
+		});
+	}
+
+	/* Schreibzugriff: SAE hat den ersten Schreibzugriff auf die Diskette gemeldet. */
+	function onDiskModified(unit) {
+		var disk = state.drives[unit];
+		if (!disk) return;
+		disk.dirty = true;
+		log("DF" + unit + ": Schreibzugriff auf „" + disk.name + "“", "info");
+		renderDrive(unit);
+		if (saveTimers[unit]) clearTimeout(saveTimers[unit]);
+		saveTimers[unit] = setTimeout(function() {
+			saveTimers[unit] = null;
+			saveDrive(unit, "automatisch");
+		}, AUTOSAVE_DELAY);
+	}
+
+	/* Holt den aktuellen Inhalt (inkl. Schreibzugriffe) aus SAE und legt ihn in der
+	   Bibliothek ab. synchron: getDisk/markDiskSaved; die IndexedDB-Ablage laeuft danach. */
+	function saveDrive(unit, reason) {
+		var disk = state.drives[unit];
+		if (!disk) return false;
+		var modified = runningish() && emu.isDiskModified(unit);
+		if (!modified && !disk.dirty) return false;
+
+		if (modified) {
+			var current = emu.getDisk(unit);
+			if (current && current.data) {
+				disk.data = current.data;
+				disk.size = current.data.length;
+				disk.crc32 = crc32(current.data);
+			}
+			emu.markDiskSaved(unit);
+		}
+		disk.dirty = false;
+		disk.savedAt = Date.now();
+		if (saveTimers[unit]) { clearTimeout(saveTimers[unit]); saveTimers[unit] = null; }
+
+		if (state.storageAvailable && state.storageReady) {
+			disk.pendingSaves = (disk.pendingSaves || 0) + 1;
+			renderDrive(unit);
+			var dataCopy = disk.data;
+			var crc = disk.crc32;
+			var p;
+			if (disk.libraryId) {
+				p = A500Storage.updateDiskData(disk.libraryId, dataCopy, crc);
+			} else {
+				p = A500Storage.addDisk({ name: disk.name, data: dataCopy, crc32: crc }).then(function(rec) {
+					disk.libraryId = rec.id;
+					return rec;
+				});
+			}
+			p.then(function() {
+				disk.pendingSaves = Math.max(0, (disk.pendingSaves || 1) - 1);
+				disk.savedAt = Date.now();
+				renderDrive(unit);
+				refreshLibrary();
+				log("DF" + unit + ": „" + disk.name + "“ in Bibliothek gespeichert" + (reason ? " (" + reason + ")" : ""), "ok");
+				persistSettingsSoon();
+			}).catch(function(err) {
+				disk.pendingSaves = Math.max(0, (disk.pendingSaves || 1) - 1);
+				disk.dirty = true;
+				renderDrive(unit);
+				showError("Die Diskette „" + disk.name + "“ konnte nicht in der Bibliothek gespeichert werden: " + ((err && err.message) || err));
+			});
+		} else {
+			renderDrive(unit);
+			log("DF" + unit + ": „" + disk.name + "“ geändert – IndexedDB nicht verfügbar, nur im Arbeitsspeicher", "warn");
+		}
+		return true;
+	}
+
+	/* Vor Stop/Neustart/Tabwechsel: alle geaenderten Disketten aus SAE holen. */
+	function flushAllDrives() {
+		for (var u = 0; u < 2; u++) {
+			if (saveTimers[u]) { clearTimeout(saveTimers[u]); saveTimers[u] = null; }
+			if (state.drives[u] && runningish() && emu.isDiskModified(u)) saveDrive(u, "vor Stop");
+		}
+	}
+
+	function safetyTick() {
+		if (!runningish()) return;
+		for (var u = 0; u < 2; u++) {
+			if (state.drives[u] && saveTimers[u] === null && emu.isDiskModified(u)) saveDrive(u, "Sicherung");
+		}
+	}
+
 	function ejectDisk(unit) {
-		if (!state.drives[unit]) return;
 		var d = state.drives[unit];
+		if (!d) return;
+		if (saveTimers[unit]) { clearTimeout(saveTimers[unit]); saveTimers[unit] = null; }
+		if (runningish() && emu.isDiskModified(unit)) saveDrive(unit, "vor Auswurf");
+		else if (d.dirty) saveDrive(unit, "vor Auswurf");
 		emu.ejectDisk(unit);
 		state.drives[unit] = null;
 		renderDrive(unit);
 		A500Drives.resetLed(unit);
 		log("DF" + unit + ": „" + d.name + "“ ausgeworfen", "info");
-		if (window.A500Lab && A500Lab.onDiskEjected) A500Lab.onDiskEjected(unit);
-		if (window.A500Lab && A500Lab.persistSettings) A500Lab.persistSettings();
+		persistSettingsSoon();
+		renderLibrary();
+	}
+
+	/*---------------------------------------------------------------*/
+	/* Export und Bibliotheksverwaltung */
+
+	function downloadBytes(name, bytes) {
+		var blob = new Blob([bytes], { type: "application/octet-stream" });
+		var url = URL.createObjectURL(blob);
+		var a = document.createElement("a");
+		a.href = url;
+		a.download = name;
+		a.style.display = "none";
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+		setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
+	}
+
+	function exportDrive(unit) {
+		var d = state.drives[unit];
+		if (!d) return;
+		var data = d.data;
+		if (runningish() && emu.isDiskModified(unit)) {
+			var cur = emu.getDisk(unit);
+			if (cur && cur.data) data = cur.data;
+		}
+		var name = /\.adf$/i.test(d.name) ? d.name : d.name.replace(/\.[^.\/]*$/, "") + ".adf";
+		downloadBytes(name, data);
+		log("DF" + unit + ": „" + name + "“ exportiert (" + formatBytes(data.length) + " Bytes)", "info");
+	}
+
+	function exportLibraryDisk(id) {
+		for (var u = 0; u < 2; u++) {
+			if (state.drives[u] && state.drives[u].libraryId === id) {
+				exportDrive(u);
+				return;
+			}
+		}
+		A500Storage.getDisk(id).then(function(rec) {
+			if (!rec) { showError("Diese Diskette ist nicht mehr in der Bibliothek."); refreshLibrary(); return; }
+			downloadBytes(rec.name, rec.data);
+			log("Bibliothek: „" + rec.name + "“ exportiert (" + formatBytes(rec.size) + " Bytes)", "info");
+		}).catch(function(err) {
+			showError("Export fehlgeschlagen: " + ((err && err.message) || err));
+		});
+	}
+
+	function deleteLibraryDisk(id) {
+		var meta = null;
+		for (var i = 0; i < state.library.length; i++)
+			if (state.library[i].id === id) meta = state.library[i];
+		var name = meta ? meta.name : "Diskette";
+		var mountedIn = [];
+		for (var u = 0; u < 2; u++)
+			if (state.drives[u] && state.drives[u].libraryId === id) mountedIn.push("DF" + u);
+
+		var question = "Diskette „" + name + "“ wirklich aus der Bibliothek löschen?" +
+			(mountedIn.length ? " Sie ist zurzeit in " + mountedIn.join(" und ") + " eingelegt und wird dort ausgeworfen." : "");
+		if (!window.confirm(question)) return;
+
+		for (var u2 = 0; u2 < 2; u2++) {
+			var d = state.drives[u2];
+			if (d && d.libraryId === id) {
+				if (saveTimers[u2]) { clearTimeout(saveTimers[u2]); saveTimers[u2] = null; }
+				emu.ejectDisk(u2);
+				state.drives[u2] = null;
+				renderDrive(u2);
+				A500Drives.resetLed(u2);
+			}
+		}
+		persistSettingsSoon();
+		A500Storage.deleteDisk(id).then(function() {
+			log("Bibliothek: „" + name + "“ gelöscht", "info");
+			return refreshLibrary();
+		}).catch(function(err) {
+			showError("Löschen fehlgeschlagen: " + ((err && err.message) || err));
+			refreshLibrary();
+		});
+	}
+
+	function loadPersistedState() {
+		return A500Storage.getSetting("settings", null).then(function(saved) {
+			if (saved && typeof saved === "object") mergeSettings(saved);
+			A500Controls.renderSettings(state.settings);
+			var mounts = [];
+			if (saved && saved.drives) {
+				if (typeof saved.drives.df0 === "string" && saved.drives.df0)
+					mounts.push(mountFromLibrary(0, saved.drives.df0, { persist: false, quiet: true }));
+				if (typeof saved.drives.df1 === "string" && saved.drives.df1)
+					mounts.push(mountFromLibrary(1, saved.drives.df1, { persist: false, quiet: true }));
+			}
+			return Promise.all(mounts);
+		});
+	}
+
+	function initStorage() {
+		A500Storage.open().then(function(res) {
+			if (!res.available) {
+				state.storageAvailable = false;
+				state.storageError = res.error || null;
+				state.storageReady = true;
+				showStorageWarning();
+				renderLibrary();
+				renderDrive(0);
+				renderDrive(1);
+				log("IndexedDB nicht verfügbar" + (res.error ? ": " + res.error : "") +
+					" – Bibliothek und Einstellungen bleiben nur für diese Sitzung.", "warn");
+				return;
+			}
+			state.storageAvailable = true;
+			state.storageError = null;
+			hideStorageWarning();
+			return loadPersistedState().then(function() {
+				state.storageReady = true;
+				return refreshLibrary();
+			}).then(function() {
+				renderDrive(0);
+				renderDrive(1);
+				log("Bibliothek und Einstellungen geladen (IndexedDB).", "ok");
+			});
+		}).catch(function(err) {
+			state.storageAvailable = false;
+			state.storageError = (err && err.message) ? err.message : String(err);
+			state.storageReady = true;
+			showStorageWarning();
+			renderLibrary();
+			renderDrive(0);
+			renderDrive(1);
+			log("IndexedDB-Fehler: " + state.storageError + " – Betrieb ohne dauerhafte Bibliothek.", "warn");
+		});
 	}
 
 	/*---------------------------------------------------------------*/
@@ -394,8 +790,7 @@
 		});
 
 		emu.on("diskModified", function(unit) {
-			log("DF" + unit + ": Schreibzugriff auf Diskette", "info");
-			if (window.A500Lab && A500Lab.onDiskModified) A500Lab.onDiskModified(unit);
+			onDiskModified(unit);
 		});
 
 		emu.on("error", function(err, msg) {
@@ -409,7 +804,7 @@
 	/* Oeffentliche App-Schnittstelle (auch fuer UI-Module und Tests) */
 
 	var app = {
-		emu: emu,
+		emu: null,
 		state: state,
 		start: start,
 		stop: stop,
@@ -420,6 +815,16 @@
 		toggleFullscreen: toggleFullscreen,
 		loadDiskFile: loadDiskFile,
 		ejectDisk: ejectDisk,
+		insertDisk: insertDisk,
+		mountFromLibrary: mountFromLibrary,
+		exportDrive: exportDrive,
+		exportLibraryDisk: exportLibraryDisk,
+		deleteLibraryDisk: deleteLibraryDisk,
+		refreshLibrary: refreshLibrary,
+		saveDrive: saveDrive,
+		flushAllDrives: flushAllDrives,
+		persistSettings: persistSettingsSoon,
+		persistSettingsNow: persistSettingsNow,
 		updateSettings: updateSettings,
 		notify: notify,
 		showError: showError,
@@ -431,6 +836,31 @@
 
 	/*---------------------------------------------------------------*/
 
+	function bindPageLifecycle() {
+		/* Beim Verlassen/Verstecken der Seite geaenderte Disketten noch aus SAE holen. */
+		window.addEventListener("pagehide", function() {
+			flushAllDrives();
+			persistSettingsNow();
+		});
+		document.addEventListener("visibilitychange", function() {
+			if (document.hidden) {
+				flushAllDrives();
+				persistSettingsNow();
+			}
+		});
+		window.addEventListener("beforeunload", function(e) {
+			var unsaved = false;
+			for (var u = 0; u < 2; u++) {
+				if (state.drives[u] && (state.drives[u].dirty || (runningish() && emu.isDiskModified(u))))
+					unsaved = true;
+			}
+			if (unsaved) {
+				e.preventDefault();
+				e.returnValue = "";
+			}
+		});
+	}
+
 	function init() {
 		emu = new A500Emulator();
 		app.emu = emu;
@@ -438,8 +868,10 @@
 
 		A500Monitor.init();
 		bindEmulatorEvents();
+		bindPageLifecycle();
 		A500Controls.init(app);
 		A500Drives.init(app);
+		A500Library.init(app);
 		A500Controls.renderSettings(state.settings);
 
 		var info = emu.getRomInfo();
@@ -450,9 +882,13 @@
 		A500Monitor.setRunning(false);
 		renderDrive(0);
 		renderDrive(1);
+		renderLibrary();
 
 		/* Fuer manuelle Kontrolle in der Entwicklerkonsole und automatisierte Tests. */
 		window.A500Lab = app;
+
+		initStorage();
+		setInterval(safetyTick, SAFETY_INTERVAL);
 	}
 
 	if (document.readyState === "loading")

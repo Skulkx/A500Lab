@@ -46,8 +46,10 @@
 	<script src="js/crc32.js"></script>
 	<script src="js/rom-kickslop.js"></script>
 	<script src="js/emulator.js"></script>
+	<script src="js/storage.js"></script>
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
+	<script src="js/ui/library.js"></script>
 	<script src="js/ui/controls.js"></script>
 	<script src="js/app.js"></script>
 </head>
@@ -77,6 +79,11 @@
 	<div id="alert" class="alert" role="alert" hidden>
 		<strong id="alert-kind">Fehler:</strong> <span id="alert-text"></span>
 		<button type="button" id="alert-close" class="alert-close" aria-label="Meldung schließen">×</button>
+	</div>
+
+	<div id="storage-warning" class="storage-warning" role="status" hidden>
+		<strong>Eingeschränkter Betrieb:</strong>
+		<span id="storage-warning-text">IndexedDB ist nicht verfügbar. Bibliothek und Einstellungen bleiben nur bis zum Schließen der Seite erhalten.</span>
 	</div>
 
 	<main class="layout">
@@ -115,6 +122,7 @@
 		<aside class="sidebar">
 			<div class="tabs" role="tablist" aria-label="Bereiche">
 				<button type="button" class="tab is-active" role="tab" id="tab-drives" aria-controls="panel-drives" aria-selected="true" data-tab="drives">Laufwerke</button>
+				<button type="button" class="tab" role="tab" id="tab-library" aria-controls="panel-library" aria-selected="false" data-tab="library">Bibliothek</button>
 				<button type="button" class="tab" role="tab" id="tab-input" aria-controls="panel-input" aria-selected="false" data-tab="input">Eingabe</button>
 			</div>
 
@@ -129,12 +137,14 @@
 					<div class="drive-name empty" id="drive-0-name">Keine Diskette eingelegt</div>
 					<div class="drive-meta" id="drive-0-meta">&nbsp;</div>
 					<div class="drive-track" id="drive-0-track">Spur: – · Seite: – · Leerlauf</div>
+					<div class="drive-status" id="drive-0-status" aria-live="polite"></div>
 					<div class="drive-actions">
 						<label class="btn btn-small file-button">
 							<input type="file" id="drive-0-file" accept=".adf,.ADF" />
 							ADF laden …
 						</label>
 						<button type="button" class="btn btn-small" id="drive-0-eject" disabled>Auswerfen</button>
+						<button type="button" class="btn btn-small" id="drive-0-export" disabled title="Aktuellen Inhalt der Diskette als ADF herunterladen">Export</button>
 					</div>
 					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
 				</div>
@@ -147,17 +157,27 @@
 					<div class="drive-name empty" id="drive-1-name">Keine Diskette eingelegt</div>
 					<div class="drive-meta" id="drive-1-meta">&nbsp;</div>
 					<div class="drive-track" id="drive-1-track">Spur: – · Seite: – · Leerlauf</div>
+					<div class="drive-status" id="drive-1-status" aria-live="polite"></div>
 					<div class="drive-actions">
 						<label class="btn btn-small file-button">
 							<input type="file" id="drive-1-file" accept=".adf,.ADF" />
 							ADF laden …
 						</label>
 						<button type="button" class="btn btn-small" id="drive-1-eject" disabled>Auswerfen</button>
+						<button type="button" class="btn btn-small" id="drive-1-export" disabled title="Aktuellen Inhalt der Diskette als ADF herunterladen">Export</button>
 					</div>
 					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
 				</div>
 
-				<p class="hint">ADF-Dateien auf ein Laufwerk ziehen oder über „ADF laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt.</p>
+				<p class="hint">ADF-Dateien auf ein Laufwerk ziehen oder über „ADF laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek.</p>
+			</section>
+
+			<section class="panel tab-panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+				<h2>ADF-Bibliothek</h2>
+				<div class="notice notice-warn" id="library-notice" hidden></div>
+				<p class="hint" id="library-empty">Noch keine Disketten in der Bibliothek. Lade eine ADF auf ein Laufwerk – sie wird automatisch hier abgelegt.</p>
+				<ul class="library-list" id="library-list"></ul>
+				<p class="hint" id="library-hint">Geänderte Disketten werden automatisch in der Bibliothek (IndexedDB) gespeichert. „Export“ lädt den aktuellen Inhalt als ADF-Datei herunter.</p>
 			</section>
 
 			<section class="panel tab-panel" id="panel-input" role="tabpanel" aria-labelledby="tab-input" hidden>

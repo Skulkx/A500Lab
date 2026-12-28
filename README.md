@@ -30,7 +30,7 @@ Tests gebraucht, nicht zum Betrieb.
 |-------|--------|--------|
 | 1 | Grundgerüst: SAE-Kern, KickSlopStart eingebettet, Start/Stop/Reset, ADF für DF0 | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
-| 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren | geplant |
+| 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
 | 4 | Labor: CRT-Monitor, A500-Mainboard-SVG mit Chips, serielle Konsole | geplant |
 | 5 | Debugger (optional) | nicht begonnen |
 
@@ -42,12 +42,15 @@ start.ps1 / start.sh  lokaler Server (127.0.0.1, python -m http.server)
 css/app.css           Gestaltung
 js/app.js             Start und Verdrahtung der Oberfläche
 js/emulator.js        einzige Schicht, die SAE anspricht
+js/storage.js         IndexedDB: ADF-Bibliothek und Einstellungen
 js/crc32.js           CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
 js/rom-kickslop.js    generiert: KickSlopStart-ROM als Base64
+js/ui/                monitor.js, drives.js, library.js, controls.js
 sae/                  SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
 tools/embed-rom.py    erzeugt js/rom-kickslop.js aus dem .rom
 licenses/             GPL-2.0.txt, KickSlopStart-MIT.txt
 docs/testprotokoll.md Testprotokolle je Phase
+docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
 THIRD-PARTY.md        Herkunft, Versionen, SHA-256, Lizenzen
 handoff.md            ursprüngliche Aufgabenbeschreibung
 ```

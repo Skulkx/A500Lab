@@ -30,9 +30,11 @@ var A500Drives = (function() {
 					name: document.getElementById("drive-" + unit + "-name"),
 					meta: document.getElementById("drive-" + unit + "-meta"),
 					track: document.getElementById("drive-" + unit + "-track"),
+					status: document.getElementById("drive-" + unit + "-status"),
 					led: document.getElementById("drive-" + unit + "-led"),
 					file: document.getElementById("drive-" + unit + "-file"),
-					eject: document.getElementById("drive-" + unit + "-eject")
+					eject: document.getElementById("drive-" + unit + "-eject"),
+					exportBtn: document.getElementById("drive-" + unit + "-export")
 				};
 				els[unit] = e;
 
@@ -44,6 +46,10 @@ var A500Drives = (function() {
 
 				e.eject.addEventListener("click", function() {
 					app.ejectDisk(unit);
+				});
+
+				e.exportBtn.addEventListener("click", function() {
+					app.exportDrive(unit);
 				});
 
 				e.card.addEventListener("dragenter", function(ev) {
@@ -111,10 +117,20 @@ var A500Drives = (function() {
 			e.name.title = "";
 			e.meta.textContent = "\u00a0";
 			e.meta.title = "";
+			renderStatus(unit, "", "");
 			ledState[unit] = { disabled: true, cyl: 0, side: 0, rw: 0 };
 			applyLed(unit);
 		}
 		e.eject.disabled = !info;
+		e.exportBtn.disabled = !info;
+	}
+
+	/* Speicherzustand der eingelegten Diskette (Text + Farbton) */
+	function renderStatus(unit, text, kind) {
+		var e = els[unit];
+		if (!e || !e.status) return;
+		e.status.textContent = text || "";
+		e.status.className = "drive-status" + (kind ? " status-" + kind : "");
 	}
 
 	function applyLed(unit) {
@@ -157,6 +173,7 @@ var A500Drives = (function() {
 	return {
 		init: init,
 		renderDisk: renderDisk,
+		renderStatus: renderStatus,
 		setLed: setLed,
 		resetLed: resetLed,
 		resetAll: resetAll

@@ -558,6 +558,65 @@ select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .keylegend dt { color: var(--amber); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; }
 .keylegend dd { margin: 0; color: var(--muted); }
 
+/*--------------------------------------------------------------- Speicherhinweis */
+
+.storage-warning {
+	margin: 14px 24px 0;
+	padding: 9px 14px;
+	border: 1px solid rgba(255, 180, 84, 0.5);
+	border-radius: 6px;
+	background: rgba(255, 180, 84, 0.1);
+	color: #ffe3b8;
+	font-size: 13px;
+}
+
+/*--------------------------------------------------------------- Laufwerksstatus */
+
+.drive-status {
+	margin-top: 4px;
+	min-height: 15px;
+	font-family: var(--mono);
+	font-size: 11px;
+	color: var(--dim);
+	word-break: break-word;
+}
+.drive-status.status-warn { color: var(--amber); }
+.drive-status.status-ok { color: var(--green); }
+
+/*--------------------------------------------------------------- Bibliothek */
+
+.library-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.library-item {
+	padding: 10px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: linear-gradient(180deg, #0e141b, #0a0f15);
+}
+.lib-name { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.lib-meta { margin-top: 3px; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.lib-badges { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.badge {
+	font-family: var(--mono);
+	font-size: 10px;
+	letter-spacing: 0.05em;
+	padding: 2px 6px;
+	border-radius: 3px;
+	border: 1px solid var(--amber-dark);
+	color: var(--amber);
+	background: rgba(255, 180, 84, 0.08);
+}
+.lib-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.btn-danger:hover:not(:disabled) { border-color: var(--red); color: #ffd9d5; }
+.notice-warn { margin-bottom: 12px; }
+#panel-library .hint { margin-top: 10px; }
+
 /*--------------------------------------------------------------- Footer */
 
 .footer {
@@ -578,6 +637,7 @@ select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 	.topbar { padding: 12px 14px; gap: 10px; position: static; }
 	.layout { padding: 14px; gap: 14px; }
 	.alert { margin: 12px 14px 0; }
+	.storage-warning { margin: 12px 14px 0; }
 	.brand p { display: none; }
 	.quick-hint { margin-left: 0; flex-basis: 100%; padding-left: 0; }
 	.crt { padding: 10px 10px 0; border-radius: 12px; }
