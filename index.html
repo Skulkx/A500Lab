@@ -51,6 +51,7 @@
 	<!-- A500 Lab -->
 	<script src="js/crc32.js"></script>
 	<script src="js/rom-kickslop.js"></script>
+	<script src="js/disk-amospro.js"></script>
 	<script src="js/emulator.js"></script>
 	<script src="js/storage.js"></script>
 	<script src="js/zip.js"></script>
@@ -60,6 +61,7 @@
 	<script src="js/hardware-sound.js"></script>
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
+	<script src="js/ui/amos.js"></script>
 	<script src="js/ui/greaseweazle.js"></script>
 	<script src="js/ui/library.js"></script>
 	<script src="js/ui/board.js"></script>
@@ -223,6 +225,21 @@
 				</div>
 
 				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek.</p>
+
+				<div class="drive-card amos-card" id="amos-card">
+					<div class="drive-head">
+						<div class="drive-title"><span class="drive-num">AMOS</span><span class="drive-role">Mitgelieferte Diskette: AMOS Professional 2.0 (AMOS Basic)</span></div>
+					</div>
+					<p class="hint gw-intro">AMOS Professional 2.0 (© 1992 EuroPress Software, MIT-Lizenz) liegt als startbare Diskette bei: AMOS-Editor, Systembibliotheken, Compiler-Kern, Konfigurationen und einige Accessoires. Der Start lädt von Diskette und dauert mit normaler Geschwindigkeit etwa eine Minute, mit Turbo rund 20–25 Sekunden. Gespeicherte Programme landen wie bei jeder Diskette in der Bibliothek. Nicht auf der Diskette (kein Platz): Tutorial, Beispiele, Productivity-Disketten und Hilfedateien.</p>
+					<div class="gw-row gw-checks">
+						<label class="console-check"><input type="checkbox" id="amos-turbo" checked /> Schneller Diskettenzugriff (Turbo) für diesen Start</label>
+					</div>
+					<div class="gw-row">
+						<button type="button" id="amos-start" class="btn btn-small" title="AMOS-Diskette in DF0 einlegen und den Emulator damit (neu) starten">AMOS Professional starten</button>
+						<button type="button" id="amos-insert" class="btn btn-small" title="AMOS-Diskette nur in DF0 einlegen">Nur in DF0 einlegen</button>
+					</div>
+					<div class="gw-result" id="amos-result" aria-live="polite"></div>
+				</div>
 
 				<div class="drive-card hw-drive" id="greaseweazle-card">
 					<div class="drive-head">

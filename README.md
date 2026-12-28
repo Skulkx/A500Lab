@@ -119,6 +119,19 @@ Tests gebraucht, nicht zum Betrieb.
   synthetischer Rastklang.
   Ein-/ausschaltbar, Lautstärkeregler (Standard 60 %), Einstellung wird
   gespeichert; „Ton: stumm“ und Pause schalten auch diese Geräusche aus.
+- **AMOS Professional 2.0 (mitgeliefert):** Die Karte „AMOS“ im Reiter
+  „Laufwerke“ legt die mitgelieferte, startbare Diskette
+  `AMOS Professional 2.0.adf` in DF0 und startet den Emulator damit
+  („AMOS Professional starten“) oder legt sie nur ein. Enthalten sind der
+  AMOS-Editor (`AMOSPro` und `APSystem`), Systembibliotheken, Compiler-Kern,
+  Konfigurationen und sieben Accessoires; nicht enthalten sind Tutorial,
+  Beispiele, Productivity-Disketten und Hilfedateien. Mit angehaktem
+  „Turbo“-Kästchen nutzt der Start den schnellen Diskettenzugriff (ca. 20–25 s
+  statt etwa einer Minute; gilt nur für diesen einen Start). Programme, die in
+  AMOS auf der Diskette gespeichert werden, landen wie bei jeder Diskette in
+  der Bibliothek und werden beim nächsten Einlegen wiederverwendet.
+  AMOS Professional 2.0 steht unter der MIT-Lizenz (© 1992 EuroPress
+  Software, 2020 François Lionet), siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
 - **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
   echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter per Web-Serial-API
   anbinden (Chrome, Edge, Firefox; `file://`, `http://127.0.0.1` oder https).
@@ -204,6 +217,15 @@ Tests gebraucht, nicht zum Betrieb.
   unverschlüsselte ZIPs mit „gespeichert“ oder „Deflate“ werden unterstützt.
   Archiv mit mehreren ADFs: die erste wird verwendet (Hinweis nennt die
   Anzahl); einzelne Disketten lassen sich weiterhin direkt als ADF laden.
+- **AMOS Professional 2.0:** Läuft mit dem eingebetteten KickSlopStart
+  direkt von der mitgelieferten ADF (OFS, 880 KiB); der erste Start dauert mit
+  Turbo-Diskette etwa 20–25 s, mit Originalgeschwindigkeit knapp eine Minute.
+  Der Begrüßungs-Splash lässt sich per Klick in den Monitor und Enter
+  schließen. Die Diskette ist kürzbar auf eine ADF: Tutorial, Beispiele,
+  Productivity-Disketten und Hilfedateien passen nicht mit hinein. Weitere
+  AMOS-Disketten können wie gewohnt als ADF in DF0/DF1 eingelegt werden. Die
+  ADF wird mit `tools/build-amos-adf.py` aus dem MIT-lizenzierten
+  Upstream-Repository gebaut (Details in [`disks/README.md`](disks/README.md)).
 - **Eigenes Laufwerk (Greaseweazle):** Das echte Laufwerk ist Quelle und Ziel
   für ADF-Images, kein Echtzeit-Laufwerk: Der SAE-Kern bleibt unverändert und
   arbeitet nur mit Disk-Images. Der Greaseweazle muss Firmware ≥ 0.31 im
@@ -239,8 +261,10 @@ js/hardware-sound.js     Laufwerksgeräusche: Zustandsautomat + WebAudio-Wiederg
 js/sounds-floppy.js      generiert: WinUAE/FS-UAE-Laufwerks-Samples als Base64
 js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
 js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
+js/disk-amospro.js       generiert: AMOS-Professional-2.0-ADF als Base64
 js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte
 js/ui/drives.js          Laufwerkskarten DF0/DF1, Drag & Drop, Spur/LED
+js/ui/amos.js            Karte „AMOS Professional 2.0“ (Einlegen, Starten)
 js/ui/greaseweazle.js    Karte „Eigenes Laufwerk“ (Verbinden, Einlesen, Schreiben)
 js/ui/library.js         ADF-Bibliothek (Liste, Einlegen, Export, Löschen)
 js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellungen
@@ -249,7 +273,9 @@ js/ui/debug.js           serielle Konsole und Ereignisprotokoll
 sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
 tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom
 tools/embed-sounds.py    erzeugt js/sounds-floppy.js aus den WinUAE/FS-UAE-WAVs
-licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt
+tools/build-amos-adf.py  baut disks/amospro-2.0.adf und js/disk-amospro.js (AMOS Pro 2.0)
+disks/amospro-2.0.adf    mitgelieferte AMOS-Professional-2.0-Diskette (MIT, siehe disks/README.md)
+licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt, AMOS-MIT.txt
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
 docs/debugger-analyse.md Phase 5: Register-/Speicherzugriff, Vorschlag an SAE
@@ -266,9 +292,11 @@ LICENSE                  vollständiger Lizenztext (GNU GPL v2)
 ## Prüfungen (Entwicklung)
 
 - `python tools/verify-embedded.py` prüft die SHA-256-Werte des eingebetteten
-  KickSlopStart-ROMs und der fünf WinUAE/FS-UAE-WAVs und stellt sicher, dass
-  keine originalen Amiga-Images (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`,
-  `.ipf`, `.scp`) im Projektordner liegen.
+  KickSlopStart-ROMs, der fünf WinUAE/FS-UAE-WAVs und der
+  AMOS-Professional-2.0-Diskette (samt Einbettung und Lizenztext) und stellt
+  sicher, dass keine originalen Amiga-Images (`.rom`, `.adf`, `.adz`,
+  `.dms`, `.hdf`, `.ipf`, `.scp`) im Projektordner liegen – einzige
+  Ausnahme ist `disks/amospro-2.0.adf`.
 - `python -m py_compile tools/*.py` und `node --check js/*.js js/ui/*.js`
   prüfen die Syntax; dieselben Schritte laufen in
   [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
@@ -311,10 +339,18 @@ Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
 - **Greaseweazle:** Protokoll und AmigaDOS-Codec wurden nur anhand der
   öffentlichen Referenz (Public Domain/Unlicense) eigenständig in JavaScript
   umgesetzt; es wurde kein Code übernommen.
+- **AMOS Professional 2.0:** MIT-Lizenz, Copyright (c) 1992 Europress Software
+  und (c) 2020 Francois Lionet; Quelle ist das offizielle Repository
+  <https://github.com/AOZ-Studio/AMOS-Professional-Official>
+  (Commit `533b4b1f…`). Die Diskette `disks/amospro-2.0.adf` ist daraus
+  gebaut und unverändert; Lizenztext in
+  [`licenses/AMOS-MIT.txt`](licenses/AMOS-MIT.txt), Größe und SHA-256 in
+  [`THIRD-PARTY.md`](THIRD-PARTY.md) und [`disks/README.md`](disks/README.md).
 - **e486-web** diente nur als Ideenvorlage; es wurde kein Code übernommen.
 - **Keine geschützten Amiga-Images:** Originale Kickstart-ROMs, Workbench-
   und Spiele-ADFs werden **niemals** committet (siehe `.gitignore`);
-  `db/aros-*.bin` aus SAE wurde nicht übernommen. Eigene ROMs und ADFs lädt
+  `db/aros-*.bin` aus SAE wurde nicht übernommen. Einzige ADF im Repository
+  ist die MIT-lizenzierte `disks/amospro-2.0.adf`. Eigene ROMs und ADFs lädt
   die Oberfläche nur lokal im Browser.
 - **Marken:** Amiga und Kickstart sind Marken ihrer jeweiligen Inhaber;
   dieses Projekt steht in keiner Verbindung zu ihnen.

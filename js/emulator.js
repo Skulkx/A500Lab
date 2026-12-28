@@ -221,6 +221,11 @@ function A500Emulator() {
 		cfg.memory.z2FastSize = 0;
 		cfg.memory.z3FastSize = 0;
 
+		/* Diskettenzugriff: Originalgeschwindigkeit oder Turbo. Turbo wird nur
+		   fuer einzelne Starts gesetzt (z. B. damit die mitgelieferte
+		   AMOS-Diskette schneller laedt) und gilt nicht fuer andere Disketten. */
+		cfg.floppy.speed = options.floppyTurbo ? SAEC_Config_Floppy_Speed_Turbo : SAEC_Config_Floppy_Speed_Original;
+
 		/* ROM erst NACH setModel() setzen: eigenes ROM (z. B. Kickstart 1.3, AROS)
 		   oder das eingebettete KickSlopStart. options.rom = { name, data, crc32?, ext? } */
 		var customRom = options.rom || null;

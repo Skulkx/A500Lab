@@ -29,6 +29,7 @@
 		drives: [null, null],   /* je Laufwerk: { name, data, size, crc32, libraryId, dirty, pendingSaves, savedAt } */
 		configDirty: false,     /* Eingabe geaendert, gilt erst nach Neustart */
 		restartPending: false,
+		floppyTurbo: false,     /* einmalig fuer den naechsten Start: Turbo-Diskettenzugriff (AMOS-Diskette) */
 		lastError: null,
 		storageReady: false,
 		storageAvailable: false,
@@ -219,7 +220,8 @@
 				crc32: r.crc32,
 				ext: r.ext ? { name: r.ext.name, data: r.ext.data, crc32: r.ext.crc32 } : null
 			} : null,
-			disks: [state.drives[0] || null, state.drives[1] || null]
+			disks: [state.drives[0] || null, state.drives[1] || null],
+			floppyTurbo: !!state.floppyTurbo
 		};
 	}
 
@@ -535,6 +537,7 @@
 
 		try {
 			emu.configure(buildConfigOptions());
+			state.floppyTurbo = false; /* einmaliger Turbo-Schalter ist mit diesem Start verbraucht */
 		} catch (e) {
 			showError("Der Emulator konnte nicht konfiguriert werden: " + (e && e.message ? e.message : e));
 			setPhase("error");
@@ -644,6 +647,13 @@
 
 	function makeDisk(name, bytes) {
 		return { name: name, data: bytes, size: bytes.length, crc32: crc32(bytes) };
+	}
+
+	function base64ToBytes(b64) {
+		var bin = atob(b64);
+		var out = new Uint8Array(bin.length);
+		for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+		return out;
 	}
 
 	function diskMeta(disk) {
@@ -807,6 +817,68 @@
 			if (!opts.quiet) showError("Diskette konnte nicht aus der Bibliothek geladen werden: " + ((err && err.message) || err));
 			return false;
 		});
+	}
+
+	/* Mitgelieferte AMOS-Professional-2.0-Diskette (js/disk-amospro.js): in DF0
+	   einlegen und optional sofort starten. Ist die Diskette schon in der
+	   Bibliothek (evtl. mit gespeicherten AMOS-Programmen), wird diese Kopie
+	   verwendet; sonst wird sie frisch aus den eingebetteten Daten angelegt.
+	   opts = { start: true|false, turbo: true|false }. Liefert ein Promise
+	   mit { ok, message? }. */
+	function insertBundledAmos(opts) {
+		opts = opts || {};
+		var img = window.AMOS_PRO_DISK;
+		if (!img || !img.base64) {
+			return Promise.resolve({ ok: false, message: "Die mitgelieferte AMOS-Diskette ist nicht geladen." });
+		}
+		if (state.phase === "starting" || state.phase === "stopping") {
+			return Promise.resolve({ ok: false, message: "Der Emulator startet oder stoppt gerade – bitte kurz warten." });
+		}
+		clearError();
+
+		function finish(ok) {
+			if (!ok) return { ok: false, message: "Die AMOS-Diskette konnte nicht in DF0 eingelegt werden." };
+			log("DF0: „" + img.name + "“ (mitgelieferte Diskette, " + img.license + "-Lizenz)", "info");
+			if (opts.start) {
+				state.floppyTurbo = opts.turbo !== false;
+				if (runningish()) restart(); else start();
+			}
+			return { ok: true };
+		}
+
+		function insertFresh() {
+			var bytes;
+			try { bytes = base64ToBytes(img.base64); }
+			catch (e) { return Promise.resolve({ ok: false, message: "Die AMOS-Diskette konnte nicht dekodiert werden." }); }
+			var disk = makeDisk(img.name, bytes);
+			if (state.storageAvailable && state.storageReady) {
+				return A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
+					disk.libraryId = rec.id;
+					var ok = insertDisk(0, disk);
+					if (ok) refreshLibrary();
+					return finish(ok);
+				}).catch(function(e) {
+					log("Übernahme der AMOS-Diskette in die Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
+					return finish(insertDisk(0, disk));
+				});
+			}
+			return Promise.resolve(finish(insertDisk(0, disk)));
+		}
+
+		var cur = state.drives[0];
+		if (cur && cur.name === img.name) return Promise.resolve(finish(true));
+		if (state.storageAvailable && state.storageReady) {
+			var meta = null;
+			for (var i = 0; i < (state.library || []).length; i++) {
+				if (state.library[i].name === img.name) { meta = state.library[i]; break; }
+			}
+			if (meta) {
+				return mountFromLibrary(0, meta.id, { quiet: true }).then(function(ok) {
+					return ok ? finish(true) : insertFresh();
+				});
+			}
+		}
+		return insertFresh();
 	}
 
 	/* Schreibzugriff: SAE hat den ersten Schreibzugriff auf die Diskette gemeldet. */
@@ -1158,6 +1230,8 @@
 			clearError();
 			acceptDiskBytes(unit, name, bytes, null, 0, originNote || "");
 		},
+		/* Mitgelieferte AMOS-Diskette in DF0 einlegen (optional sofort starten). Liefert ein Promise. */
+		insertBundledAmos: insertBundledAmos,
 		ejectDisk: ejectDisk,
 		insertDisk: insertDisk,
 		mountFromLibrary: mountFromLibrary,
@@ -1268,6 +1342,7 @@
 		bindKeyboardShortcuts();
 		A500Controls.init(app);
 		A500Drives.init(app);
+		if (window.A500Amos) A500Amos.init(app);
 		if (window.A500GreaseUI) A500GreaseUI.init(app);
 		A500Library.init(app);
 		A500Controls.renderSettings(state.settings);

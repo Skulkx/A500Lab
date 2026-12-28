@@ -4,8 +4,9 @@ Das Gesamtprojekt „A500 Lab“ steht unter **GPL-2.0-or-later** (SPDX:
 `GPL-2.0-or-later`), Copyright (C) 2026 die A500-Lab-Autoren. Der vollständige
 Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) und
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
-von `sae/`, der eingebetteten KickSlopStart-Daten und der eingebetteten
-Laufwerks-Samples) trägt denselben Lizenzhinweis in den Dateiköpfen.
+von `sae/`, der eingebetteten KickSlopStart-Daten, der eingebetteten
+Laufwerks-Samples und der eingebetteten AMOS-Diskette) trägt denselben
+Lizenzhinweis in den Dateiköpfen.
 
 ## Prüfstand (GitHub-Veröffentlichung, 28.12.2026)
 
@@ -13,7 +14,11 @@ Laufwerks-Samples) trägt denselben Lizenzhinweis in den Dateiköpfen.
   Kickstart-ROMs, Workbench-/Spiele-ADFs oder anderen Amiga-Images
   (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`, `.ipf`, `.scp`).
 - Die eingebetteten Drittinhalte sind per SHA-256 geprüft:
-  `python tools/verify-embedded.py` (KickSlopStart-ROM, fünf WAV-Samples).
+  `python tools/verify-embedded.py` (KickSlopStart-ROM, fünf WAV-Samples,
+  AMOS-Professional-2.0-Diskette).
+- Einzige ADF im Repository ist die MIT-lizenzierte, mitgelieferte
+  `disks/amospro-2.0.adf` (Ausnahme in `.gitignore` und CI-Prüfung; alle
+  anderen ADFs bleiben ausgeschlossen).
 - `sae/` entspricht dem Upstream-Commit; einzige Abweichung ist der in
   `sae/PATCHES.md` dokumentierte Patch in `sae/audio.js` (gegen den
   Upstream-Stand geprüft). `db/aros-*.bin` aus dem Upstream-Repository wurde
@@ -114,6 +119,40 @@ Projekt steht in keiner Verbindung zu ihnen.
 - **Hardware:** Greaseweazle ist ein separates Open-Hardware-Projekt; dieses
   Repository enthält weder Firmware noch Schaltplandaten.
 
+## AMOS Professional 2.0 (mitgelieferte Diskette)
+
+- **Upstream:** <https://github.com/AOZ-Studio/AMOS-Professional-Official>
+  (offizielles Repository von François Lionet / AOZ Studio)
+- **Commit:** `533b4b1f5acd604814513f78e02c7b4796cb0531` (Stand 01.05.2020)
+- **Lizenz:** MIT – Copyright (c) 1992 Europress Software, Copyright (c) 2020
+  Francois Lionet. Lizenztext: [`licenses/AMOS-MIT.txt`](licenses/AMOS-MIT.txt)
+  (identisch mit der `LICENSE`-Datei des Upstream-Repositories).
+- **Vorgeschichte:** Am 01.12.2012 wurde der Quellcode von AMOS Professional
+  als „Public Domain“ angekündigt; seit 26.04.2020 steht das offizielle
+  Repository (Quellcode und Build-Baum) ausdrücklich unter der MIT-Lizenz.
+  Der Bootscreen der Anwendung nennt weiterhin „© 1992 EuroPress Software
+  Ltd.“ (Bedingung des Upstream-README: Copyright-Hinweis im Bootscreen und
+  in den Quellen erhalten). Die Quellen von AMOS 1.x, Easy AMOS und AMOS
+  Compiler wurden bereits 2000 von Clickteam unter einer BSD-artigen Lizenz
+  freigegeben; sie werden hier nicht verwendet.
+- **Ort im Projekt:** `disks/amospro-2.0.adf` (startbare OFS-Diskette,
+  901.120 Bytes, SHA-256 `522c64afc020b6eb3fb4e49fd9d969c4e48cf305f5593c3ddfc13cb0ae898f49`)
+  und als Base64 eingebettet in `js/disk-amospro.js` (erzeugt mit
+  `tools/build-amos-adf.py`). Es ist die einzige ADF im Repository
+  (Ausnahme in `.gitignore` und CI-Prüfung).
+- **Inhalt der Diskette:** AMOSPro-Launcher, `APSystem/` (Editor,
+  `AMOS.library`, `AMOSPro.Lib`, Compiler-Kern `APCmp`, Ressourcen),
+  Konfigurationen (`Editor_Config.AMOS`, `Interpreter_Config`,
+  `AMOSPro_Interpreter_Config`, `AMOSPro_Compiler_Config`),
+  `libs/amos.library`, `S/startup-sequence` (`DF0:AMOSPro`) und sieben
+  Accessoires (AMAL-Editor, Object-Editor, Sample-Bank-Maker,
+  Resource-Bank-Maker, Font-, IFF- und Menu-Editor). Nicht enthalten (kein
+  Platz auf einer 880-KiB-Diskette): Tutorial, Examples, Productivity 1/2
+  und die Hilfedateien.
+- **Marke:** AMOS ist ein Produktname von François Lionet/Europress Software;
+  die MIT-Lizenz gewährt keine Markenrechte. Die Diskette wird unverändert
+  als mitgelieferte Entwicklungsdiskette verwendet.
+
 ## e486-web (nur Vorbild)
 
 <https://github.com/jandej/e486-web> diente ausschließlich als Ideenvorlage für
@@ -126,4 +165,6 @@ eigenständig geschrieben.
 Originale Kickstart-ROMs, Workbench- oder Spiele-ADFs sowie andere
 urheberrechtlich geschützte Amiga-Images sind **nicht** Teil dieses
 Repositories (siehe `.gitignore`) und dürfen auch nicht eingecheckt werden.
+Einzige ADF im Repository ist die MIT-lizenzierte, mitgelieferte
+`disks/amospro-2.0.adf`.
 Für Tests verwendete eigene Images liegen außerhalb des Projektordners.

@@ -964,6 +964,11 @@ select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .bridge-status.is-connected { color: var(--green); }
 .bridge-status.is-error { color: var(--red); }
 
+/*--------------------------------------------------------------- Mitgelieferte AMOS-Diskette */
+
+.amos-card { margin-top: 14px; margin-bottom: 0; }
+.amos-card .gw-intro { margin: 0 0 4px; }
+
 /*--------------------------------------------------------------- Eigenes Laufwerk (Greaseweazle) */
 
 .hw-drive { margin-top: 14px; margin-bottom: 0; border-style: dashed; }

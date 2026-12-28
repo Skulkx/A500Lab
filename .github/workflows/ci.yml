@@ -21,12 +21,13 @@ jobs:
 
       - name: Keine geschützten Amiga-Images im Repository
         run: |
-          if git ls-files | grep -Ei '\.(rom|adf|adz|dms|hdf|ipf|scp)$'; then
+          # Einzige erlaubte ADF ist die MIT-lizenzierte, mitgelieferte AMOS-Diskette.
+          if git ls-files | grep -Ei '\.(rom|adf|adz|dms|hdf|ipf|scp)$' | grep -Evi '^disks/amospro-2\.0\.adf$'; then
             echo "::error::Originale ROMs/ADFs/andere Amiga-Images dürfen nicht eingecheckt werden."
             exit 1
           fi
 
-      - name: Eingebettete Drittinhalte prüfen (ROM, WinUAE/FS-UAE-Samples)
+      - name: Eingebettete Drittinhalte prüfen (ROM, Samples, AMOS-Diskette)
         run: python tools/verify-embedded.py
 
       - name: JavaScript-Syntax prüfen

@@ -6,6 +6,10 @@
 *.ROM
 *.adf
 *.ADF
+# Einzige Ausnahme: die mitgelieferte, MIT-lizenzierte AMOS-Professional-Diskette
+# (Herkunft und Lizenz: THIRD-PARTY.md; neu gebaut mit tools/build-amos-adf.py).
+!disks/
+!disks/amospro-2.0.adf
 *.adz
 *.ADZ
 *.dms

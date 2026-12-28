@@ -836,3 +836,84 @@ KickSlopStart-Boot bei Standardlautstärke 60 % unverändert ca. 0,35 (kein
 Übersteuern). `additions-test.js` (6 Kombinationen) sowie Regressionen
 `phase2`, `phase3`, `phase4`, `extras` (Chrome/Edge/Firefox × file/http)
 bestanden.
+
+### 12. AMOS Professional 2.0 als mitgelieferte Diskette
+
+Recherche und Voruntersuchung (28.12.2026):
+
+- **Rechtslage:** Das offizielle Repository
+  <https://github.com/AOZ-Studio/AMOS-Professional-Official> (François Lionet /
+  AOZ Studio, Commit `533b4b1f5acd604814513f78e02c7b4796cb0531`) enthält
+  Quellcode und Build-Baum von AMOS Professional 2.0 unter der **MIT-Lizenz**
+  (Copyright (c) 1992 Europress Software, Copyright (c) 2020 Francois Lionet);
+  die `LICENSE`-Datei wurde in `licenses/AMOS-MIT.txt` übernommen. Die
+  „Public Domain“-Ankündigung vom 01.12.2012 betraf die Quellcode-Freigabe;
+  maßgeblich ist die ausdrückliche MIT-Lizenz seit 26.04.2020. Der Bootscreen
+  („© 1992 EuroPress Software Ltd.“) bleibt unverändert erhalten.
+- **Machbarkeit:** Aus dem `AMOS/`-Verzeichnis wurde mit `amitools`
+  (`xdftool`) eine OFS-Boot-ADF gebaut und in A500 Lab mit dem eingebetteten
+  KickSlopStart v0.2.74 (A500, 1 MB) gestartet: AMOS Professional 2.00 zeigt
+  den Splash („5 extensions loaded“) und den Editor; Tastatureingaben kommen
+  an. Ladezeit mit Original-Diskettengeschwindigkeit ca. 55–60 s, mit
+  `cfg.floppy.speed = 0` (Turbo) ca. 15–25 s. Der Test lief zunächst als
+  Experiment außerhalb des Repos; die temporäre Änderung an `js/emulator.js`
+  wurde zurückgenommen.
+
+Umsetzung:
+
+- `tools/build-amos-adf.py`: baut aus einem Upstream-Ordner/-ZIP die
+  Diskette `disks/amospro-2.0.adf` (880 KiB, OFS, Standard-Bootblock,
+  `S/startup-sequence` = `DF0:AMOSPro`) und erzeugt `js/disk-amospro.js`
+  (Base64, Herkunft, SHA-256). Inhalt: `AMOSPro`, `APSystem/` (Editor,
+  `AMOS.library`, `AMOSPro.Lib`, `APCmp`, Ressourcen), Konfigurationen,
+  `libs/amos.library`, `S/AMOSPro_Interpreter_Config` und sieben Accessoires
+  (AMAL-Editor, Object-Editor, Sample-Bank-Maker, Resource-Bank-Maker, Font-,
+  IFF-, Menu-Editor); 839 KiB belegt. Nicht enthalten: Tutorial, Examples,
+  Productivity 1/2, Hilfedateien. `--from-adf` erzeugt nur die JS-Einbettung.
+- Daten: ADF 901.120 Bytes, SHA-256
+  `522c64afc020b6eb3fb4e49fd9d969c4e48cf305f5593c3ddfc13cb0ae898f49`;
+  `js/disk-amospro.js` 1.273.003 Bytes.
+- `js/app.js`: `app.insertBundledAmos({ start, turbo })` legt die Diskette in
+  DF0 (nutzt eine vorhandene Bibliothekskopie samt gespeicherter AMOS-Programme
+  oder legt eine neue an) und startet den Emulator bzw. startet ihn neu;
+  `state.floppyTurbo` wird beim nächsten Start einmalig verbraucht.
+- `js/emulator.js`: `options.floppyTurbo` setzt `cfg.floppy.speed` auf
+  Turbo (0) bzw. Original (100).
+- `js/ui/amos.js`, `index.html`, `css/app.css`: Karte „AMOS
+  Professional 2.0“ im Reiter „Laufwerke“ mit „AMOS Professional starten“,
+  „Nur in DF0 einlegen“ und Turbo-Kästchen.
+- Repo: `disks/amospro-2.0.adf` ist die einzige ADF im Repository
+  (Ausnahmen in `.gitignore` und CI-Prüfung); `disks/README.md`,
+  `THIRD-PARTY.md`, `README.md`, `licenses/AMOS-MIT.txt`;
+  `tools/verify-embedded.py` prüft ADF, JS-Einbettung und Lizenztext.
+
+Tests:
+
+- `python tools/verify-embedded.py`: ROM, fünf WAVs, AMOS-ADF, JS-Einbettung
+  und `AMOS-MIT.txt` OK; keine weiteren Amiga-Images im Projektordner.
+- `amos-test.js` (Chrome, Edge, Firefox × `file://`/`http://127.0.0.1`):
+
+| Prüfung | Ergebnis (alle 6 Kombinationen) |
+|---|---|
+| Karte, Knöpfe, Turbo-Kästchen, Metadaten/SHA-256 der eingebetteten Diskette | ok |
+| „Nur in DF0 einlegen“: Diskette in DF0 (CRC32 `5FD602F7`), in der Bibliothek, Emulator bleibt aus | ok |
+| „AMOS Professional starten“: startet mit Turbo-Diskette, Schalter danach verbraucht, keine Dublette in der Bibliothek | ok |
+| AMOS-Bildschirm erkannt (Bildanalyse: Teal-Anteil > 0,4) | ok, nach 23,1–23,7 s (Turbo) |
+| Boot-Splash „AMOS Professional Version 2.00“ sichtbar | ok |
+| Enter (nach Klick in den Monitor) schließt den Splash, Editor sichtbar | ok |
+| Tastatureingabe `PRINT "HALLO A500"` erscheint im Editor (helle Bildpunkte 0 → 136) | ok |
+| Erneuter Klick auf „AMOS Professional starten“ startet den Emulator neu (Diskette bleibt in DF0) | ok |
+| Nach Auswurf nutzt „Nur in DF0 einlegen“ die vorhandene Bibliothekskopie (gleiche libraryId, keine zweite Kopie) | ok |
+| JS-/Konsolenfehler | keine |
+
+- Regressionsläufe: `phase2` (Chrome/Firefox file, Chrome http), `phase3`
+  (Chrome/Firefox file), `phase4` (Chrome file; Firefox file in einem
+  Einzellauf bestanden – ein Parallellauf mit dem AMOS-Test hatte einen
+  Audio-Pegel-Check wegen CPU-Last verfehlt), `extras` (Chrome/Firefox file,
+  Chrome http), `additions-test.js` (Chrome/Firefox file, Chrome http),
+  `greaseweazle-test.js` (Chrome file, Firefox http), `sound-unit-test.js`
+  (Chrome, Firefox): bestanden.
+- **Einschränkung:** Der AMOS-Start wurde mit dem eingebetteten KickSlopStart
+  getestet (nicht mit eigenen ROMs/AROS). `Run`-Taste/Prorammausführung wurde
+  im automatisierten Test nicht geprüft; Editor, Splash und Tastatureingabe
+  schon.
