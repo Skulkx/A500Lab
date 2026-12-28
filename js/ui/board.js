@@ -20,12 +20,35 @@ var A500Board = (function() {
 
 	var CHIPS = [
 		{
-			id: "rom", clickable: false, label: "KICKSTART", sub: "256 KiB · KickSlopStart", labelSize: 9,
-			x: 55, y: 44, w: 116, h: 40, pins: 14
+			id: "rom", clickable: true, label: "KICKSTART", sub: "256 KiB · KickSlopStart", labelSize: 9,
+			x: 55, y: 44, w: 116, h: 40, pins: 14,
+			name: "Kickstart-ROM",
+			role: "Firmware des Amiga (austauschbar)",
+			text: "Der Kickstart ist das ROM des Amiga. Es enthält den Betriebssystemkern (exec.library), die Gerätetreiber für Tastatur, Diskette und serielle Schnittstelle, Intuition, AmigaDOS und die Grafik-Bibliotheken. Beim Einschalten wird es an der Adresse $FC0000 eingeblendet (256 KiB); der A500 hat einen 256-KiB-ROM-Sockel. A500 Lab startet standardmäßig mit dem freien KickSlopStart; im Bereich „Kickstart-ROM“ weiter unten lässt sich auch ein eigenes Kickstart 1.3 oder AROS laden.",
+			getSpecs: function() {
+				var r = app && app.state && app.state.rom;
+				var mode = "KickSlopStart (eingebettet)";
+				if (r && r.mode === "custom") {
+					mode = r.name + " (" + Math.round(r.size / 1024) + " KiB)" + (r.ext ? " + Extended-ROM" : "");
+				}
+				return [
+					["Aufgabe", "Firmware: exec, Gerätetreiber, Intuition, AmigaDOS, Grafik"],
+					["Einbaugröße", "256 KiB im A500 (256/512 KiB möglich)"],
+					["Im Emulator", mode + " – wechselbar im Bereich Kickstart-ROM"]
+				];
+			}
 		},
 		{
-			id: "gary", clickable: false, label: "GARY", sub: "Chip-Select", labelSize: 10,
-			x: 262, y: 44, w: 88, h: 40, pins: 10
+			id: "gary", clickable: true, label: "GARY", sub: "Chip-Select", labelSize: 10,
+			x: 262, y: 44, w: 88, h: 40, pins: 10,
+			name: "Gary",
+			role: "Gate-Array für Adressdecodierung und Buststeuerung",
+			text: "Gary (CSG 5719) ist das Gate-Array, das die Adressen der CPU auswertet und daraus die Chip-Select-Signale für ROM, Chip- und Slow-RAM, die Custom-Chips, die beiden CIAs und den Erweiterungssteckplatz erzeugt. Er steuert außerdem die Bustreiber zwischen CPU-Bus und Chip-Bus. Ohne Gary findet die CPU weder ROM noch RAM – der Rechner würde nicht booten.",
+			specs: [
+				["Aufgabe", "Adressdecodierung, Chip-Selects, Steuerung der Bustreiber"],
+				["Typ", "CSG 5719 Gate-Array"],
+				["Im Emulator", "A500-Adressdecodierung: 512 KiB Chip-RAM, 512 KiB Slow-RAM, ROM, Custom-Chips, CIA"]
+			]
 		},
 		{
 			id: "denise", clickable: true, label: "DENISE", sub: "OCS · 8362",
@@ -257,7 +280,8 @@ var A500Board = (function() {
 
 		var dl = document.createElement("dl");
 		dl.className = "chip-specs";
-		chip.specs.forEach(function(pair) {
+		var specs = (typeof chip.getSpecs === "function") ? chip.getSpecs() : chip.specs;
+		specs.forEach(function(pair) {
 			var dt = document.createElement("dt");
 			dt.textContent = pair[0];
 			var dd = document.createElement("dd");

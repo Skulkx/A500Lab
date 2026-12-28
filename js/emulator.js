@@ -420,6 +420,26 @@ function A500Emulator() {
 		return sae.screen(!!s);
 	};
 
+	/* Holt SAEs Tastaturfreigabe zurueck: SAE gibt die Tastatur frei, sobald ein
+	   Klick ausserhalb der Videoflaeche erfolgt. Ein synthetisches pointerdown auf
+	   den Canvas setzt SAEs internes "captured" wieder auf true, ohne einen echten
+	   Mausklick, eine Scrollbewegung oder Pointer-Lock auszuloesen. */
+	this.ensureKeyboardCapture = function() {
+		if (sae === null || !isRunning() || !cfg) return;
+		var host = document.getElementById(cfg.video.id);
+		if (!host) return;
+		var canvas = (host.tagName === "CANVAS") ? host : host.querySelector("canvas");
+		if (!canvas) return;
+		try {
+			var ev;
+			if (typeof PointerEvent === "function")
+				ev = new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "mouse", isPrimary: true });
+			else
+				ev = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+			canvas.dispatchEvent(ev);
+		} catch (e) {}
+	};
+
 	/*---------------------------------------------------------------*/
 	/* Laufwerke */
 

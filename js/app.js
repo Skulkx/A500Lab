@@ -50,6 +50,10 @@
 				glow: true,
 				vignette: true,
 				flicker: true
+			},
+			soundFx: {
+				enabled: true,
+				volume: 60
 			}
 		},
 		/* Aktives Kickstart-ROM: eingebettetes KickSlopStart oder eigene Datei (z. B. Kickstart 1.3, AROS). */
@@ -144,6 +148,7 @@
 
 	function refreshUI() {
 		if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
+		if (window.A500Sound) A500Sound.configure(state.settings.soundFx, state.settings.muted);
 		if (window.A500Controls) A500Controls.refresh();
 	}
 
@@ -249,6 +254,13 @@
 					state.settings.crt[c] = patch.crt[c];
 			}
 		}
+		if (patch.soundFx) {
+			if (typeof patch.soundFx.enabled === "boolean") state.settings.soundFx.enabled = patch.soundFx.enabled;
+			if (patch.soundFx.volume !== undefined) {
+				var sv = Number(patch.soundFx.volume);
+				if (!isNaN(sv)) state.settings.soundFx.volume = Math.max(0, Math.min(100, Math.round(sv)));
+			}
+		}
 		updateDirtyState();
 		refreshUI();
 		persistSettingsSoon();
@@ -279,6 +291,10 @@
 				glow: state.settings.crt.glow !== false,
 				vignette: state.settings.crt.vignette !== false,
 				flicker: state.settings.crt.flicker !== false
+			},
+			soundFx: {
+				enabled: state.settings.soundFx.enabled !== false,
+				volume: state.settings.soundFx.volume
 			}
 		};
 	}
@@ -314,6 +330,11 @@
 			["enabled", "scanlines", "glow", "vignette", "flicker"].forEach(function(k) {
 				if (typeof saved.crt[k] === "boolean") s.crt[k] = saved.crt[k];
 			});
+		}
+		if (saved.soundFx && typeof saved.soundFx === "object") {
+			if (typeof saved.soundFx.enabled === "boolean") s.soundFx.enabled = saved.soundFx.enabled;
+			var sv = Number(saved.soundFx.volume);
+			if (!isNaN(sv)) s.soundFx.volume = Math.max(0, Math.min(100, Math.round(sv)));
 		}
 	}
 
@@ -487,6 +508,13 @@
 	function start() {
 		if (!(state.phase === "stopped" || state.phase === "error")) return;
 		clearError();
+
+		/* Laufwerksgeraeusche: AudioContext aus der Nutzeraktion (Start-Klick) heraus
+		   anlegen/fortsetzen, damit die Autoplay-Regeln der Browser es erlauben. */
+		if (window.A500Sound) {
+			A500Sound.configure(state.settings.soundFx, state.settings.muted);
+			A500Sound.unlock();
+		}
 
 		/* Zwei Gamepad-Ports duerfen nicht dasselbe Geraet verwenden (SAE lehnt das sonst ab). */
 		var inp = state.settings.input;
@@ -687,39 +715,60 @@
 		}
 		state.drives[unit] = disk;
 		renderDrive(unit);
+		if (runningish() && window.A500Sound) A500Sound.onDiskInserted(unit);
 		if (opts.persist !== false) persistSettingsSoon();
 		renderLibrary();
 		return true;
 	}
 
-	/* ADF von der Festplatte laden: in die Bibliothek uebernehmen und einlegen. */
+	/* Gepruefte ADF-Bytes in die Bibliothek uebernehmen und ins Laufwerk legen.
+	   sourceZip/adfCount beschreiben die Herkunft aus einem ZIP-Archiv. */
+	function acceptDiskBytes(unit, name, bytes, sourceZip, adfCount) {
+		var problem = validateAdf(name, bytes);
+		if (problem) { showError(problem); return; }
+		var disk = makeDisk(name, bytes);
+		var origin = sourceZip
+			? (" (aus ZIP „" + sourceZip + "“" + (adfCount > 1 ? ", " + adfCount + " ADFs im Archiv – erste verwendet" : "") + ")")
+			: "";
+
+		if (state.storageAvailable && state.storageReady) {
+			A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
+				disk.libraryId = rec.id;
+				if (insertDisk(unit, disk)) {
+					log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")" + origin, "info");
+					return refreshLibrary();
+				}
+			}).catch(function(e) {
+				log("Übernahme in die Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
+				if (insertDisk(unit, disk))
+					log("DF" + unit + ": „" + disk.name + "“ nur im Arbeitsspeicher eingelegt" + origin, "info");
+				notify("Die Diskette „" + disk.name + "“ konnte nicht in die Bibliothek übernommen werden und liegt nur im Arbeitsspeicher.");
+			});
+		} else {
+			if (insertDisk(unit, disk))
+				log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")" + origin, "info");
+		}
+	}
+
+	/* ADF (oder ZIP-Archiv mit ADF) von der Festplatte laden: in die Bibliothek
+	   uebernehmen und einlegen. */
 	function loadDiskFile(unit, file) {
 		if (!file) return;
 		clearError();
 		readFileBytes(file, function(err, bytes) {
 			if (err) { showError(err.message); return; }
-			var name = file.name || "diskette.adf";
-			var problem = validateAdf(name, bytes);
-			if (problem) { showError(problem); return; }
-			var disk = makeDisk(name, bytes);
-
-			if (state.storageAvailable && state.storageReady) {
-				A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
-					disk.libraryId = rec.id;
-					if (insertDisk(unit, disk)) {
-						log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")", "info");
-						return refreshLibrary();
-					}
-				}).catch(function(e) {
-					log("Übernahme in die Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
-					if (insertDisk(unit, disk))
-						log("DF" + unit + ": „" + disk.name + "“ nur im Arbeitsspeicher eingelegt", "info");
-					notify("Die Diskette „" + disk.name + "“ konnte nicht in die Bibliothek übernommen werden und liegt nur im Arbeitsspeicher.");
-				});
-			} else {
-				if (insertDisk(unit, disk))
-					log("DF" + unit + ": „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")", "info");
+			var fname = file.name || "diskette.adf";
+			if (!(window.A500Zip && A500Zip.looksLikeZip(fname, bytes))) {
+				acceptDiskBytes(unit, fname, bytes, null, 0);
+				return;
 			}
+			A500Zip.extractAdf(bytes).then(function(res) {
+				if (res.adfCount > 1)
+					notify("Die ZIP-Datei „" + fname + "“ enthält " + res.adfCount + " ADF-Disketten – verwendet wird „" + res.adfName + "“.");
+				acceptDiskBytes(unit, res.adfName, res.data, fname, res.adfCount);
+			}).catch(function(e) {
+				showError("ZIP „" + fname + "“: " + ((e && e.message) || e));
+			});
 		});
 	}
 
@@ -845,6 +894,7 @@
 		if (runningish() && emu.isDiskModified(unit)) saveDrive(unit, "vor Auswurf");
 		else if (d.dirty) saveDrive(unit, "vor Auswurf");
 		emu.ejectDisk(unit);
+		if (runningish() && window.A500Sound) A500Sound.onDiskEjected(unit);
 		state.drives[unit] = null;
 		renderDrive(unit);
 		A500Drives.resetLed(unit);
@@ -1001,6 +1051,7 @@
 			state.restartPending = false;
 			setPhase("running", "Läuft");
 			A500Monitor.setRunning(true);
+			if (window.A500Sound) A500Sound.setRunning(true);
 			if (state.settings.muted) emu.mute(true);
 			var via = emu.getAudioApi() === "worklet" ? "AudioWorklet" : "ScriptProcessor";
 			log("Emulator gestartet – ROM: " + romDisplayName() + ", Audio über " + via +
@@ -1009,6 +1060,7 @@
 
 		emu.on("stopped", function() {
 			state.paused = false;
+			if (window.A500Sound) A500Sound.setRunning(false);
 			if (A500Monitor.isFullscreen()) A500Monitor.exitFullscreen().catch(function() {});
 			state.fullscreen = false;
 			A500Monitor.reset();
@@ -1050,7 +1102,9 @@
 		});
 
 		emu.on("ledDf", function(unit, disabled, cylinder, side, rw) {
-			if (unit === 0 || unit === 1) A500Drives.setLed(unit, disabled, cylinder, side, rw);
+			if (unit !== 0 && unit !== 1) return;
+			A500Drives.setLed(unit, disabled, cylinder, side, rw);
+			if (window.A500Sound) A500Sound.onDriveLed(unit, disabled, cylinder, side, rw);
 		});
 
 		emu.on("ledFps", function(fps, paused) {
@@ -1117,6 +1171,48 @@
 	};
 
 	/*---------------------------------------------------------------*/
+	/* Tastenkombinationen der Oberflaeche (nur waehrend der Emulator laeuft) */
+
+	function bindKeyboardShortcuts() {
+		/* Strg+P: Pause/Weiter (Capture-Phase, damit der Browser keinen Druckdialog oeffnet
+		   und SAE die Kombination nicht als Amiga-Tasten sieht). Gilt auch in Eingabefeldern. */
+		window.addEventListener("keydown", function(ev) {
+			if (!runningish()) return;
+			if (!(ev.ctrlKey && !ev.altKey && !ev.metaKey && (ev.code === "KeyP" || (ev.key && String(ev.key).toLowerCase() === "p")))) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			if (!ev.repeat) togglePause();
+		}, true);
+
+		/* Leertaste: immer an den Amiga durchreichen, statt einen fokussierten Bedienknopf
+		   (z. B. „Pause“) auszuloesen oder die Seite zu scrollen. In Textfeldern (z. B.
+		   Serielle Konsole) bleibt sie ein normales Leerzeichen.
+		   Bubble-Phase auf window: SAEs eigener Tastatur-Listener (document, Bubble) laeuft
+		   vorher. Hat SAE die Taste angenommen (Tastatur eingefangen), ist das Ereignis
+		   bereits per preventDefault verarbeitet. Hat SAE die Tastatur nach einem Klick
+		   ausserhalb des Monitors freigegeben, holen wir sie hier zurueck und schicken eine
+		   saubere Kopie des Ereignisses an SAEs Listener. */
+		window.addEventListener("keydown", function(ev) {
+			if (!runningish() || ev.__a500Synthetic) return;
+			if (ev.code !== "Space" && ev.key !== " ") return;
+			var t = ev.target;
+			if (t && (t.isContentEditable || t.nodeName === "INPUT" || t.nodeName === "TEXTAREA" || t.nodeName === "SELECT")) return;
+			if (ev.defaultPrevented) return;
+
+			ev.preventDefault();
+			if (emu && emu.ensureKeyboardCapture) emu.ensureKeyboardCapture();
+			try {
+				var copy = new KeyboardEvent("keydown", {
+					key: ev.key, code: ev.code, location: ev.location, repeat: ev.repeat,
+					bubbles: true, cancelable: true
+				});
+				copy.__a500Synthetic = true;
+				document.dispatchEvent(copy);
+			} catch (e) {}
+		}, false);
+	}
+
+	/*---------------------------------------------------------------*/
 
 	function bindPageLifecycle() {
 		/* Beim Verlassen/Verstecken der Seite geaenderte Disketten noch aus SAE holen. */
@@ -1150,11 +1246,13 @@
 
 		A500Monitor.init(app);
 		A500SerialBridge.init(app);
+		A500Sound.init(app);
 		A500Debug.init(app);
 		A500Board.init(app);
 		bindRomUi();
 		bindEmulatorEvents();
 		bindPageLifecycle();
+		bindKeyboardShortcuts();
 		A500Controls.init(app);
 		A500Drives.init(app);
 		A500Library.init(app);

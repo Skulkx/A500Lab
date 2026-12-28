@@ -131,6 +131,23 @@ var A500Controls = (function() {
 				});
 			});
 		}
+
+		/* Laufwerksgeraeusche */
+		els.sound = {
+			enabled: $("soundfx-enabled"),
+			volume: $("soundfx-volume"),
+			volumeLabel: $("soundfx-volume-label")
+		};
+		if (els.sound.enabled) {
+			els.sound.enabled.addEventListener("change", function() {
+				app.updateSettings({ soundFx: { enabled: els.sound.enabled.checked } });
+			});
+			if (els.sound.volume) {
+				els.sound.volume.addEventListener("input", function() {
+					app.updateSettings({ soundFx: { volume: parseInt(els.sound.volume.value, 10) || 0 } });
+				});
+			}
+		}
 	}
 
 	function showTab(name) {
@@ -269,6 +286,19 @@ var A500Controls = (function() {
 				els.crt[k].checked = crt[k] !== false;
 				els.crt[k].disabled = !master;
 			});
+		}
+
+		/* Laufwerksgeraeusche: Kontrollkästchen und Lautstärke abgleichen */
+		if (els.sound && els.sound.enabled) {
+			var sfx = s.settings.soundFx || {};
+			var sfxOn = sfx.enabled !== false;
+			var vol = (typeof sfx.volume === "number") ? sfx.volume : 60;
+			els.sound.enabled.checked = sfxOn;
+			if (els.sound.volume) {
+				els.sound.volume.value = String(vol);
+				els.sound.volume.disabled = !sfxOn;
+			}
+			if (els.sound.volumeLabel) els.sound.volumeLabel.textContent = vol + " %";
 		}
 	}
 

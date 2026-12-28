@@ -521,3 +521,121 @@ Amiga-Software.
   `file://`/`http://`, Edge `file://` Schnelllauf), `phase3-test.js`
   (Chrome `file://` und `http://`), `phase4-test.js` (Chrome `file://`/`http://`,
   Firefox `file://`, Edge `file://`) – alle bestanden.
+
+---
+
+## Weitere Ergänzungen (28.12.2026, zweite Runde)
+
+Geprüft mit `additions-test.js` (Playwright) auf **allen sechs Kombinationen**
+Chrome/Edge/Firefox × `file://`/`http://127.0.0.1` – **alle bestanden, keine
+unerwarteten JS-/Konsolenfehler**. Regression danach:
+`phase2-test.js`, `phase3-test.js`, `phase4-test.js` (Chrome `file://`,
+`phase4-test.js` zusätzlich `http://`) und `extras-test.js` (Chrome `file://`)
+bestanden; `phase4-test.js` wurde auf acht anklickbare Chips angepasst.
+
+### 5. ADF aus ZIP-Archiven laden
+
+- Neuer eigener ZIP-Leser `js/zip.js` (kein Fremdcode): liest das
+  Zentralverzeichnis, unterstützt Methode 0 (gespeichert) und 8 (Deflate via
+  `DecompressionStream("deflate-raw")`), prüft entpackte Größe und CRC32.
+  Ignoriert Ordner, `__MACOSX`, `._*`-Junk und versteckte Dateien. Bevorzugt
+  `.adf`-Einträge mit 901.120 Bytes; ohne `.adf`-Endung wird ein Eintrag mit
+  genau 901.120 Bytes verwendet. Verschlüsselte Archive, ZIP64 und andere
+  Methoden werden mit deutscher Meldung abgelehnt.
+- `js/app.js`: `loadDiskFile()` erkennt ZIPs an Endung `.zip` oder Kennung
+  `PK…`, entpackt die ADF und übergibt sie an denselben Weg wie eine direkte
+  ADF (Größenprüfung, Bibliothek, Laufwerk, Protokoll mit ZIP-Herkunft). Bei
+  mehreren ADFs erscheint ein Hinweis; geladen wird die erste. Dateiauswahl
+  (`accept=".adf,.ADF,.zip,.ZIP"`), Drag & Drop und Hinweistexte angepasst.
+
+| Prüfung (Test-ZIPs mit Python erzeugt) | Ergebnis |
+|---|---|
+| Deflate-ZIP mit `disks/audio-from-zip.adf`, `readme.txt` und `__MACOSX/._audio-from-zip.adf` | Diskette `audio-from-zip.adf`, 901.120 Bytes, CRC32 `E51CF50B` (= Original-ADF), in Bibliothek, Protokoll: „… (aus ZIP „zip-audio-deflate.zip“)“ |
+| Gespeichertes ZIP (`stored-disk.adf`) | geladen, CRC32 identisch |
+| ZIP mit zwei ADFs (`alpha.adf`, `beta.adf`) | `alpha.adf` verwendet; Hinweis „Die ZIP-Datei „zip-multi.zip“ enthält 2 ADF-Disketten – verwendet wird „alpha.adf“.“ |
+| ZIP per Drag & Drop auf DF1 | geladen |
+| ZIP ohne `.adf`-Endung (Eintrag `diskimage`, 901.120 Bytes) | verwendet (`diskimage`, SAE meldet `diskimage.adf`) |
+| ZIP ohne ADF | „ZIP „zip-noadf.zip“: Die ZIP-Datei enthält keine ADF-Diskette (.adf).“ |
+| ZIP mit BZip2 (Methode 12) | „Nicht unterstützte ZIP-Kompressionsmethode (12). Unterstützt werden nur „gespeichert“ und „Deflate“.“ |
+| Verschlüsseltes ZIP (Flag-Bit gesetzt) | „Verschlüsselte ZIP-Archive werden nicht unterstützt.“ |
+| ZIP mit manipuliertem Datenbyte | „Die ZIP-Datei ist beschädigt (CRC32 stimmt nicht).“ |
+| Datei `fake.zip` mit Textinhalt | „Die Datei ist kein gültiges ZIP-Archiv (Zentralverzeichnis nicht gefunden).“ |
+| Emulator-Start mit der zuletzt geladenen ZIP-Diskette | `sae.getDisk(0)` liefert die Diskette (901.120 Bytes) |
+
+Bei allen Fehlerfällen bleibt die bisher eingelegte Diskette unverändert.
+
+### 6. Laufwerksgeräusche
+
+- Neues Modul `js/hardware-sound.js`: eigene WebAudio-AudioContext (aus dem
+  Start-Klick heraus entsperrt, unabhängig von SAEs Paula-Audio), Master-Gain
+  folgt Ein/Aus, Lautstärke (0–100 %, Standard 60 %) und „Ton: stumm“.
+  Synthese ohne Audiodateien: pro Laufwerk Motorbrummen (Sägezahn ~98/104 Hz,
+  Tiefpass) + Sirren (gefiltertes Rauschen), Lese-/Schreibknistern
+  (Bandpass-Rauschen, Pegel je nach `rw`), Schrittmotor-Klicks (Rausch-Impuls
+  + tiefer Thump, Folge von Klicks bei Spurdifferenz) und Einlege-/Auswurf-
+  Geräusch. Quelle der Laufwerksereignisse: `hook.led.df` (Spurwechsel,
+  `rw` = 1/2) mit Motornachlauf (380 ms) sowie Einlegen/Auswerfen in der
+  Oberfläche. Bedienung: „♪ Laufwerk-Sounds“ in der Schnellsteuerung
+  (Checkbox + Lautstärkeregler, Persistenz in IndexedDB).
+
+| Prüfung (Pegel über AnalyserNode hinter dem Master-Gain) | Ergebnis |
+|---|---|
+| Nach Start ohne Diskette | AudioContext `running`, `running=true`, Stille (Pegel < 0,0008) |
+| Diskette im Lauf einlegen | `inserts=1`, Pegelspitze 0,033 (Chrome) / 0,041 (Firefox) |
+| Echter Bootvorgang (Audio-Test-ADF) | `hook.led.df` treibt die Synthese: 40 Schritt-Klicks, 118 LED-Aufrufe, Motor an |
+| Simulierter Spurwechsel 60 + Lesen (`rw=1`) | Motor an, Pegelspitze 0,067 |
+| Danach Stillstand (0,9 s) | Motor aus, Pegel < 0,0008 |
+| „Ton: stumm“ | Pegel 0 trotz Spurwechsel; nach erneutem Ton-an wieder 0,031 |
+| Lautstärke 30 % | Pegelspitze 0,017 gegenüber 0,031 bei 60 %; Regleranzeige „30 %“ |
+| Geräusche deaktivieren | keine weiteren Klicks (`steps` bleibt stehen), Pegel 0, Regler deaktiviert |
+| Auswerfen im Lauf | `ejects=1`, Pegelspitze 0,024–0,03 |
+| Stop | `running=false`, Motor aus, Pegel 0 |
+| Reload | Einstellungen (aus, 30 %) wiederhergestellt |
+
+Die Klänge wurden über den AnalyserNode (Pegel) und Zustandsgrößen geprüft;
+eine subjektive Hörprüfung mit Lautsprechern/Kopfhörern fand im Testsystem
+nicht statt.
+
+### 7. Leertaste durchreichen, Pause per Strg+P
+
+- `js/app.js` → `bindKeyboardShortcuts()`:
+  - **Strg+P** (Capture-Phase, nur bei laufendem/pausiertem Emulator): ruft
+    `preventDefault()` + `stopPropagation()` (kein Druckdialog, kein P an SAE)
+    und schaltet Pause/Weiter um – auch wenn der Fokus in einem Eingabefeld
+    steht. `P` landet nicht im Amiga-Tastaturpuffer.
+  - **Leertaste** (Bubble-Phase auf `window`, also nach SAEs document-Listener):
+    In Textfeldern (INPUT/TEXTAREA/SELECT/contenteditable) bleibt sie normal.
+    Sonst: Hat SAE die Taste bereits angenommen (Tastatur eingefangen, Ereignis
+    per `preventDefault` markiert), ist nichts zu tun – der fokussierte Knopf
+    wird nicht ausgelöst. Hat SAE die Tastatur nach einem Klick außerhalb des
+    Monitors freigegeben, wird die Standardaktion verhindert, über
+    `emu.ensureKeyboardCapture()` (synthetisches `pointerdown` auf den Canvas)
+    zurückgeholt und eine saubere Kopie des Ereignisses an SAEs Listener
+    geschickt. So kommt die Leertaste immer beim Amiga an, ohne Bedienknöpfe
+    (z. B. „Pause“/„Weiter“) oder `<details>`-Umschalter zu betätigen.
+- Hinweistexte (Schnellsteuerung, Pause-Knopf-Tooltip) nennen Strg+P.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Fokus auf `#btn-pause`, Leertaste (laufend) | Phase bleibt `running`, kein Klick-Ereignis am Knopf, `defaultPrevented=true`; Taste kommt im Amiga-Puffer an (RAWKEY_SPACE up `0x81`; im pausierten Fall down `0x80` + up `0x81`) |
+| Strg+P | pausiert (`phase=paused`, Knopf „▶ Weiter“), `defaultPrevented=true` (Capture-Listener), kein Button-Klick; im Amiga-Puffer nur Ctrl (`0xC6/0xC7`), kein P (`0x32/0x33`) |
+| Pausiert + Leertaste | bleibt pausiert, Leertaste landet im Amiga-Puffer (`0x80`, `0x81`) |
+| Strg+P erneut | setzt fort (`running`), Knopf „Pause“ |
+| Leertaste in der Seriellen Konsole (Textfeld) | schreibt „a b“ ins Feld, keine Pause |
+| Maus-Klick auf „Pause“, danach Leertaste | bleibt pausiert (bisheriges Fehlverhalten behoben) |
+
+### 8. Kickstart-ROM- und Gary-Chip anklickbar
+
+- `js/ui/board.js`: Die zuvor rein dekorativen Chips **KICKSTART-ROM** und
+  **GARY** sind jetzt anklickbar (Maus, Fokus + Enter/Leertaste) und liefern
+  Titel, Rolle, Erklärtext und Spezifikationen. Der Kickstart-Chip zeigt in
+  den Spezifikationen das aktuell gewählte ROM (eingebettet oder eigene Datei
+  samt Größe/Extended-ROM); seine Beschriftung auf der Platine folgt weiterhin
+  der ROM-Auswahl. Damit sind alle 8 Chips der SVG-Platine interaktiv
+  (zuvor 6).
+
+| Prüfung | Ergebnis |
+|---|---|
+| SVG-Platine | 8 anklickbare Chips (`role="button"`, `tabindex="0"`): CPU, Agnus, Denise, Paula, CIA-A, CIA-B, ROM, Gary; keine reinen Deko-Chips mehr |
+| Gary | Titel „Gary“, Rolle „Gate-Array für Adressdecodierung und Buststeuerung“, Erklärtext (> 120 Zeichen), 3 Spezifikationen; per Klick und per Tastatur auswählbar |
+| Kickstart-ROM | Titel „Kickstart-ROM“, Rolle „Firmware des Amiga (austauschbar)“, Erklärtext (> 120 Zeichen), 3 Spezifikationen inkl. „KickSlopStart (eingebettet) – wechselbar im Bereich Kickstart-ROM“ |

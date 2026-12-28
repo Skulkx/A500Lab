@@ -28,13 +28,28 @@ Tests gebraucht, nicht zum Betrieb.
 
 - **Start / Stop / Reset** oben rechts. „Start“ schaltet den A500 ein
   (KickSlopStart-ROM ist fest eingebettet), „Reset“ macht einen weichen Reset.
-- **Laufwerke DF0 und DF1** (Reiter „Laufwerke“): ADF per Dateiauswahl oder
-  Drag & Drop auf die Laufwerkskarte legen, auswerfen, exportieren. Im
-  laufenden Betrieb werden Disketten sofort gewechselt. Jede Karte zeigt
-  Disknamen, Größe/CRC32, LED (grün = Lesen, rot = Schreiben), Spur/Seite und
-  den Speicherstatus. Ohne Diskette bootet KickSlopStart nicht (siehe Hinweise).
+- **Laufwerke DF0 und DF1** (Reiter „Laufwerke“): ADF oder ein ZIP-Archiv mit
+  ADF per Dateiauswahl oder Drag & Drop auf die Laufwerkskarte legen,
+  auswerfen, exportieren. Im laufenden Betrieb werden Disketten sofort
+  gewechselt. Jede Karte zeigt Disknamen, Größe/CRC32, LED (grün = Lesen, rot
+  = Schreiben), Spur/Seite und den Speicherstatus. Ohne Diskette bootet
+  KickSlopStart nicht (siehe Hinweise).
+  - **ZIP-Archive:** Unterstützt werden unverschlüsselte ZIPs mit den
+    Methoden „gespeichert“ und „Deflate“ (auch Unterordner, `__MACOSX`-Junk
+    und mehrere Einträge). Verwendet wird die erste ADF (`.adf`, bevorzugt
+    901.120 Bytes; ohne `.adf`-Endung ein Eintrag mit genau 901.120 Bytes).
+    Enthält ein Archiv mehrere ADFs, wird die erste geladen und ein Hinweis
+    nennt die Anzahl. ZIP64, verschlüsselte Archive und andere
+    Kompressionsmethoden werden mit verständlicher Meldung abgelehnt; die ADF
+    landet wie gewohnt in der Bibliothek.
 - **Schnellsteuerung** unter dem Monitor: Pause/Weiter, Ton stumm/an,
-  Vollbild, CRT-Effekte. Das Vollbild umfasst die gesamte Bildschirmfläche mit
+  Vollbild, CRT-Effekte, Laufwerk-Sounds. **Pause/Weiter** geht per Knopf oder
+  Tastenkombination **Strg+P** (verhindert den Druckdialog des Browsers und
+  wird nicht an den Amiga weitergegeben). Die **Leertaste** wird während des
+  Betriebs immer an den Amiga durchgereicht und löst keine Bedienknöpfe aus –
+  auch nicht, wenn ein Knopf den Fokus hat; in Textfeldern (z. B. Serieller
+  Konsole) bleibt sie ein normales Leerzeichen. Das Vollbild umfasst die
+  gesamte Bildschirmfläche mit
   Canvas, Pause-/Idle-Overlay und CRT-Ebenen (Scanlines, Leuchtkraft, Vignette,
   Flimmern bleiben also auch im Vollbild sichtbar); Esc beendet es im Browser,
   Stop/Fehler verlassen es automatisch. Geänderte Einstellungen (Eingabe oder
@@ -58,9 +73,10 @@ Tests gebraucht, nicht zum Betrieb.
   Klick in den Monitor gibt Maus und Tastatur an den Amiga, ein Klick in ein
   Bedienfeld gibt die Tastatur an den Browser zurück. Windows-/Meta-Taste =
   Amiga-Taste.
-- **Hardware** (Reiter „Hardware“): eigene SVG-Mainboard-Grafik mit
-  anklickbaren Chips (68000, Agnus, Denise, Paula, CIA-A, CIA-B) und
-  Erklärtexten samt Einstellung im Emulator. Darunter **Kickstart-ROM**:
+- **Hardware** (Reiter „Hardware“): eigene SVG-Mainboard-Grafik mit acht
+  anklickbaren Chips (68000, Agnus, Denise, Paula, CIA-A, CIA-B, Kickstart-ROM,
+  Gary) und Erklärtexten samt Einstellung im Emulator; der Kickstart-Chip
+  zeigt dabei das aktuell gewählte ROM. Darunter **Kickstart-ROM**:
   Standard ist das eingebettete KickSlopStart; eigene ROMs lassen sich laden –
   z. B. originales Kickstart 1.3 (256 KiB, 512 KiB) oder AROS (Haupt-ROM
   `aros-amiga-m68k-rom.bin` 512 KiB plus Extended-ROM
@@ -71,6 +87,12 @@ Tests gebraucht, nicht zum Betrieb.
 - **CRT-Effekte:** Scanlines, Leuchtkraft & Farbe, Vignette und Flimmern –
   reine CSS-Ebenen über dem Canvas, einzeln und als Ganzes abschaltbar,
   Einstellung wird gespeichert; sie funktionieren auch im Vollbild.
+- **Laufwerksgeräusche** („♪ Laufwerk-Sounds“ in der Schnellsteuerung):
+  synthetisch mit WebAudio erzeugte Klänge des Diskettenlaufwerks – Motorbrummen
+  und Laufwerkssirren bei Zugriffen, Schrittmotor-Klicks beim Spurenwechsel,
+  feines Lese-/Schreibknistern sowie Einlegen und Auswerfen. Keine
+  Audiodateien; ein-/ausschaltbar, Lautstärkeregler (Standard 60 %), Einstellung
+  wird gespeichert. „Ton: stumm“ schaltet auch diese Geräusche aus.
 - **Konsole** (Reiter „Konsole“): serielle Ausgabe über `cfg.hook.serial`
   (Bytes von `serial.device`), Eingabefeld zum Senden über `cfg.hook.serial.get`
   mit wählbarem Zeilenende (LF, CR, CR+LF, ohne), Empfangs- und Sendezähler
@@ -141,6 +163,15 @@ Tests gebraucht, nicht zum Betrieb.
 - **Serielle Konsole:** KickSlopStart schreibt im Normalbetrieb nichts auf die
   serielle Schnittstelle; die Konsole zeigt Ausgaben von Software, die
   `serial.device` verwendet.
+- **ZIP-Archive:** Deflate-komprimierte ZIPs brauchen die Browser-API
+  `DecompressionStream` (in Chrome, Edge und Firefox vorhanden). Nur
+  unverschlüsselte ZIPs mit „gespeichert“ oder „Deflate“ werden unterstützt.
+  Archiv mit mehreren ADFs: die erste wird verwendet (Hinweis nennt die
+  Anzahl); einzelne Disketten lassen sich weiterhin direkt als ADF laden.
+- **Laufwerksgeräusche:** Werden nur bei laufendem Emulator abgespielt; der
+  erste Start-Klick entsperrt die Audioausgabe des Browsers. Die Geräusche
+  reagieren auf SAEs LED-/Spur-Hooks (`hook.led.df`) sowie Ein-/Auswurf in der
+  Oberfläche. Physische Disketten-Laufwerksaufnahmen werden nicht verwendet.
 
 ## Verzeichnisstruktur
 
@@ -151,7 +182,9 @@ css/app.css              Gestaltung inkl. CRT-Effekte
 js/app.js                Start und Verdrahtung der Oberfläche
 js/emulator.js           einzige Schicht, die SAE anspricht
 js/storage.js            IndexedDB: ADF-Bibliothek, Einstellungen, eigenes ROM
+js/zip.js                ZIP-Leser für ADF-Disketten in ZIP-Archiven
 js/serial-bridge.js      Host-COM-Port-Brücke (Web-Serial-API)
+js/hardware-sound.js     synthetische Laufwerksgeräusche (WebAudio)
 js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
 js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
 js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte

@@ -47,7 +47,9 @@
 	<script src="js/rom-kickslop.js"></script>
 	<script src="js/emulator.js"></script>
 	<script src="js/storage.js"></script>
+	<script src="js/zip.js"></script>
 	<script src="js/serial-bridge.js"></script>
+	<script src="js/hardware-sound.js"></script>
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
 	<script src="js/ui/library.js"></script>
@@ -125,7 +127,7 @@
 			</div>
 
 			<div class="quickbar" role="group" aria-label="Schnellsteuerung">
-				<button type="button" id="btn-pause" class="btn btn-quick" disabled title="Emulation anhalten oder fortsetzen">⏸ Pause</button>
+				<button type="button" id="btn-pause" class="btn btn-quick" disabled title="Emulation anhalten oder fortsetzen (Strg+P)">⏸ Pause</button>
 				<button type="button" id="btn-mute" class="btn btn-quick" title="Ton stummschalten" aria-pressed="false">♪ Ton: an</button>
 				<button type="button" id="btn-fullscreen" class="btn btn-quick" disabled title="Vollbild ein/aus (mit CRT-Effekten, Esc beendet)">⛶ Vollbild</button>
 				<details class="crt-details" id="crt-details">
@@ -139,11 +141,23 @@
 						<p class="crt-note">Nur CSS-Ebenen über dem Bildschirm – kein WebGL, keine externen Inhalte.</p>
 					</div>
 				</details>
+				<details class="crt-details" id="sound-details">
+					<summary class="btn btn-quick" title="Laufwerksgeräusche einstellen">♪ Laufwerk-Sounds</summary>
+					<div class="crt-panel" role="group" aria-label="Laufwerksgeräusche">
+						<label class="crt-check crt-check-master"><input type="checkbox" id="soundfx-enabled" checked /> <span><b>Laufwerksgeräusche</b> (Diskettenlaufwerk)</span></label>
+						<label class="sfx-volume" for="soundfx-volume">
+							<span>Lautstärke</span>
+							<input type="range" id="soundfx-volume" min="0" max="100" step="5" value="60" />
+							<span id="soundfx-volume-label">60 %</span>
+						</label>
+						<p class="crt-note">Synthetisch erzeugte Laufwerksklänge: Motorbrummen, Schrittmotor-Klicks beim Spurenwechsel, Lese-/Schreibknistern sowie Einlegen und Auswerfen. Keine Audiodateien, komplett offline. „Ton: stumm“ schaltet auch diese Geräusche aus.</p>
+					</div>
+				</details>
 				<span class="restart-hint" id="restart-hint" hidden>
 					Einstellungen geändert – wirksam nach Neustart.
 					<button type="button" class="btn btn-small" id="btn-restart-quick">Jetzt neu starten</button>
 				</span>
-				<span class="quick-hint" id="quick-hint">Klick in den Monitor gibt Maus und Tastatur an den Amiga.</span>
+				<span class="quick-hint" id="quick-hint">Klick in den Monitor: Maus + Tastatur an den Amiga · Strg+P = Pause.</span>
 			</div>
 		</section>
 
@@ -170,8 +184,8 @@
 					<div class="drive-status" id="drive-0-status" aria-live="polite"></div>
 					<div class="drive-actions">
 						<label class="btn btn-small file-button">
-							<input type="file" id="drive-0-file" accept=".adf,.ADF" />
-							ADF laden …
+							<input type="file" id="drive-0-file" accept=".adf,.ADF,.zip,.ZIP" />
+							ADF/ZIP laden …
 						</label>
 						<button type="button" class="btn btn-small" id="drive-0-eject" disabled>Auswerfen</button>
 						<button type="button" class="btn btn-small" id="drive-0-export" disabled title="Aktuellen Inhalt der Diskette als ADF herunterladen">Export</button>
@@ -190,8 +204,8 @@
 					<div class="drive-status" id="drive-1-status" aria-live="polite"></div>
 					<div class="drive-actions">
 						<label class="btn btn-small file-button">
-							<input type="file" id="drive-1-file" accept=".adf,.ADF" />
-							ADF laden …
+							<input type="file" id="drive-1-file" accept=".adf,.ADF,.zip,.ZIP" />
+							ADF/ZIP laden …
 						</label>
 						<button type="button" class="btn btn-small" id="drive-1-eject" disabled>Auswerfen</button>
 						<button type="button" class="btn btn-small" id="drive-1-export" disabled title="Aktuellen Inhalt der Diskette als ADF herunterladen">Export</button>
@@ -199,7 +213,7 @@
 					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
 				</div>
 
-				<p class="hint">ADF-Dateien auf ein Laufwerk ziehen oder über „ADF laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek.</p>
+				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek.</p>
 			</section>
 
 			<section class="panel tab-panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
