@@ -67,7 +67,7 @@ Tests gebraucht, nicht zum Betrieb.
 | 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren, Fallback ohne IndexedDB | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
 | 4 | Labor: CRT-Monitor mit abschaltbaren Effekten, A500-Mainboard-SVG mit Chips und Erklärtexten, serielle Konsole, Offline-Nachweis | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
-| 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | offen – Analyse noch nicht begonnen |
+| 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | nur Analyse: [Debugger-Analyse](docs/debugger-analyse.md) mit Änderungsvorschlag; Umsetzung wartet auf Freigabe |
 
 ## Offline und Datenschutz
 
@@ -127,6 +127,7 @@ tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom
 licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
+docs/debugger-analyse.md Phase 5: Register-/Speicherzugriff, Vorschlag an SAE
 THIRD-PARTY.md           Herkunft, Versionen, SHA-256, Lizenzen
 handoff.md               ursprüngliche Aufgabenbeschreibung
 ```

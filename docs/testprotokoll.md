@@ -356,3 +356,14 @@ und `start.sh 8092` (Git Bash unter Windows) liefern beide HTTP 200 auf
   maßstabsgetreuer Nachbau; die serielle Konsole zeigt nur Daten, die
   emulierte Software über `serial.device` sendet (KickSlopStart schweigt im
   Normalbetrieb auf der seriellen Schnittstelle).
+
+---
+
+## Phase 5 – Debugger (optional)
+
+Nur Analyse, keine Umsetzung: [`debugger-analyse.md`](debugger-analyse.md)
+beschreibt, wie SAE intern CPU-Register (`SAER_CPU_regs`) und Speicher
+(`SAER_Memory_get32` …) zugänglich macht, was `sae/disassembler.js` leistet,
+und macht einen Änderungsvorschlag für eine öffentliche Debug-Schnittstelle in
+SAE. Es wurde kein Kern-Patch vorgenommen; die Umsetzung wartet auf Freigabe.
+Keine Tests, da nichts implementiert wurde.
