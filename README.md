@@ -24,35 +24,111 @@ Voraussetzung ist lediglich ein aktueller Browser (getestet mit Chrome, Edge
 und Firefox) und für den Server Python 3. Node.js wird nur für Entwicklung und
 Tests gebraucht, nicht zum Betrieb.
 
+## Bedienung
+
+- **Start / Stop / Reset** oben rechts. „Start“ schaltet den A500 ein
+  (KickSlopStart-ROM ist fest eingebettet), „Reset“ macht einen weichen Reset.
+- **Laufwerke DF0 und DF1** (Reiter „Laufwerke“): ADF per Dateiauswahl oder
+  Drag & Drop auf die Laufwerkskarte legen, auswerfen, exportieren. Im
+  laufenden Betrieb werden Disketten sofort gewechselt. Jede Karte zeigt
+  Disknamen, Größe/CRC32, LED (grün = Lesen, rot = Schreiben), Spur/Seite und
+  den Speicherstatus. Ohne Diskette bootet KickSlopStart nicht (siehe Hinweise).
+- **Schnellsteuerung** unter dem Monitor: Pause/Weiter, Ton stumm/an,
+  Vollbild (Esc beendet es im Browser), CRT-Effekte.
+- **Bibliothek** (Reiter „Bibliothek“): Jede geladene ADF wird automatisch in
+  IndexedDB abgelegt. Von dort in DF0/DF1 einlegen, exportieren oder löschen.
+  Geänderte Disketten werden automatisch gespeichert (Schreibzugriffe holt die
+  Oberfläche über `sae.getDisk()` aus dem Emulator, siehe
+  [docs/schreibzugriffe.md](docs/schreibzugriffe.md)). Einstellungen und
+  eingelegte Bibliotheks-Disketten werden beim nächsten Laden
+  wiederhergestellt. Ohne IndexedDB läuft alles weiter, dann aber nur im
+  Arbeitsspeicher – die Seite weist oben und in der Bibliothek darauf hin.
+- **Eingabe** (Reiter „Eingabe“): Maus einfangen (Pointer Lock), Amiga-Tastatur,
+  Port 1 (Maus / Joystick per WASD+1/2 / Gamepad) und Port 2 (Joystick per
+  Pfeiltasten, WASD, Ziffernblock, Gamepad oder Aus). Geänderte
+  Eingabeeinstellungen gelten nach „Jetzt neu starten“. Klick in den Monitor
+  gibt Maus und Tastatur an den Amiga, ein Klick in ein Bedienfeld gibt die
+  Tastatur an den Browser zurück. Windows-/Meta-Taste = Amiga-Taste.
+- **Hardware** (Reiter „Hardware“): eigene SVG-Mainboard-Grafik mit
+  anklickbaren Chips (68000, Agnus, Denise, Paula, CIA-A, CIA-B) und
+  Erklärtexten samt Einstellung im Emulator.
+- **CRT-Effekte:** Scanlines, Leuchtkraft & Farbe, Vignette und Flimmern –
+  reine CSS-Ebenen über dem Canvas, einzeln und als Ganzes abschaltbar,
+  Einstellung wird gespeichert.
+- **Konsole** (Reiter „Konsole“): serielle Ausgabe über `cfg.hook.serial`
+  (Bytes von `serial.device`), Eingabefeld zum Senden über `cfg.hook.serial.get`,
+  dazu ein Ereignisprotokoll der Oberfläche.
+
 ## Stand der Umsetzung
 
 | Phase | Inhalt | Status |
 |-------|--------|--------|
 | 1 | Grundgerüst: SAE-Kern, KickSlopStart eingebettet, Start/Stop/Reset, ADF für DF0 | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
-| 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
-| 4 | Labor: CRT-Monitor, A500-Mainboard-SVG mit Chips, serielle Konsole | geplant |
-| 5 | Debugger (optional) | nicht begonnen |
+| 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren, Fallback ohne IndexedDB | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
+| 4 | Labor: CRT-Monitor mit abschaltbaren Effekten, A500-Mainboard-SVG mit Chips und Erklärtexten, serielle Konsole, Offline-Nachweis | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
+| 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | offen – Analyse noch nicht begonnen |
+
+## Offline und Datenschutz
+
+- Es werden keine externen Ressourcen geladen: keine CDNs, keine Webfonts, keine
+  Bilder aus dem Netz, keine Telemetrie. Die einzigen Anfragen beim Laden sind
+  die lokalen Projektdateien (bei `http://127.0.0.1` an den lokalen Server,
+  bei `file://` aus dem Projektordner) sowie ein `data:`-Favicon.
+- Getestet mit abgeschaltetem Netzwerk (`context.setOffline(true)`): `file://`
+  lädt und spielt vollständig offline; eine über `http://127.0.0.1` geladene
+  Seite bleibt nach dem Offline-Schalten voll bedienbar.
+- Es gibt keine Netzwerkaufrufe zur Laufzeit; `start.ps1`/`start.sh` starten
+  lediglich `python -m http.server` gebunden an `127.0.0.1`.
+
+## Hinweise und bekannte Eigenheiten
+
+- **Workbench-1.3.3-D-ADF:** Nach etwa 12–15 Sekunden erscheint das
+  KickSlopStart-Bootfenster („AmigaSlopDOS“) mit dem Workbench-Banner. Die
+  Startup-Sequenz dieser Diskette wartet danach in `wait >NIL: 5 mins` auf das
+  Ende von `StartupII`; KickSlopStart v0.2.74 bricht dieses Warten nicht durch
+  `break 1 C` ab, sodass der Workbench-Desktop erst nach Ablauf der 5
+  emulierten Minuten erscheint (im Test mit `cfg.debug.turbo` nach ca. 3
+  Minuten echter Zeit nachgewiesen). Das gleiche Verhalten zeigt das
+  SAE-Referenzbeispiel `example.htm`; es liegt an KickSlopStart bzw. der
+  Diskette, nicht an dieser Oberfläche. Andere Boot-Disketten sind davon nicht
+  betroffen.
+- **Ohne Diskette** zeigt KickSlopStart v0.2.74 in SAE (auch im
+  Upstream-Beispiel) nach dem Start einen weißen Bildschirm statt des
+  Insert-Disk-Bildschirms. Mit einer bootfähigen ADF in DF0 bootet er.
+- **Vollbild:** SAE schaltet den Canvas selbst in den Vollbildmodus; die
+  CSS-CRT-Ebenen und die Bedienelemente sind dann nicht sichtbar. Esc beendet
+  das Vollbild im Browser.
+- **Gamepads** werden über die Gamepad-API des Browsers gelesen; vor dem Start
+  einmal eine Taste drücken, damit der Browser den Controller meldet.
+- **Serielle Konsole:** KickSlopStart schreibt im Normalbetrieb nichts auf die
+  serielle Schnittstelle; die Konsole zeigt Ausgaben von Software, die
+  `serial.device` verwendet.
 
 ## Verzeichnisstruktur
 
 ```text
-index.html            Oberfläche (klassische Script-Tags, keine Module)
-start.ps1 / start.sh  lokaler Server (127.0.0.1, python -m http.server)
-css/app.css           Gestaltung
-js/app.js             Start und Verdrahtung der Oberfläche
-js/emulator.js        einzige Schicht, die SAE anspricht
-js/storage.js         IndexedDB: ADF-Bibliothek und Einstellungen
-js/crc32.js           CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
-js/rom-kickslop.js    generiert: KickSlopStart-ROM als Base64
-js/ui/                monitor.js, drives.js, library.js, controls.js
-sae/                  SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
-tools/embed-rom.py    erzeugt js/rom-kickslop.js aus dem .rom
-licenses/             GPL-2.0.txt, KickSlopStart-MIT.txt
-docs/testprotokoll.md Testprotokolle je Phase
+index.html               Oberfläche (klassische Script-Tags, keine Module)
+start.ps1 / start.sh     lokaler Server (127.0.0.1, python -m http.server)
+css/app.css              Gestaltung inkl. CRT-Effekte
+js/app.js                Start und Verdrahtung der Oberfläche
+js/emulator.js           einzige Schicht, die SAE anspricht
+js/storage.js            IndexedDB: ADF-Bibliothek und Einstellungen
+js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
+js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
+js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte
+js/ui/drives.js          Laufwerkskarten DF0/DF1, Drag & Drop, Spur/LED
+js/ui/library.js         ADF-Bibliothek (Liste, Einlegen, Export, Löschen)
+js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellungen
+js/ui/board.js           Mainboard-SVG: Chips und Erklärtexte
+js/ui/debug.js           serielle Konsole und Ereignisprotokoll
+sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
+tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom
+licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt
+docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
-THIRD-PARTY.md        Herkunft, Versionen, SHA-256, Lizenzen
-handoff.md            ursprüngliche Aufgabenbeschreibung
+THIRD-PARTY.md           Herkunft, Versionen, SHA-256, Lizenzen
+handoff.md               ursprüngliche Aufgabenbeschreibung
 ```
 
 ## ROM aktualisieren
@@ -66,19 +142,6 @@ python tools/embed-rom.py KickSlopStart-vX.Y.Z.rom --sha256sums SHA256SUMS
 Das Skript prüft Größe (256 KiB) und SHA-256 gegen die `SHA256SUMS` des
 Releases und schreibt Version, SHA-256 und Base64 in die JS-Datei. Danach
 `THIRD-PARTY.md` aktualisieren und die Änderung committen.
-
-## Hinweis zur Workbench-1.3.3-ADF
-
-Eigene Workbench- und Spiele-ADFs gehören **nicht** ins Repository
-(`.gitignore`). Mit der Workbench-1.3.3-D-Bootdiskette erscheint nach etwa
-12–15 Sekunden das KickSlopStart-Bootfenster („AmigaSlopDOS“) mit dem
-Workbench-Banner. Die Startup-Sequenz dieser Diskette wartet anschließend in
-`wait >NIL: 5 mins` auf das Ende von `StartupII`; KickSlopStart v0.2.74 bricht
-dieses Warten nicht durch `break 1 C` ab, sodass der Workbench-Desktop erst
-nach Ablauf der 5 emulierten Minuten erscheint. Das gleiche Verhalten zeigt
-das SAE-Referenzbeispiel `example.htm`; es liegt also an KickSlopStart bzw.
-der Diskette, nicht an dieser Oberfläche. Andere Boot-Disketten sind davon
-nicht betroffen.
 
 ## Rechtliches
 

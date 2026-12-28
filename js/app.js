@@ -43,6 +43,13 @@
 				port1: "joyemu-arrows",
 				gamepad0: 0,
 				gamepad1: 0
+			},
+			crt: {
+				enabled: true,
+				scanlines: true,
+				glow: true,
+				vignette: true,
+				flicker: true
 			}
 		}
 	};
@@ -89,6 +96,7 @@
 	}
 
 	function refreshUI() {
+		if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
 		if (window.A500Controls) A500Controls.refresh();
 	}
 
@@ -179,6 +187,12 @@
 					state.settings.input[k] = patch.input[k];
 			}
 		}
+		if (patch.crt) {
+			for (var c in patch.crt) {
+				if (Object.prototype.hasOwnProperty.call(patch.crt, c) && typeof patch.crt[c] === "boolean")
+					state.settings.crt[c] = patch.crt[c];
+			}
+		}
 		updateDirtyState();
 		refreshUI();
 		persistSettingsSoon();
@@ -202,6 +216,13 @@
 			drives: {
 				df0: state.drives[0] && state.drives[0].libraryId ? state.drives[0].libraryId : null,
 				df1: state.drives[1] && state.drives[1].libraryId ? state.drives[1].libraryId : null
+			},
+			crt: {
+				enabled: state.settings.crt.enabled !== false,
+				scanlines: state.settings.crt.scanlines !== false,
+				glow: state.settings.crt.glow !== false,
+				vignette: state.settings.crt.vignette !== false,
+				flicker: state.settings.crt.flicker !== false
 			}
 		};
 	}
@@ -231,6 +252,11 @@
 			["gamepad0", "gamepad1"].forEach(function(k) {
 				var n = parseInt(saved.input[k], 10);
 				if (!isNaN(n) && n >= 0 && n <= 3) s.input[k] = n;
+			});
+		}
+		if (saved.crt && typeof saved.crt === "object") {
+			["enabled", "scanlines", "glow", "vignette", "flicker"].forEach(function(k) {
+				if (typeof saved.crt[k] === "boolean") s.crt[k] = saved.crt[k];
 			});
 		}
 	}
@@ -667,6 +693,7 @@
 		return A500Storage.getSetting("settings", null).then(function(saved) {
 			if (saved && typeof saved === "object") mergeSettings(saved);
 			A500Controls.renderSettings(state.settings);
+			if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
 			var mounts = [];
 			if (saved && saved.drives) {
 				if (typeof saved.drives.df0 === "string" && saved.drives.df0)
@@ -793,6 +820,10 @@
 			onDiskModified(unit);
 		});
 
+		emu.on("serial", function(charCode) {
+			if (window.A500Debug) A500Debug.serialByte(charCode);
+		});
+
 		emu.on("error", function(err, msg) {
 			showError(a500FehlerText(err), msg || "");
 			state.restartPending = false;
@@ -867,6 +898,8 @@
 		emu.init();
 
 		A500Monitor.init();
+		A500Debug.init(app);
+		A500Board.init(app);
 		bindEmulatorEvents();
 		bindPageLifecycle();
 		A500Controls.init(app);

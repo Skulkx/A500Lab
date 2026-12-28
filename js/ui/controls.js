@@ -92,6 +92,28 @@ var A500Controls = (function() {
 
 		window.addEventListener("gamepadconnected", refreshGamepads);
 		window.addEventListener("gamepaddisconnected", refreshGamepads);
+
+		/* CRT-Effekte */
+		els.crt = {
+			enabled: $("crt-enabled"),
+			scanlines: $("crt-scanlines"),
+			glow: $("crt-glow"),
+			vignette: $("crt-vignette"),
+			flicker: $("crt-flicker")
+		};
+		if (els.crt.enabled) {
+			els.crt.enabled.addEventListener("change", function() {
+				app.updateSettings({ crt: { enabled: els.crt.enabled.checked } });
+			});
+			["scanlines", "glow", "vignette", "flicker"].forEach(function(k) {
+				if (!els.crt[k]) return;
+				els.crt[k].addEventListener("change", function() {
+					var patch = {};
+					patch[k] = els.crt[k].checked;
+					app.updateSettings({ crt: patch });
+				});
+			});
+		}
 	}
 
 	function showTab(name) {
@@ -183,6 +205,18 @@ var A500Controls = (function() {
 		var inp = s.settings.input;
 		if (els.inputs.gamepad0Row) els.inputs.gamepad0Row.hidden = inp.port0 !== "joy";
 		if (els.inputs.gamepad1Row) els.inputs.gamepad1Row.hidden = inp.port1 !== "joy";
+
+		/* CRT-Effekte: Kontrollkästchen mit dem Zustand abgleichen */
+		if (els.crt && els.crt.enabled) {
+			var crt = s.settings.crt || {};
+			var master = crt.enabled !== false;
+			els.crt.enabled.checked = master;
+			["scanlines", "glow", "vignette", "flicker"].forEach(function(k) {
+				if (!els.crt[k]) return;
+				els.crt[k].checked = crt[k] !== false;
+				els.crt[k].disabled = !master;
+			});
+		}
 	}
 
 	return {

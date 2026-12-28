@@ -16,12 +16,33 @@ var A500Monitor = (function() {
 	var last = { power: false, fps: null, cpu: null, driveLed: [0, 0] };
 
 	function init() {
+		els.crt = document.getElementById("crt");
 		els.idle = document.getElementById("screen-idle");
 		els.pause = document.getElementById("screen-pause");
 		els.power = document.getElementById("led-power");
 		els.df = [document.getElementById("led-df0"), document.getElementById("led-df1")];
 		els.fps = document.getElementById("fps-readout");
 		els.cpu = document.getElementById("cpu-readout");
+		els.fx = {
+			scanlines: document.getElementById("fx-scanlines"),
+			glow: document.getElementById("fx-glow"),
+			vignette: document.getElementById("fx-vignette"),
+			flicker: document.getElementById("fx-flicker")
+		};
+	}
+
+	/* CRT-Effekte: reine CSS-Ebenen ueber dem Canvas, einzeln abschaltbar.
+	   crt = { enabled, scanlines, glow, vignette, flicker } */
+	function applyCrt(crt) {
+		crt = crt || {};
+		var on = crt.enabled !== false;
+		if (els.crt)
+			els.crt.classList.toggle("fx-glow-on", on && crt.glow !== false);
+		if (!els.fx) return;
+		for (var k in els.fx) {
+			if (Object.prototype.hasOwnProperty.call(els.fx, k) && els.fx[k])
+				els.fx[k].hidden = !(on && crt[k] !== false);
+		}
 	}
 
 	function setRunning(running) {
@@ -71,6 +92,7 @@ var A500Monitor = (function() {
 
 	return {
 		init: init,
+		applyCrt: applyCrt,
 		setRunning: setRunning,
 		setPaused: setPaused,
 		setPower: setPower,

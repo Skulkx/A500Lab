@@ -282,3 +282,77 @@ obigen Skript):
   vollständigen Dateiinhalt, nicht nur auf das erste „Gespeichert“.
 - Die Workbench-ADF mit Original-Startup-Sequenz wartet weiterhin 5 Minuten
   (siehe Phase 1); die Kurzsequenz-Kopie dient nur dem automatisierten Test.
+
+---
+
+## Phase 4 – Labor-Oberfläche
+
+**Stand:** Commit „Phase 4: Labor …“ (siehe `git log`).
+
+### Umfang
+
+- **CRT-Monitor:** Vier reine CSS-Ebenen über dem Canvas (`js/ui/monitor.js`,
+  `css/app.css`): Scanlines, Leuchtkraft & Farbe (Overlay + Canvas-Filter
+  `saturate/contrast/brightness`), Vignette, Flimmern (Animation; bei
+  `prefers-reduced-motion` aus). Ein-/ausschaltbar über „▤ CRT-Effekte“ in der
+  Schnellsteuerung: ein Master-Schalter und vier Einzeloptionen; Zustand wird
+  in IndexedDB gespeichert.
+- **Mainboard-SVG:** Eigene SVG-Grafik (`index.html` + `js/ui/board.js`),
+  Platine mit Leiterbahnen, Quarz, Zorro-II-Goldfingern sowie sechs
+  anklickbaren Chips (CPU 68000, Agnus, Denise, Paula, CIA-A, CIA-B) und zwei
+  Dekorations-Chips (Kickstart-ROM, Gary). Jeder anklickbare Chip ist per
+  Maus und Tastatur (Fokus + Enter/Leertaste) auswählbar und zeigt Titel,
+  Rolle, Erklärtext und Spezifikationen (inkl. Einstellung im Emulator).
+- **Serielle Konsole:** `js/ui/debug.js`; `cfg.hook.serial.put` speist die
+  Ausgabe (CR/LF-Normalisierung, Backspace, nicht druckbare Bytes als „·“,
+  Bündelung alle 30 ms), „Senden“ schickt Text + LF über `cfg.hook.serial.get`
+  (`emu.serialSend`), Zähler, Leeren, Auto-Scroll. Dazu ein Ereignisprotokoll
+  der Oberfläche (Start/Stop/Reset, Laufwerke, Speichern, Fehler).
+
+### Automatisierter Ablauf `phase4-test.js`
+
+Vollständig auf **allen sechs Kombinationen** Chrome/Edge/Firefox ×
+`file://`/`http://127.0.0.1` ausgeführt; **alle bestanden, keine
+unerwarteten JS-/Konsolenfehler**:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Beim Laden angefragte Ressourcen | 41 Anfragen (http bis 42), ausschließlich lokal (`file:///C:/Ablage/Projekte/AmigaEmulatorLab/…` bzw. `http://127.0.0.1:8091/…`) und `data:`-Favicon; keine externen Hosts |
+| Mainboard-SVG | `viewBox="0 0 640 440"`, 6 anklickbare Chips (`role="button"`, `tabindex="0"`): CPU, Agnus, Denise, Paula, CIA-A, CIA-B; 2 Deko-Chips, 18 Leiterbahn-Pfade, 40 Goldfinger |
+| Chip-Details | jeder Chip liefert Titel, Rolle, Text (> 80 Zeichen) und ≥ 3 Spezifikationen; genau ein Chip markiert |
+| Tastaturbedienung | Fokus auf Paula + Enter → Paula ausgewählt und beschrieben |
+| Serielle Konsole initial | leer, 0 Bytes |
+| `cfg.hook.serial.put` mit `"Hallo Amiga!\r\nZeile 2\nEnde"` | Konsole zeigt `"Hallo Amiga!\nZeile 2\nEnde"`, Zähler 26 Bytes |
+| Backspace / nicht druckbares Byte | Backspace löscht Zeichen; Byte 1 wird als „·“ dargestellt (`…En·A`) |
+| Senden von „PING“ (Eingabetaste) | `cfg.hook.serial.get()` liefert nacheinander 80, 73, 78, 71, 10, −1, −1; Eingabefeld geleert; Protokolleintrag „Seriell gesendet: „PING“ (5 Bytes)“ |
+| Leeren / Ereignisprotokoll | Konsole und Protokoll lassen sich leeren; Einträge werden gezählt |
+| CRT-Standard | alle vier Effekte aktiv; Canvas-Filter `saturate(1.14) contrast(1.04) brightness(1.04)` |
+| Einzeloptionen | Scanlines aus → nur diese Ebene weg; Leuchtkraft aus → Klasse und Canvas-Filter weg; weitere einzeln schaltbar |
+| Master aus/an | Master aus versteckt alle Ebenen und deaktiviert die vier Unteroptionen; Master an lässt zuvor abgeschaltete Optionen aus |
+| Persistenz über Reload | `{enabled:true, scanlines:true, glow:true, vignette:false, flicker:false}` bleibt erhalten, DOM-Zustand passend |
+| **Offline `file://`** (Netzwerk vor dem Laden abgeschaltet) | Seite lädt, 41 Anfragen nur `file://`, Tabs/Chips funktionieren, Audio-Test-ADF bootet, Ton läuft (RMS 0,042), Stop funktioniert, keine Fehler |
+| **Offline `http://127.0.0.1`** (nach dem Laden offline geschaltet) | Start, Ton (RMS 0,043), Tab-Wechsel, Chip-Klick, Konsole und Stop funktionieren weiter; keine externen Anfragen |
+
+**Hinweis Firefox offline über http:** Im simulierten Offline-Modus kann
+Firefox das Worklet-Skript nicht mehr nachladen (`sae/audio_worklet.js`);
+SAE meldet einmal `error 50` in der Konsole, `js/emulator.js` fällt dann
+automatisch auf `ScriptProcessor` zurück (RMS 0,0433, Status „Läuft“). Im
+normalen Betrieb mit erreichbarem lokalem Server tritt das nicht auf.
+
+Die Playwright-Anfrageliste entspricht dem Netzwerk-Tab der
+Entwicklerwerkzeuge; zusätzlich wurden die Seiten mit `context.setOffline(true)`
+bei abgeschaltetem Netzwerk betrieben.
+
+**Startskripte (nachgeprüft):** `start.ps1 -Port 8091 -NoBrowser` (PowerShell 7)
+und `start.sh 8092` (Git Bash unter Windows) liefern beide HTTP 200 auf
+`http://127.0.0.1:<Port>/index.html` und binden nur an `127.0.0.1`.
+
+### Nicht geprüft / Einschränkungen
+
+- Im Vollbild (SAE-`screen()`) ist nur der Canvas im Vollbild; die
+  CSS-CRT-Ebenen und Bedienelemente sind dort nicht sichtbar (Esc beendet das
+  Vollbild im echten Browser).
+- Die Mainboard-Grafik ist eine stilisierte eigene Darstellung, kein
+  maßstabsgetreuer Nachbau; die serielle Konsole zeigt nur Daten, die
+  emulierte Software über `serial.device` sendet (KickSlopStart schweigt im
+  Normalbetrieb auf der seriellen Schnittstelle).

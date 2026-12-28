@@ -50,6 +50,8 @@
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
 	<script src="js/ui/library.js"></script>
+	<script src="js/ui/board.js"></script>
+	<script src="js/ui/debug.js"></script>
 	<script src="js/ui/controls.js"></script>
 	<script src="js/app.js"></script>
 </head>
@@ -91,6 +93,13 @@
 			<div class="crt" id="crt">
 				<div class="crt-bezel">
 					<div id="screen" class="monitor-surface"></div>
+					<!-- CRT-Effekte: reine CSS-Ebenen ueber dem Canvas, abschaltbar -->
+					<div class="crt-fx" aria-hidden="true">
+						<div class="fx-layer fx-scanlines" id="fx-scanlines"></div>
+						<div class="fx-layer fx-glow" id="fx-glow"></div>
+						<div class="fx-layer fx-vignette" id="fx-vignette"></div>
+						<div class="fx-layer fx-flicker" id="fx-flicker"></div>
+					</div>
 					<div class="screen-idle" id="screen-idle">
 						<span class="screen-idle-title">SYSTEM AUS</span>
 						<span class="screen-idle-hint">„Start“ drücken, um den Amiga 500 einzuschalten.</span>
@@ -115,6 +124,17 @@
 				<button type="button" id="btn-pause" class="btn btn-quick" disabled title="Emulation anhalten oder fortsetzen">⏸ Pause</button>
 				<button type="button" id="btn-mute" class="btn btn-quick" title="Ton stummschalten" aria-pressed="false">♪ Ton: an</button>
 				<button type="button" id="btn-fullscreen" class="btn btn-quick" disabled title="Vollbild ein/aus">⛶ Vollbild</button>
+				<details class="crt-details" id="crt-details">
+					<summary class="btn btn-quick" title="CRT-Effekte einstellen">▤ CRT-Effekte</summary>
+					<div class="crt-panel" role="group" aria-label="CRT-Effekte">
+						<label class="crt-check crt-check-master"><input type="checkbox" id="crt-enabled" checked /> <span><b>CRT-Effekte</b> (alle)</span></label>
+						<label class="crt-check"><input type="checkbox" id="crt-scanlines" checked /> <span>Scanlines</span></label>
+						<label class="crt-check"><input type="checkbox" id="crt-glow" checked /> <span>Leuchtkraft &amp; Farbe</span></label>
+						<label class="crt-check"><input type="checkbox" id="crt-vignette" checked /> <span>Vignette</span></label>
+						<label class="crt-check"><input type="checkbox" id="crt-flicker" checked /> <span>Flimmern</span></label>
+						<p class="crt-note">Nur CSS-Ebenen über dem Bildschirm – kein WebGL, keine externen Inhalte.</p>
+					</div>
+				</details>
 				<span class="quick-hint" id="quick-hint">Klick in den Monitor gibt Maus und Tastatur an den Amiga.</span>
 			</div>
 		</section>
@@ -124,6 +144,8 @@
 				<button type="button" class="tab is-active" role="tab" id="tab-drives" aria-controls="panel-drives" aria-selected="true" data-tab="drives">Laufwerke</button>
 				<button type="button" class="tab" role="tab" id="tab-library" aria-controls="panel-library" aria-selected="false" data-tab="library">Bibliothek</button>
 				<button type="button" class="tab" role="tab" id="tab-input" aria-controls="panel-input" aria-selected="false" data-tab="input">Eingabe</button>
+				<button type="button" class="tab" role="tab" id="tab-hardware" aria-controls="panel-hardware" aria-selected="false" data-tab="hardware">Hardware</button>
+				<button type="button" class="tab" role="tab" id="tab-console" aria-controls="panel-console" aria-selected="false" data-tab="console">Konsole</button>
 			</div>
 
 			<section class="panel tab-panel" id="panel-drives" role="tabpanel" aria-labelledby="tab-drives">
@@ -237,6 +259,80 @@
 						<dd>Tasten, die den Joystick bewegen, gehen nicht zusätzlich an die Amiga-Tastatur. Gamepads werden über die Gamepad-API des Browsers gelesen.</dd>
 					</dl>
 				</div>
+			</section>
+
+			<section class="panel tab-panel" id="panel-hardware" role="tabpanel" aria-labelledby="tab-hardware" hidden>
+				<h2>Mainboard A500</h2>
+				<div class="board-wrap">
+					<svg id="board-svg" class="board-svg" viewBox="0 0 640 440" role="img" aria-label="Stilisiertes Amiga-500-Mainboard. Die Chips CPU, Agnus, Denise, Paula, CIA-A und CIA-B sind anklickbar.">
+						<defs>
+							<linearGradient id="boardGrad" x1="0" y1="0" x2="1" y2="1">
+								<stop offset="0" stop-color="#154b3b" />
+								<stop offset="1" stop-color="#0a2a21" />
+							</linearGradient>
+						</defs>
+						<rect x="8" y="8" width="624" height="424" rx="16" fill="url(#boardGrad)" stroke="#2e7157" stroke-width="2" />
+						<g fill="#0a0d11" stroke="#c9a24a" stroke-width="2">
+							<circle cx="26" cy="26" r="7" /><circle cx="614" cy="26" r="7" /><circle cx="26" cy="414" r="7" /><circle cx="614" cy="414" r="7" />
+						</g>
+						<g class="board-traces" fill="none" stroke="#3f9577" stroke-width="1.6" stroke-linecap="round" opacity="0.9">
+							<path d="M95 88 V 136" /><path d="M125 88 V 136" />
+							<path d="M290 84 V 136" /><path d="M330 84 V 136" />
+							<path d="M374 152 H 392 V 76 H 414" /><path d="M374 176 H 384 V 96 H 414" />
+							<path d="M202 162 H 262" /><path d="M202 188 H 262" />
+							<path d="M85 228 V 300" /><path d="M120 228 V 300" />
+							<path d="M290 200 V 300" /><path d="M335 200 V 300" />
+							<path d="M366 334 H 414" />
+							<path d="M456 108 V 304" /><path d="M490 108 V 304" />
+							<path d="M574 176 H 556" /><path d="M591 202 V 244 H 552" />
+							<path d="M168 334 H 210 V 382 H 300 V 368" />
+						</g>
+						<g fill="#c9a24a">
+							<circle cx="392" cy="76" r="2.6" /><circle cx="384" cy="96" r="2.6" />
+							<circle cx="556" cy="176" r="2.6" /><circle cx="552" cy="244" r="2.6" />
+							<circle cx="210" cy="382" r="2.6" /><circle cx="300" cy="382" r="2.6" />
+						</g>
+						<g id="board-deco"></g>
+						<g id="board-chips"></g>
+						<g class="board-labels" font-family="ui-monospace, Consolas, monospace" font-size="8.5" fill="#8fc7ae" letter-spacing="0.06em">
+							<text x="24" y="417">SERIELL · PARALLEL</text>
+							<text x="522" y="417">DF0 · DF1</text>
+						</g>
+					</svg>
+				</div>
+				<div class="chip-info" id="chip-info" aria-live="polite">
+					<p class="chip-info-hint">Chip auf dem Mainboard anklicken, um seine Aufgabe und die Einstellung im Emulator zu sehen.</p>
+				</div>
+				<dl class="facts board-facts">
+					<dt>Prozessor</dt><dd>Motorola 68000 · 7,09 MHz (PAL)</dd>
+					<dt>Chipsatz</dt><dd>OCS · PAL (50 Hz, 312 Zeilen)</dd>
+					<dt>Speicher</dt><dd>512 KiB Chip-RAM + 512 KiB Slow-RAM, kein Fast-RAM</dd>
+					<dt>Laufwerke</dt><dd>DF0 (Boot) und DF1, 3,5″ DD (880 KiB)</dd>
+					<dt>ROM</dt><dd id="board-rom-info">KickSlopStart</dd>
+					<dt>Audio</dt><dd>Paula · 4 Kanäle · WebAudio 48 kHz</dd>
+				</dl>
+			</section>
+
+			<section class="panel tab-panel" id="panel-console" role="tabpanel" aria-labelledby="tab-console" hidden>
+				<h2>Serielle Konsole</h2>
+				<p class="hint console-hint">Ausgabe der emulierten seriellen Schnittstelle (<code>serial.device</code>, <code>cfg.hook.serial</code>). Beim Booten bleibt sie meist leer – Software, die auf die serielle Schnittstelle schreibt, erscheint hier.</p>
+				<div class="console-toolbar">
+					<button type="button" id="serial-clear" class="btn btn-small">Leeren</button>
+					<label class="console-check"><input type="checkbox" id="serial-autoscroll" checked /> Auto-Scroll</label>
+					<span class="console-count" id="serial-count">0 Bytes</span>
+				</div>
+				<pre id="serial-output" class="serial-output" tabindex="0" aria-label="Serielle Ausgabe"></pre>
+				<div class="serial-send">
+					<input type="text" id="serial-input" class="text-input" placeholder="Text an den Amiga senden …" autocomplete="off" spellcheck="false" aria-label="Text an die serielle Schnittstelle senden" />
+					<button type="button" id="serial-send" class="btn btn-small" title="Text mit Zeilenumbruch an die serielle Schnittstelle senden">Senden</button>
+				</div>
+
+				<h2 class="console-subhead">Ereignisprotokoll</h2>
+				<div class="console-toolbar">
+					<button type="button" id="log-clear" class="btn btn-small">Leeren</button>
+					<span class="console-count" id="log-count">0 Einträge</span>
+				</div>
+				<ol id="event-log" class="event-log" aria-label="Ereignisprotokoll"></ol>
 			</section>
 		</aside>
 	</main>
