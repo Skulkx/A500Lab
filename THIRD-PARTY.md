@@ -3,8 +3,8 @@
 Das Gesamtprojekt „A500 Lab“ steht unter **GPL-2.0-or-later** (SPDX:
 `GPL-2.0-or-later`). Der vollständige Lizenztext liegt in
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
-von `sae/` und der eingebetteten KickSlopStart-Daten) trägt denselben
-Lizenzhinweis in den Dateiköpfen.
+von `sae/`, der eingebetteten KickSlopStart-Daten und der eingebetteten
+Laufwerks-Samples) trägt denselben Lizenzhinweis in den Dateiköpfen.
 
 ## Scripted Amiga Emulator (SAE)
 
@@ -39,6 +39,44 @@ wurden die Test- und Demo-Dateien des Upstream-Repositories sowie `db/aros-*.bin
 KickSlopStart enthält keinen Commodore-Code und ist kein originales
 Kickstart-ROM. Amiga und Kickstart sind Marken ihrer jeweiligen Inhaber; dieses
 Projekt steht in keiner Verbindung zu ihnen.
+
+## Laufwerks-Sounds aus WinUAE/FS-UAE („Improved drive sounds“)
+
+- **Upstream (Bezugsquelle):** <https://github.com/FrodeSolheim/fs-uae/tree/main/od-win32/resources>
+  - `drive_click.wav`, `drive_spin.wav`, `drive_spinnd.wav`, `drive_startup.wav`,
+    `drive_snatch.wav`
+- **Byteidentisch in:** WinUAE (<https://github.com/tonioni/WinUAE/tree/master/od-win32/resources>)
+  und Amiberry (<https://github.com/BlitterStudio/amiberry/tree/master/data/floppy_sounds>);
+  geprüft per SHA-256 gegen die Dateien aus allen drei Repositories.
+- **Lizenz:** GPL-2.0-or-later (FS-UAE: COPYING GPL-2.0, Programmhinweis
+  „either version 2 of the License, or (at your option) any later version“;
+  WinUAE: COPYING GPL-2.0). Damit kompatibel zur Gesamtlizenz dieses Projekts.
+  Lizenztext: [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt).
+- **Urheber:** WinUAE – Copyright James Bagg und Toni Wilen (`driveclick.cpp`:
+  „Copyright 2004 James Bagg, Toni Wilen“); FS-UAE – Copyright Frode Solheim.
+- **Format:** WAV, PCM, mono, 16 Bit, 44.100 Hz.
+- **Dateien (Größe, Frames, SHA-256):**
+
+| Schlüssel | Datei | Bytes | Frames | SHA-256 |
+|---|---|---:|---:|---|
+| `click` | `drive_click.wav` | 17.998 | 8.977 | `5af419a5d606a1f0c23205f1f0a3ae27718bf0c01ad8bcc77b539e186280bc5e` |
+| `spin` | `drive_spin.wav` | 20.180 | 10.068 | `b53f0f063c418ba5eec19d5f7ab3fe97df146e951127631aee5765a1a441486b` |
+| `spinnd` | `drive_spinnd.wav` | 20.180 | 10.068 | `b53f0f063c418ba5eec19d5f7ab3fe97df146e951127631aee5765a1a441486b` |
+| `startup` | `drive_startup.wav` | 43.492 | 21.724 | `db98bbdea142379ed60466cd3a9d8d0160f91d9549cf155e8f320d7d1ddde29c` |
+| `snatch` | `drive_snatch.wav` | 39.828 | 19.892 | `d533bf4c79ddbc73d2c7a7eeb4be3107507b3160ad5b75ceaec87c00fe0f4de8` |
+
+- **Ort im Projekt:** als Base64 eingebettet in
+  [`js/sounds-floppy.js`](js/sounds-floppy.js), erzeugt mit
+  `tools/embed-sounds.py` (prüft Größe, WAV-Format und SHA-256). Die WAV-Dateien
+  selbst werden nicht mitversioniert; die abspielende Logik steht in
+  `js/hardware-sound.js`.
+- **Hinweise:** `drive_spin.wav` und `drive_spinnd.wav` sind im Upstream-Satz
+  byteidentisch (gleiche SHA-256). Das Ein-/Auswurf-Geräusch (Rastklang) ist
+  **nicht** Teil dieses Soundsatzes; es wird in `js/hardware-sound.js` weiterhin
+  kurz mit WebAudio synthetisiert. Der Zustandsautomat (Motor an/aus, `snatch`,
+  `startup`, `spin`/`spinnd`, Klick-Tabelle je Spur) ist eine eigenständige
+  JavaScript-Umsetzung nach dem Vorbild von `driveclick.cpp` aus
+  WinUAE/FS-UAE (kein C-Code übernommen).
 
 ## e486-web (nur Vorbild)
 

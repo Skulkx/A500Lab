@@ -1093,6 +1093,7 @@
 			state.phase = p ? "paused" : "running";
 			state.statusLabel = null;
 			A500Monitor.setPaused(!!p);
+			if (window.A500Sound) A500Sound.setPaused(!!p);
 			refreshUI();
 			log(p ? "Emulation angehalten (Pause)" : "Emulation fortgesetzt", "info");
 		});

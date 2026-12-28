@@ -88,11 +88,17 @@ Tests gebraucht, nicht zum Betrieb.
   reine CSS-Ebenen über dem Canvas, einzeln und als Ganzes abschaltbar,
   Einstellung wird gespeichert; sie funktionieren auch im Vollbild.
 - **Laufwerksgeräusche** („♪ Laufwerk-Sounds“ in der Schnellsteuerung):
-  synthetisch mit WebAudio erzeugte Klänge des Diskettenlaufwerks – Motorbrummen
-  und Laufwerkssirren bei Zugriffen, Schrittmotor-Klicks beim Spurenwechsel,
-  feines Lese-/Schreibknistern sowie Einlegen und Auswerfen. Keine
-  Audiodateien; ein-/ausschaltbar, Lautstärkeregler (Standard 60 %), Einstellung
-  wird gespeichert. „Ton: stumm“ schaltet auch diese Geräusche aus.
+  aufgenommene Klänge des Diskettenlaufwerks aus dem freien WinUAE/FS-UAE-Soundsatz
+  („Improved drive sounds“: `drive_click`, `drive_spin`, `drive_spinnd`,
+  `drive_startup`, `drive_snatch`), eingebettet in `js/sounds-floppy.js` –
+  kein Laden zur Laufzeit, komplett offline. Ein Zustandsautomat wie in
+  WinUAE/FS-UAE (`driveclick.cpp`) steuert je Laufwerk Motor an/aus,
+  Hochlauf (`startup`), Kopfaufsetzen beim ersten Start mit Diskette
+  (`snatch`), Endlosschleife (`spin` mit Diskette, `spinnd` leer) und
+  Spurwechsel-Klicks (bis zu 3 gleichzeitig, max. 22 je Spurdifferenz).
+  Einlegen und Auswerfen ergänzt ein kurzer synthetischer Rastklang.
+  Ein-/ausschaltbar, Lautstärkeregler (Standard 60 %), Einstellung wird
+  gespeichert; „Ton: stumm“ und Pause schalten auch diese Geräusche aus.
 - **Konsole** (Reiter „Konsole“): serielle Ausgabe über `cfg.hook.serial`
   (Bytes von `serial.device`), Eingabefeld zum Senden über `cfg.hook.serial.get`
   mit wählbarem Zeilenende (LF, CR, CR+LF, ohne), Empfangs- und Sendezähler
@@ -171,7 +177,11 @@ Tests gebraucht, nicht zum Betrieb.
 - **Laufwerksgeräusche:** Werden nur bei laufendem Emulator abgespielt; der
   erste Start-Klick entsperrt die Audioausgabe des Browsers. Die Geräusche
   reagieren auf SAEs LED-/Spur-Hooks (`hook.led.df`) sowie Ein-/Auswurf in der
-  Oberfläche. Physische Disketten-Laufwerksaufnahmen werden nicht verwendet.
+  Oberfläche. Sehr kurze Motorimpulse (Laufwerksabfrage durch Kickstart,
+  < 20 ms) starten keinen Motor. Die fünf Sample-Aufnahmen stammen aus
+  WinUAE/FS-UAE (GPL-2.0-or-later, siehe `THIRD-PARTY.md`); sie liegen als
+  Base64 in `js/sounds-floppy.js` und werden nicht von externen Servern
+  geladen. Einlegen/Auswerfen ist synthetisch ergänzt.
 
 ## Verzeichnisstruktur
 
@@ -184,7 +194,8 @@ js/emulator.js           einzige Schicht, die SAE anspricht
 js/storage.js            IndexedDB: ADF-Bibliothek, Einstellungen, eigenes ROM
 js/zip.js                ZIP-Leser für ADF-Disketten in ZIP-Archiven
 js/serial-bridge.js      Host-COM-Port-Brücke (Web-Serial-API)
-js/hardware-sound.js     synthetische Laufwerksgeräusche (WebAudio)
+js/hardware-sound.js     Laufwerksgeräusche: Zustandsautomat + WebAudio-Wiedergabe
+js/sounds-floppy.js      generiert: WinUAE/FS-UAE-Laufwerks-Samples als Base64
 js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
 js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
 js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte

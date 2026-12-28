@@ -639,3 +639,109 @@ nicht statt.
 | SVG-Platine | 8 anklickbare Chips (`role="button"`, `tabindex="0"`): CPU, Agnus, Denise, Paula, CIA-A, CIA-B, ROM, Gary; keine reinen Deko-Chips mehr |
 | Gary | Titel „Gary“, Rolle „Gate-Array für Adressdecodierung und Buststeuerung“, Erklärtext (> 120 Zeichen), 3 Spezifikationen; per Klick und per Tastatur auswählbar |
 | Kickstart-ROM | Titel „Kickstart-ROM“, Rolle „Firmware des Amiga (austauschbar)“, Erklärtext (> 120 Zeichen), 3 Spezifikationen inkl. „KickSlopStart (eingebettet) – wechselbar im Bereich Kickstart-ROM“ |
+
+### 9. Laufwerksgeräusche: aufgenommene Samples nach WinUAE/FS-UAE-Vorbild
+
+Ausgangslage: Die bisherige rein synthetische Klangerzeugung (Sägezahn-Motorbrummen,
+Rauschfilter, Oszillator-Klicks) klang laut Nutzerrückmeldung nicht überzeugend.
+
+Recherche (Stand 28.12.2026), wie andere Amiga-Emulatoren das lösen:
+
+- **WinUAE / FS-UAE / Amiberry** (`driveclick.cpp`, GPL-2.0-or-later): fünf
+  aufgenommene WAV-Samples `drive_click.wav` (0,204 s), `drive_spin.wav`
+  (0,228 s, Schleife mit Diskette), `drive_spinnd.wav` (ohne Diskette; im
+  Upstream-Satz byteidentisch mit `drive_spin.wav`), `drive_startup.wav`
+  (0,493 s, Hochlauf) und `drive_snatch.wav` (0,451 s, Kopf setzt auf).
+  Zustandsautomat je Laufwerk: `drv_starting`, `drv_spinning`, `drv_has_spun`,
+  `drv_has_disk`; `driveclick_motor()`, `driveclick_click(drive, cyl)`
+  (Klicktabelle je Spur, Schwelle `> 0x6ff0`, halbe Restlänge), getrennte
+  Lautstärken für „Diskette“/`leer“, Mischung leiser als Paula.
+  Die Dateien sind in FS-UAE (`od-win32/resources`), WinUAE
+  (`od-win32/resources`) und Amiberry (`data/floppy_sounds`) byteidentisch.
+- **vAmiga** (Desktop): AIFF-Aufnahmen (`insert`, `eject`, `drive_head`,
+  `hdr_click`) über einen Pool von AVAudioPlayern, getrennte Lautstärken.
+- **vAmigaWeb**: `sounds/insert.mp3`, `eject.mp3`, `step.mp3`,
+  `stephd.mp3`; `step.mp3` je `MSG_DRIVE_STEP`/`MSG_DRIVE_POLL`, höchstens
+  3 gleichzeitig; `insert`/`eject` bei Disk-Ereignissen.
+
+Umsetzung:
+
+- `tools/embed-sounds.py` lädt die fünf WAVs aus FS-UAE, prüft Größe, Format
+  (PCM, mono, 16 Bit, 44,1 kHz) und SHA-256 und erzeugt `js/sounds-floppy.js`
+  (Base64, Herkunft, Lizenz). Die WAV-Dateien selbst sind nicht im Repository.
+- `js/hardware-sound.js` ist neu als Sample-Engine gebaut (API von `A500Sound`
+  kompatibel: `init`, `configure`, `unlock`, `setRunning`, `setPaused`,
+  `onDriveLed`, `onDiskInserted`, `onDiskEjected`, `getLevel`, `getStats`):
+  - Zustandsautomat je Laufwerk wie `getsample()`/`driveclick_motor()`:
+    Motor an (LED `rw != 0`) → erster Start mit Diskette: `snatch`, sonst
+    `startup` (leer: erster Start ohne Vorlauf), danach Endlosschleife
+    `spin` bzw. `spinnd`. Nach `snatch` gilt der Kopf als aufgesetzt
+    (`hasSpun`), erst nach Auswurf läuft wieder `snatch`.
+  - Klick-Tabelle je Spur wie `processclicks()`; bei Spurdifferenz bis zu
+    22 Klicks im Abstand von 12–26 ms, höchstens 3 Stimmen gleichzeitig
+    (wie vAmigaWeb); `prevCyl` bleibt beim Motorhalt erhalten.
+  - Spinf-Schleife mit 10-ms-Überblendung an der Loop-Naht (kein Knacken).
+  - Sehr kurze Motorimpulse (< 20 ms, Laufwerksabfrage durch Kickstart mit
+    LED-Ein/Aus im Millisekundenabstand) starten keinen Motor.
+  - Einlegen/Auswerfen bleibt ein kurzer synthetischer Rastklang (nicht Teil
+    des WinUAE-Soundsatzes).
+  - Ein-/Ausblenden beim Motorestopp; Master-Gain folgt Lautstärke, „Ton:
+    stumm“, Laufwerks-Schalter, Stop und Pause; Pegelbegrenzung über feste
+    Stimmen-Gains (Motor 0.9, Klicks 0.55, Master 0.6 × Lautstärke), damit
+    `snatch` + 3 Klicks nicht übersteuern.
+- `js/app.js`: `A500Sound.setPaused()` im `paused`-Hook (Laufwerk steht bei
+  Pause still wie Paulas Audio). `index.html`: Skript `js/sounds-floppy.js`
+  vor `js/hardware-sound.js` eingebunden, Hinweistext im SoundFX-Panel
+  aktualisiert. SAE-Kern unverändert.
+- Lizenz/Herkunft: `THIRD-PARTY.md` (Quellen, Urheber, SHA-256) und
+  `README.md` aktualisiert; GPL-2.0-or-later bleibt gewahrt.
+
+Tests (Playwright 1.66.1, headless; Testskripte außerhalb des Repos unter
+`%TEMP%\opencode\pw`):
+
+**(a) Deterministischer Unit-Test der Engine** (`sound-unit-test.js` über
+`out/sound-unit.html` mit `sounds-floppy.js` + `hardware-sound.js` ohne SAE):
+
+| Prüfung | Ergebnis (Chrome, Edge, Firefox) |
+|---|---|
+| Samples geladen | 5 Puffer, 44.100 Hz, Frames click 8.977 / spin 10.068 / spinnd 10.068 / startup 21.724 / snatch 19.892, Klick-Tabelle 1 Klick |
+| 20 LED-Impulse (1 ms) auf DF1 | kein Motorstart, kein Pegel |
+| Leeres DF0, Motor an | `motorOn`, kein `snatch`, `hasSpun` sofort, `spinnd` hörbar (RMS-Peak ≈ 0,026) |
+| Spurwechsel 0 → 6 | 6 Klicks gezählt, RMS-Peak ≈ 0,21 |
+| Spurwechsel 6 → 60 | auf 22 Klicks begrenzt, RMS-Peak ≈ 0,25 |
+| Motor aus | Schleife verstummt, Pegel 0 |
+| Diskette + Motorstart | `snatch` läuft (`starting`), Pegel ≈ 0,36; danach `hasSpun`, `spin` ≈ 0,026 |
+| Zweiter Motorstart gleiche Spur | `startup` statt `snatch` (Pegel ≈ 0,05), keine Klicks |
+| Auswerfen im Lauf | Auswurf-Klang, Schleife läuft danach leise weiter (leer) |
+| Stumm / deaktiviert | kein Pegel, `steps` zählt nicht; Zustand läuft weiter |
+| Lautstärke 100 % vs. 30 % | 0,21 vs. 0,06 (skaliert), Klicks gezählt |
+| Pause / Stop | Motor aus, Pegel 0 |
+| Konsole | keine Fehler |
+
+**(b) Integrierter Test in der App** (`additions-test.js`, Abschnitt 2 um
+Engine-/Zustandsprüfungen erweitert: `engine === "samples"`, 5 Puffer,
+`hasDisk`/`hasSpun`, `motorStarts`/`snatches` beim echten KickSlopStart-Boot):
+
+| Browser | `file://` | `http://127.0.0.1:8091` |
+|---|---|---|
+| Chrome | bestanden | bestanden |
+| Edge | bestanden | bestanden |
+| Firefox | bestanden | bestanden |
+
+Gemessene Werte (Chrome, `file://`): Einlegen im Lauf (Rastklang) 0,040;
+echter Boot: `steps` 36, `ledCalls` 114, `motorStarts` 1, `snatches` 1;
+Stummschaltung 0; 30 % ≈ 0,11 vs. 60 % ≈ 0,15–0,27; Stop 0.
+Echter Boot mit KickSlopStart + `audio-test.adf` über 14 s (Chrome):
+max. RMS-Pegel 0,35 bei Standardlautstärke 60 % (kein Übersteuern), 127
+Klicks, 1 Motorstart, 1 `snatch`, Pause → Motor aus, Pegel 0, keine Fehler.
+
+**(c) Regressionsläufe** (alle bestanden):
+
+| Test | Chrome file | Edge file | Firefox file | Chrome http | Firefox http |
+|---|---|---|---|---|---|
+| `phase2-test.js` | ok | ok | ok | ok | – |
+| `phase3-test.js` | ok (storage=true) | ok (storage=true) | ok (storage=true) | ok (storage=true) | – |
+| `phase4-test.js` | ok | ok | ok | ok | – |
+| `extras-test.js` | ok | ok | ok | ok | ok |
+
+(Testserver Port 8091 nach den Läufen beendet.)
