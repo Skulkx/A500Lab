@@ -15,8 +15,8 @@ externen Schriften, keine Telemetrie, kein `fetch()` für lokale Dateien.
   originales Kickstart nötig), 68000, OCS, PAL, 512 KiB Chip- + 512 KiB Slow-RAM.
 - **DF0/DF1:** ADF und ZIP-Archive per Dateiauswahl oder Drag & Drop,
   Hot-Swap, ADF-Bibliothek in IndexedDB, Export, Autosave. Die Laufwerke sind
-  als Fronten im Monitor-Look mit Diskettenschlitz gezeichnet; eingelegte
-  Disketten stecken fast vollständig darin.
+  als breite, flache 3,5-Zoll-Fronten im Monitor-Look mit Diskettenschlitz
+  gezeichnet; eingelegte Disketten stecken fast vollständig darin.
 - **Bedienung:** Maus/Tastatur (Pointer Lock), Gamepads, Pause (Strg+P), Ton,
   Vollbild mit CRT-Effekten (wahlweise mit Monitorgehäuse), deutsche
   Fehlermeldungen.

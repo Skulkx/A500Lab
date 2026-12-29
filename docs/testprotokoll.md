@@ -1331,6 +1331,11 @@ Edge wurden für die neuen Looks nicht separat getestet.
   fast vollständig im Laufwerk, nur das untere Etikett schaut aus dem Schlitz.
   Beim Auswerfen fährt sie nach unten aus dem Schlitz heraus, bevor sie
   ausblendet. Die Animationsdauer ist bei `prefers-reduced-motion` aus.
+- **Kompakte Front:** Die Laufwerksfront ist 96 px hoch und rund 314 px breit
+  (Seitenverhältnis etwa 3,3 : 1); der Diskettenschlitz nimmt 60 % der Breite
+  ein und ist nur wenig breiter als die 172 × 74 px große Diskette. Karten,
+  Anzeigen und Knöpfe sind enger gesetzt; eine Karte ist rund 250–280 px hoch
+  statt bisher 330–350 px. Der Monitor bleibt dabei unverändert.
 
 Geprüft mit Headless-Chrome über `http://127.0.0.1` (1440 × 1100 und
 390 × 844), ohne JS-Fehler:
@@ -1339,10 +1344,10 @@ Geprüft mit Headless-Chrome über `http://127.0.0.1` (1440 × 1100 und
 |---|---|
 | Startzustand | DF0 und DF1 leer, Schlitz sichtbar leer, Diskette unsichtbar, „Auswerfen“/„Export“ deaktiviert; zwei echte LEDs innerhalb der Fronten, beide Fronten `aria-hidden`, GW-Karte unverändert |
 | Monitor-Look wechseln | Beige, Anthrazit, Hellgrau und Standard ändern `data-monitor` an `#crt` und `#panel-drives`; Radien, Etikettfarbe und Kopfzeile werden ohne Emulator-Neustart übernommen |
-| Echte ADF-Dateien | `hexlab.adf` in DF0 und `amospro-2.0.adf` in DF1 geladen: Diskette steckt zu gut drei Vierteln im Schlitz (21 von 94 px sichtbar), Etikett und Anzeige nennen den Dateinamen, Metadaten vorhanden, „Auswerfen“/„Export“ aktiv; Diskette endet innerhalb der Front |
+| Echte ADF-Dateien | `hexlab.adf` in DF0 und `amospro-2.0.adf` in DF1 geladen: Diskette steckt fast vollständig im Schlitz (53 von 74 px im Gehäuse, 21 px sichtbar), Etikett und Anzeige nennen den Dateinamen, Metadaten vorhanden, „Auswerfen“/„Export“ aktiv; Diskette endet innerhalb der 96-px-Front |
 | Etikett und lange Namen | Dateiname mit 90 Zeichen und langer Metatext: weder Karte noch Etikett laufen über; Name wird im schmalen Etikett einzeilig mit Auslassung gekürzt, die vollständige Anzeige bleibt darunter |
 | LED und Spur | `setLed` mit Lesen (DF0) und Schreiben (DF1): Laufwerks-LEDs und Monitor-LEDs zeigen grün/rot, die Spurzeile wechselt passend die Farbe |
-| Auswerfen | Nach dem Auswerfen wandert die Diskette sichtbar nach unten aus dem Schlitz (80 ms nach dem Klick bereits 38 px weiter unten), das Etikett bleibt währenddessen lesbar; danach blendet sie aus, „LEER“ erscheint verzögert, das Etikett wird nach 420 ms geleert und „Auswerfen“ ist deaktiviert |
+| Auswerfen | Nach dem Auswerfen wandert die Diskette sichtbar nach unten aus dem Schlitz (80 ms nach dem Klick bereits rund 21 px weiter unten, Unterkante bei 68 von 96 px), das Etikett bleibt währenddessen lesbar; danach blendet sie aus, „LEER“ erscheint verzögert, das Etikett wird nach 420 ms geleert und „Auswerfen“ ist deaktiviert |
 | Drag & Drop | `drag-over` legt die dunkle Ablagefläche mit Amber-Rahmen über die gesamte Karte; Text „ADF hier ablegen“ bleibt lesbar |
 | Schmale Fenster | 390 × 844 (Beige, DF0 mit `hexlab.adf`, DF1 leer): Karten 313 px breit, Bedienknöpfe umbrechen ohne Überlauf, Diskette und Etikett bleiben vollständig sichtbar |
 
