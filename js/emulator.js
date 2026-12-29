@@ -523,6 +523,64 @@ function A500Emulator() {
 	this.getInfo = function() { return inf; };
 	this.isRunning = isRunning;
 
+	/*---------------------------------------------------------------*/
+	/* Debugger (SAE-Patch P3): kapselt nur sae.debug*, sonst null/false */
+
+	function debugApi() {
+		return (sae && typeof sae.debugGetRegisters === "function") ? sae : null;
+	}
+
+	this.isDebugSupported = function() {
+		return debugApi() !== null;
+	};
+
+	this.getDebugRegisters = function() {
+		var s = debugApi();
+		return s ? s.debugGetRegisters() : null;
+	};
+
+	this.getDebugState = function() {
+		var s = debugApi();
+		return s ? s.debugGetState() : null;
+	};
+
+	this.isDebugHalted = function() {
+		var s = debugApi();
+		return !!(s && s.debugIsHalted && s.debugIsHalted());
+	};
+
+	this.readMemory = function(addr, len) {
+		var s = debugApi();
+		return s ? s.debugReadMemory(addr, len) : null;
+	};
+
+	this.writeMemory = function(addr, bytes) {
+		var s = debugApi();
+		return s ? s.debugWriteMemory(addr, bytes) : null;
+	};
+
+	this.disassemble = function(addr, count) {
+		var s = debugApi();
+		return s ? s.debugDisassemble(addr, count) : null;
+	};
+
+	this.setDebugBreakpoints = function(addrs) {
+		var s = debugApi();
+		if (!s) return false;
+		s.debugSetBreakpoints(addrs || []);
+		return true;
+	};
+
+	this.debugStep = function() {
+		var s = debugApi();
+		return s ? s.debugStep() : false;
+	};
+
+	this.debugContinue = function() {
+		var s = debugApi();
+		return s ? s.debugContinue() : false;
+	};
+
 	this.getAudioApi = function() {
 		return currentAudioApi === SAEC_Config_Audio_API_AudioWorklet ? "worklet" : "script";
 	};

@@ -1959,6 +1959,11 @@ function SAEO_CPU() {
 			try {
 				while (!exit) {
 					regs.instruction_pc = getPC();
+					/* A500 Lab, Patch P3: Haltepunkt/Einzelschritt vor der Instruktion. */
+					if (SAED_debug_break !== null && SAED_debug_break(regs.instruction_pc)) {
+						exit = true;
+						break;
+					}
 					regs.opcode = regs.ir;
 
 					SAER.events.do_cycles(cpu_cycles);
@@ -1994,6 +1999,10 @@ function SAEO_CPU() {
 			try {
 				while (!exit) {
 					regs.instruction_pc = getPC();
+					if (SAED_debug_break !== null && SAED_debug_break(regs.instruction_pc)) {
+						exit = true;
+						break;
+					}
 					regs.opcode = regs.irc;
 
 					SAER.events.do_cycles(cpu_cycles);
@@ -2028,6 +2037,10 @@ function SAEO_CPU() {
 			try {
 				while (!exit) {
 					regs.instruction_pc = getPC();
+					if (SAED_debug_break !== null && SAED_debug_break(regs.instruction_pc)) {
+						exit = true;
+						break;
+					}
 					//regs.opcode = getInst16_default(0);
 					regs.opcode = nextInst16_default();
 					SAER.events.do_cycles(cpu_cycles);

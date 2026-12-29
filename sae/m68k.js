@@ -46,6 +46,7 @@ function SAEO_M68K() {
 
 	var haltloop_prevvpos = false;
 	var prevtime = false;
+	var pause_timer = false; /* A500 Lab, Patch P3: laufender Pause-Poll-Timer */
 
 	/*-----------------------------------------------------------------------*/
 
@@ -195,10 +196,29 @@ function SAEO_M68K() {
 			SAER.paused = false;
 		}
 
-		if (SAER.paused)
-			setTimeout(function() { SAER.m68k.m68k_pause(); }, 500);
-		else
+		if (SAER.paused) {
+			pause_timer = setTimeout(function() { pause_timer = false; SAER.m68k.m68k_pause(); }, 500);
+		} else {
+			pause_timer = false;
 			setTimeout(function() { SAER.m68k.m68k_cycle(0, 0); }, 0);
+		}
+	}
+
+	/* A500 Lab, Patch P3: sofortiges Wiederanlaufen aus der Pause (Debugger).
+	   Bricht den 500-ms-Pause-Poll ab, damit keine zweite m68k_cycle-Kette entsteht. */
+	this.m68k_debugResume = function() {
+		if (!SAER.running || !SAER.paused)
+			return false;
+		if (pause_timer !== false) {
+			clearTimeout(pause_timer);
+			pause_timer = false;
+		}
+		SAEV_command = 0;
+		SAER.pause_program(0);
+		SAER.paused = false;
+		prevtime = false;
+		SAER.m68k.m68k_cycle(0, 0);
+		return true;
 	}
 
 	this.m68k_cycle = function(hardboot, startup) {

@@ -9,11 +9,108 @@
 |-------|-------|----------|
 | 2026-12-27 | `sae/audio.js` | **P1 (durch P2 abgelöst):** `process_sound_buffer_scriptprocessor()` fing beim Start Ausreißer des gleitenden Mittelwerts ab (verhinderte `RangeError` in `cacheread()`). |
 | 2026-12-28 | `sae/audio.js` | **P2:** ScriptProcessor-Pfad (`file://`) liest mit fester Resampling-Rate (wie der Worklet-Pfad) und regelt den Puffer-Füllstand über `docorrection()` (Bildrate). Beseitigt das Tonhöhen-Wobble; P1 wird dadurch gegenstandslos. |
+| 2026-12-29 | `sae/cpu.js`, `sae/m68k.js`, `sae/memory.js`, `sae/amiga.js` | **P3:** Debug-Schnittstelle (Register, seiteneffektfreier RAM-/ROM-Zugriff, Disassembler, Breakpoints, Einzelschritt, sofortiges Wiederanlaufen). Standardmäßig wirkungslos. |
 
 Alle Anpassungen der Oberfläche liegen außerhalb von `sae/` (in `js/`).
-`sae/audio_worklet.js` und die übrigen SAE-Dateien sind unverändert.
+`sae/audio_worklet.js`, `sae/disassembler.js` und die übrigen SAE-Dateien sind
+unverändert. (Der Debug-Patch heißt **P3**, weil P1/P2 bereits durch die
+Audio-Patches belegt sind; im ursprünglichen Debugger-Plan hieß er noch P2.)
 
-## P2 (aktuell) – `sae/audio.js`: Tonhöhen-Wobble im ScriptProcessor-Pfad
+## P3 – Debug-Schnittstelle (`cpu.js`, `m68k.js`, `memory.js`, `amiga.js`)
+
+**Zweck:** Der Reiter „Debugger“ in A500 Lab braucht Register, einen
+seiteneffektfreien Speicherzugriff, Disassemblierung sowie Haltepunkte und
+Einzelschritte. Die öffentliche API steckt ausschließlich in
+`ScriptedAmigaEmulator` (`sae/amiga.js`); die Oberfläche spricht nur über
+`js/emulator.js` mit ihr. Der Patch ändert nichts am normalen Emulationsablauf,
+solange der Debugger nicht genutzt wird.
+
+**`sae/cpu.js`** – In den drei Interpreter-Schleifen (`runPrefetch000`,
+`runPrefetch020`, `runNormal`) steht am Anfang der Instruktionsschleife nach
+`regs.instruction_pc = getPC()`:
+
+```js
+if (SAED_debug_break !== null && SAED_debug_break(regs.instruction_pc)) {
+    exit = true;
+    break;
+}
+```
+
+`SAED_debug_break` (deklariert in `amiga.js`, Standard `null`) wird nur gesetzt,
+während Breakpoints existieren oder ein Einzelschritt läuft. Ohne Debugger
+bleibt es bei einem `null`-Vergleich je Instruktion, sonst bei einem
+Funktionsaufruf.
+
+**`sae/amiga.js`** – Globale Variable `SAED_debug_break` (im Konstruktor auf
+`null` zurückgesetzt) und der Debug-Zustand je Instanz: Breakpoint-Liste,
+Schrittbudget, „aktuellen PC einmal überspringen“, Haltegrund/-adresse. Der Hook
+`debugBreakHook` prüft Breakpoints und Einzelschritt; bei Treffer setzt er
+`SAEV_command = SAEC_command_Pause` und liefert `true`, sodass die CPU-Schleife
+verlassen wird. Der folgende Tick läuft in den bestehenden `m68k_pause`-Pfad
+(`paused = true`, `pause_program(1)`, `paused`-Hook) – Pause-Zustand, Ton und
+Laufwerk der Oberfläche bleiben konsistent. Bricht jemand die Pause auf dem
+normalen Weg (`SAEV_command = Resume`, z. B. Strg+P) ab, verwirft
+`pause_program(0)` einen offenen Debug-Schritt/Haltegrund.
+
+Neue Methoden auf `ScriptedAmigaEmulator`:
+
+- `debugGetRegisters()` – Momentaufnahme (D0–D7, A0–A7, PC, SR samt Flags,
+  USP/ISP/MSP, IRC, Opcode, `stopped`); `null`, wenn der Emulator nicht läuft.
+- `debugGetState()`, `debugIsHalted()` – Lauf-/Pausezustand, Haltegrund
+  (`"breakpoint"`/`"step"`), Halteadresse, Breakpoints.
+- `debugReadMemory(addr, len)` – `Uint8Array` oder `null`.
+- `debugWriteMemory(addr, bytes)` – nur im Haltezustand und nur in RAM;
+  `{ ok }` bzw. `{ ok: false, reason: "rom" | "io" | "unmapped" | "not_paused" | ... }`.
+- `debugDisassemble(addr, count)` – `{ ok, entries: [{ addr, words, text, size }], truncated }`.
+- `debugSetBreakpoints(addrs)`, `debugStep()`, `debugContinue()`.
+
+**Disassembler:** `debugDisassemble` nutzt die bereits in `SAEO_CPU`
+vorhandenen Funktionen der laufenden CPU-Instanz (`getConfig_da()`,
+`disassemble()`), die deren für das aktive Modell (68000) aufgebauten
+Befehlstabellen verwenden. Dafür wird der Puffer über `config_da.code` mit den
+über `debugRead` gelesenen Bytes gefüllt. Ein zweites `SAEO_CPU`-Objekt oder
+das Nachladen von `sae/disassembler.js` ist nicht nötig: Letzteres deklariert
+`SAEE_*`/`SAEO_Error` ein zweites Mal (Syntaxfehler neben `amiga.js`), und
+`new SAEO_CPU()` würde globale Funktionszeiger (`SAER_CPU_getPC` …) auf die
+neue Instanz umbiegen. `config_da.reloc = false`, weil die
+Disassembler-Logik mit einem 0-basierten Puffer rechnet und PC-relative Ziele
+sonst relativ zum Listing-Anfang statt zur echten Adresse erschienen.
+
+**`sae/m68k.js`** – Der 500-ms-Pause-Poll merkt sich seinen Timer
+(`pause_timer`). Neu ist `m68k_debugResume()`: bricht den Poll ab (sonst
+entstünde eine zweite `m68k_cycle`-Kette), setzt `SAEV_command = 0`, ruft
+`pause_program(0)`, setzt `paused = false` und `prevtime = false` und stößt
+`m68k_cycle(0, 0)` sofort an. `debugStep()`/`debugContinue()` reagieren damit
+ohne die bis zu 500 ms des normalen Polls; der normale Pause-/Resume-Pfad
+bleibt unverändert.
+
+**`sae/memory.js`** – `debugRead(addr, len)` und `debugWrite(addr, bytes)`
+arbeiten direkt auf den `baseaddr`-Arrays der aktiven Speicher-Map und nur für
+eine Whitelist von Bank-Labels (Offset wie in den `get8`-Routinen über
+`addr & mask`, bei `rom_a8` über `addr - bank.start`):
+
+- lesbar: `chip`, `bogo`, `fast`, `fast2`, `z3`, `z3_2`, `kick`, `rom_e0`,
+  `rom_f0`, `rom_a8`, `custmem1`, `custmem2`, `ramsey_low`, `ramsey_high`,
+  `25bitmem`;
+- beschreibbar (nur RAM): dieselbe Liste ohne die ROM-Bänke.
+
+I/O- und Dummy-Bänke (Custom-Chips `$DFF000`, CIA, RTC …) werden nie über ihre
+Lese-/Schreib-Handler angesprochen: Lesen liefert `null`, Schreiben lehnt mit
+`"io"`/`"rom"`/`"unmapped"` ab; geschrieben wird alles oder nichts. Ohne
+aktive Overlay-/Bank-Zuordnung (z. B. Kick-ROM-Overlay bei `$000000`) gilt
+ebenfalls die aktive Map – ein Schreibversuch dorthin wird als ROM abgelehnt.
+
+**Nicht geändert:** `sae/disassembler.js`, `sae/audio.js` (P2) und die übrigen
+SAE-Dateien; `sae/VERSION` nennt P3 zusätzlich in der Umfangszeile. Der Kernel
+bleibt unter GPL-2.0-or-later; die Änderungen stehen unter derselben Lizenz wie
+das übrige Projekt.
+
+**Rückbau:** Sollte Upstream eine eigene Debug-Schnittstelle bieten, können die
+Hook-Prüfungen in `cpu.js`, `m68k_debugResume`, `debugRead`/`debugWrite` und
+die `debug*`-Methoden in `amiga.js` gemeinsam entfernt und `js/emulator.js`
+sowie `js/ui/debugger.js` auf die Upstream-API umgestellt werden.
+
+## P2 (durch P3 ergänzt) – `sae/audio.js`: Tonhöhen-Wobble im ScriptProcessor-Pfad
 
 **Symptom:** Beim Start über `file://` (dort blockiert der Browser
 `audioWorklet.addModule("sae/audio_worklet.js")`, SAE nutzt deshalb den

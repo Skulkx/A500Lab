@@ -49,7 +49,7 @@ js/app.js            Start und Verdrahtung
 js/emulator.js       einzige Schicht, die SAE anspricht
 js/rom-kickslop.js   ROM als Base64 (generiert)
 js/storage.js        IndexedDB
-js/ui/               monitor.js, drives.js, controls.js, debug.js
+js/ui/               monitor.js, drives.js, controls.js, debug.js, debugger.js
 sae/                 Kern, möglichst unverändert
 tools/embed-rom.py   erzeugt js/rom-kickslop.js aus der .rom
 licenses/
@@ -88,8 +88,8 @@ Jede Phase endet mit lauffähigem Stand, Commit und kurzem Testprotokoll. Erst b
 
 ### Phase 5: Debugger (optional)
 - [x] Zuerst nur analysieren: Wie kommt man an CPU-Register und Speicher?
-- [ ] Änderungsvorschlag an SAE vorlegen und **Freigabe abwarten** (Plan: [debugger-plan.md](debugger-plan.md))
-- [ ] Register-Ansicht, Hex-Viewer, Disassembler (`sae/disassembler.js` prüfen)
+- [x] Änderungsvorschlag an SAE vorlegen und **Freigabe abwarten** (Plan: [debugger-plan.md](debugger-plan.md)); freigegeben und als Patch P3 umgesetzt (ein Upstream-Issue/PR ist optional)
+- [x] Register-Ansicht, Hex-Viewer, Disassembler, Breakpoints, Einzelschritt, RAM-Schreiben (siehe [debugger.md](debugger.md))
 
 ## 8. Arbeitsregeln während der Entwicklung
 - Vor dem Coden den SAE-Quellcode lesen, keine API erraten.

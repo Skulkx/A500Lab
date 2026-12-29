@@ -277,6 +277,11 @@ const SAEC_info = (function() {
 var SAEV_spcflags = 0;
 var SAEV_command = 0;
 
+/* A500 Lab, Patch P3: Haltepunkt-/Schritt-Hook der CPU-Schleifen (cpu.js).
+   null = inaktiv (kein Aufruf, nur der Vergleich in der Schleife).
+   Wird ausschliesslich von der Debug-Schnittstelle dieses Objekts gesetzt. */
+var SAED_debug_break = null;
+
 /*---------------------------------*/
 /* global functions */
 
@@ -376,6 +381,16 @@ function ScriptedAmigaEmulator() {
 	this.running = false;
 	this.paused = false;
 
+	/* Debugger-Zustand (Patch P3) */
+	SAED_debug_break = null;
+	var debugBreakpoints = [];
+	var debugBpMap = Object.create(null);
+	var debugStepLeft = null;      /* null = kein Einzelschritt; 0 = Ziel erreicht, 1 = eine Instruktion laeuft */
+	var debugIgnorePc = null;      /* Haltepunkt am aktuellen PC einmal ueberspringen */
+	var debugHaltReason = null;    /* null | "breakpoint" | "step" */
+	var debugHaltAddr = null;
+	var debugResuming = false;     /* true waehrend m68k_debugResume() (externer Resume darf Zustand nicht loeschen) */
+
 	/*-----------------------------------------------------------------------*/
 
 	this.dump = function () {
@@ -448,6 +463,11 @@ function ScriptedAmigaEmulator() {
 
 		if (typeof SAEV_config.hook.event.paused === "function")
 			SAEV_config.hook.event.paused(p);
+
+		/* Wird die Pause auf dem normalen Weg (SAEV_command = Resume) beendet,
+		   einen eventuell noch offenen Debug-Schritt/Haltegrund verwerfen. */
+		if (!p && !debugResuming)
+			debugResetRunState();
 	}
 
 	/*---------------------------------*/
@@ -685,6 +705,248 @@ function ScriptedAmigaEmulator() {
 	this.markDiskSaved = function(unit) {
 		if (this.running)
 			this.disk.clearModified(unit);
+	};
+
+	/*-----------------------------------------------------------------------*/
+	/* Debugger-Schnittstelle (A500 Lab, Patch P3)
+	   Zustand (Breakpoints, Schritt, Haltegrund) lebt hier; die CPU-Schleife in
+	   cpu.js ruft debugBreakHook ueber SAED_debug_break auf, solange er aktiv ist. */
+
+	function debugUpdateHook() {
+		SAED_debug_break = (debugBreakpoints.length > 0 || debugStepLeft !== null) ? debugBreakHook : null;
+	}
+
+	function debugResetRunState() {
+		debugStepLeft = null;
+		debugIgnorePc = null;
+		debugHaltReason = null;
+		debugHaltAddr = null;
+		debugUpdateHook();
+	}
+
+	function debugHalt(reason, pc) {
+		debugHaltReason = reason;
+		debugHaltAddr = pc >>> 0;
+		SAEV_command = SAEC_command_Pause;
+	}
+
+	/* Wird vor jeder Instruktion aufgerufen (nur wenn SAED_debug_break gesetzt ist).
+	   true = CPU-Schleife verlassen; der naechste Tick laeuft in den normalen
+	   m68k_pause-Pfad (paused = true, pause_program(1), paused-Hook). */
+	function debugBreakHook(pc) {
+		pc = pc >>> 0;
+		if (SAEV_command !== 0)
+			return false;
+
+		var ignored = false;
+		if (debugIgnorePc !== null) {
+			if (debugIgnorePc === pc)
+				ignored = true;
+			debugIgnorePc = null;
+		}
+		if (!ignored && debugBpMap[pc]) {
+			debugHalt("breakpoint", pc);
+			return true;
+		}
+		if (debugStepLeft !== null) {
+			if (debugStepLeft === 0) {
+				debugHalt("step", pc);
+				return true;
+			}
+			debugStepLeft--;
+		}
+		return false;
+	}
+
+	function debugResumeNow() {
+		debugResuming = true;
+		try {
+			return SAER.m68k.m68k_debugResume();
+		} finally {
+			debugResuming = false;
+		}
+	}
+
+	/* Momentaufnahme der CPU-Register; null, wenn der Emulator nicht laeuft. */
+	this.debugGetRegisters = function() {
+		var r = SAER_CPU_regs;
+		if (!SAER.running || !r)
+			return null;
+		var intmask = r.intmask & 7;
+		var sr = ((r.t1 ? 1 : 0) << 15) | ((r.t0 ? 1 : 0) << 14) | ((r.s ? 1 : 0) << 13) |
+			((r.m ? 1 : 0) << 12) | (intmask << 8) |
+			((r.x ? 1 : 0) << 4) | ((r.n ? 1 : 0) << 3) | ((r.z ? 1 : 0) << 2) |
+			((r.v ? 1 : 0) << 1) | (r.c ? 1 : 0);
+		/* Wie cpu.dump(): der aktive Stackpointer steckt in a[7], nicht immer
+		   in usp/isp (nach Reset ist z. B. isp noch 0, a[7] aber der Initial-SSP). */
+		var usp = r.s ? (r.usp >>> 0) : (r.a[7] >>> 0);
+		var isp = (r.s && !r.m) ? (r.a[7] >>> 0) : (r.isp >>> 0);
+		var msp = (r.s && r.m) ? (r.a[7] >>> 0) : (r.msp >>> 0);
+		return {
+			d: Array.prototype.slice.call(r.d),
+			a: Array.prototype.slice.call(r.a),
+			pc: SAER_CPU_getPC() >>> 0,
+			sr: sr >>> 0,
+			flags: {
+				t: !!r.t1, t0: !!r.t0, s: !!r.s, ipl: intmask,
+				x: !!r.x, n: !!r.n, z: !!r.z, v: !!r.v, c: !!r.c
+			},
+			usp: usp,
+			isp: isp,
+			msp: msp,
+			vbr: r.vbr >>> 0,
+			irc: r.irc & 0xffff,
+			opcode: r.opcode & 0xffff,
+			stopped: !!(SAER.m68k && SAER.m68k.stopped),
+			halted: (SAER.m68k && SAER.m68k.halted) || 0
+		};
+	};
+
+	this.debugGetState = function() {
+		return {
+			running: !!SAER.running,
+			paused: !!SAER.paused,
+			haltReason: debugHaltReason,
+			haltAddr: debugHaltAddr,
+			breakpoints: debugBreakpoints.slice()
+		};
+	};
+
+	this.debugIsHalted = function() {
+		return !!(SAER.running && SAER.paused &&
+			(debugHaltReason === "breakpoint" || debugHaltReason === "step"));
+	};
+
+	/* Seiteneffektfreies Lesen aus RAM/ROM; null, wenn der Bereich (teilweise)
+	   nicht lesbar ist oder der Emulator nicht laeuft. */
+	this.debugReadMemory = function(addr, len) {
+		if (!SAER.running || !SAER.memory || typeof SAER.memory.debugRead !== "function")
+			return null;
+		return SAER.memory.debugRead(addr, len);
+	};
+
+	/* Schreiben nur in RAM und nur im Haltezustand. { ok, reason? } */
+	this.debugWriteMemory = function(addr, bytes) {
+		if (!SAER.running || !SAER.paused)
+			return { ok: false, reason: "not_paused" };
+		if (!SAER.memory || typeof SAER.memory.debugWrite !== "function")
+			return { ok: false, reason: "internal" };
+		return SAER.memory.debugWrite(addr, bytes);
+	};
+
+	/* Disassembliert ab addr. Nutzt die vorhandene Disassembler-Logik der
+	   laufenden CPU-Instanz (deren Befehlstabellen fuer das aktive Modell, also
+	   68000, aufgebaut sind). So wird weder ein zweites SAEO_CPU-Objekt noch
+	   sae/disassembler.js benoetigt; dessen globale const-Deklarationen wuerden
+	   ohnehin mit amiga.js kollidieren. */
+	this.debugDisassemble = function(addr, count) {
+		if (!SAER.running)
+			return { ok: false, reason: "not_running", entries: [] };
+		addr = addr >>> 0;
+		count = count | 0;
+		if (count <= 0) count = 10;
+		if (count > 64) count = 64;
+		var maxLen = count * 10; /* laengste 68000-Instruktion: 5 Woerter */
+		var avail = maxLen;
+		var bytes = SAER.memory.debugRead(addr, maxLen);
+		if (bytes === null) {
+			avail = 0;
+			while (avail < maxLen) {
+				if (SAER.memory.debugRead((addr + avail) >>> 0, 1) === null)
+					break;
+				avail++;
+			}
+			if (avail < 2)
+				return { ok: false, reason: "unreadable", entries: [] };
+			bytes = SAER.memory.debugRead(addr, avail);
+		}
+		var cpu = SAER.cpu;
+		if (!cpu || typeof cpu.getConfig_da !== "function" || typeof cpu.disassemble !== "function")
+			return { ok: false, reason: "internal", entries: [] };
+
+		var code = "";
+		var padded = avail + 10; /* genug Nullbytes fuer die letzte (evtl. abgeschnittene) Instruktion */
+		for (var i = 0; i < padded; i++)
+			code += String.fromCharCode(i < avail ? bytes[i] : 0);
+
+		var cfg = cpu.getConfig_da();
+		cfg.code = code;
+		cfg.offset = 0;
+		cfg.limit = Math.min(count, Math.max(1, Math.floor(avail / 2)));
+		cfg.radix = 16;
+		cfg.prefx = "$";
+		cfg.width = 0;
+		/* reloc=false: PC-relative Ziele erscheinen als Versatz(pc) statt als
+		   absolute Adresse relativ zum Listing-Anfang (die Disassembler-Logik
+		   rechnet mit einem 0-basierten Puffer). */
+		cfg.reloc = false;
+
+		var out;
+		try {
+			out = cpu.disassemble();
+		} catch (e) {
+			return { ok: false, reason: "internal", entries: [] };
+		}
+		var entries = [];
+		for (i = 0; i < out.length; i++) {
+			var rel = out[i][0] >>> 0;
+			var allWords = out[i][1];
+			var wordCount = out[i][2];
+			if (wordCount <= 0 || rel + wordCount * 2 > avail)
+				break;
+			var ws = [];
+			for (var j = 0; j < wordCount; j++)
+				ws.push(allWords[j] & 0xffff);
+			entries.push({ addr: (addr + rel) >>> 0, words: ws, text: out[i][3], size: wordCount * 2 });
+		}
+		if (!entries.length)
+			return { ok: false, reason: "unreadable", entries: [] };
+		return { ok: true, entries: entries, truncated: entries.length < count };
+	};
+
+	/* Breakpoints uebernehmen (Adressen werden als 32-Bit-Werte normalisiert). */
+	this.debugSetBreakpoints = function(addrs) {
+		debugBreakpoints = [];
+		debugBpMap = Object.create(null);
+		if (addrs && addrs.length) {
+			for (var i = 0; i < addrs.length; i++) {
+				var a = Number(addrs[i]) >>> 0;
+				if (!debugBpMap[a]) {
+					debugBpMap[a] = true;
+					debugBreakpoints.push(a);
+				}
+			}
+		}
+		debugBreakpoints.sort(function(x, y) { return x - y; });
+		debugUpdateHook();
+		return debugBreakpoints.slice();
+	};
+
+	/* Einen Befehl ausfuehren, dann wieder anhalten. Nur im Haltezustand. */
+	this.debugStep = function() {
+		if (!SAER.running || !SAER.paused)
+			return false;
+		debugIgnorePc = SAER_CPU_getPC() >>> 0;
+		debugStepLeft = 1;
+		debugHaltReason = null;
+		debugHaltAddr = null;
+		debugUpdateHook();
+		return debugResumeNow();
+	};
+
+	/* Laufen lassen; ein Haltepunkt am aktuellen PC wird einmal uebersprungen. */
+	this.debugContinue = function() {
+		if (!SAER.running || !SAER.paused)
+			return false;
+		if (debugHaltReason === "breakpoint" || debugHaltReason === "step")
+			debugIgnorePc = SAER_CPU_getPC() >>> 0;
+		else
+			debugIgnorePc = null;
+		debugStepLeft = null;
+		debugHaltReason = null;
+		debugHaltAddr = null;
+		debugUpdateHook();
+		return debugResumeNow();
 	};
 
 	this.getDiskInfo = function(di, unit) {

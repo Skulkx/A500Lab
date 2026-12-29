@@ -1,9 +1,10 @@
 # Phase 5 – Debugger: Analyse (nur Untersuchung, keine Umsetzung)
 
-**Stand:** Analyse abgeschlossen. Es wurde **nichts** für den Debugger
-implementiert und **kein** Patch an SAE vorgenommen. Ein Änderungsvorschlag
-liegt unten; die Umsetzung wartet auf Freigabe (siehe [Auftrag](auftrag.md), Phase 5).
-Der ausgearbeitete Umsetzungsplan steht in [debugger-plan.md](debugger-plan.md).
+**Stand:** Analyse abgeschlossen (28.12.2026); die Umsetzung ist inzwischen
+erfolgt (29.12.2026): siehe [Debugger-Doku](debugger.md) und
+[debugger-plan.md](debugger-plan.md). Der SAE-Patch ist als **P3** in
+`sae/PATCHES.md` dokumentiert; der Text unten beschreibt die ursprüngliche
+Analyse und den Vorschlag.
 
 ## Fragen
 

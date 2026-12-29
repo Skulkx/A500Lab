@@ -1,8 +1,19 @@
 # Phase 5 – Debugger: Umsetzungsplan (zur späteren Implementierung)
 
-**Stand:** 28.12.2026. Geplant, **nicht umgesetzt**. Grundlage ist die
+**Stand:** 29.12.2026, **umgesetzt** (siehe [Debugger-Doku](debugger.md),
+[Testprotokoll](testprotokoll.md) und `sae/PATCHES.md`). Grundlage ist die
 [Debugger-Analyse](debugger-analyse.md). Der Plan beschreibt Zielbild,
 SAE-Patch, Oberfläche, Tests und offene Entscheidungen.
+
+> **Umsetzungshinweis:** Der SAE-Patch heißt in `sae/PATCHES.md` **P3** (P1/P2
+> sind die Audio-Patches); im Plan unten steht noch „P2“. Der Disassembler
+> nutzt die Befehlstabellen der laufenden CPU-Instanz statt eines zweiten
+> `SAEO_CPU`-Objekts; `sae/disassembler.js` wird deshalb nicht geladen.
+> Zusätzlich zu den unten genannten Methoden liefert `debugGetState()`/
+> `debugIsHalted()` den Haltegrund (Breakpoint/Schritt) für die Statusanzeige.
+> Die vier offenen Entscheidungen aus Abschnitt 6 sind wie empfohlen
+> entschieden (Patch freigegeben, RAM-Schreiben enthalten, eigener Reiter,
+> Breakpoints nur für die Seitensitzung).
 
 ## 1. Zielbild
 
@@ -31,7 +42,7 @@ Anbindung ausschließlich über `js/emulator.js`.
 
 ## 3. Architektur
 
-### 3.1 SAE-Patch P2 „Debug-Schnittstelle“ (Freigabe nötig)
+### 3.1 SAE-Patch P3 „Debug-Schnittstelle“ (freigegeben und umgesetzt; im ursprünglichen Plan „P2“)
 
 Klein, dokumentiert, standardmäßig wirkungslos (kein Overhead, wenn der
 Debugger aus ist):
@@ -42,7 +53,7 @@ Debugger aus ist):
 | `sae/m68k.js` | Pause-Timer merken und `m68k_debugResume()` ergänzen: `SAEV_command = 0`, `pause_program(0)`, `paused = false`, `prevtime = false`, dann `m68k_cycle(0, 0)` sofort anstoßen. „Schritt“/„Weiter“ reagieren damit ohne die bis zu 500 ms Pause-Poll-Latenz; der normale Pause-Pfad bleibt unverändert. |
 | `sae/memory.js` | `debugRead(addr, len)` und `debugWrite(addr, bytes)`: lesen nur aus RAM/ROM-Bänken (Whitelist: Chip-, Slow-/Fast-RAM, Kick-ROM) über deren `baseaddr`/`mask`, schreiben nur in RAM-Bänke; I/O- und unmappte Bereiche werden als „nicht lesbar“ gekennzeichnet statt Seiteneffekte auszulösen. |
 | `sae/amiga.js` | Öffentliche Methoden auf `ScriptedAmigaEmulator`: `debugGetRegisters()`, `debugReadMemory(addr, len)`, `debugWriteMemory(addr, bytes)`, `debugDisassemble(addr, count)`, `debugSetBreakpoints([addr…])`, `debugStep()`, `debugContinue()`. Breakpoint-/Step-Zustand (Breakpoint-Liste, Step-Budget, „einmal am Haltepunkt überspringen“) lebt hier. Disassembler-Instanz wird lazy erzeugt, mit Speichern/Wiederherstellen von `SAER_CPU_regs`. |
-| `sae/PATCHES.md`, `sae/VERSION` | P2 dokumentieren. |
+| `sae/PATCHES.md`, `sae/VERSION` | P3 dokumentieren. |
 
 **Halte-Mechanik:** Trifft ein Breakpoint oder ist der Schritt fertig, setzt
 der Hook `SAEV_command = SAEC_command_Pause` und lässt die CPU-Schleife

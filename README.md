@@ -19,6 +19,9 @@ externen Schriften, keine Telemetrie, kein `fetch()` für lokale Dateien.
   Vollbild mit CRT-Effekten, deutsche Fehlermeldungen.
 - **Labor:** anklickbares A500-Mainboard, serielle Konsole mit
   Host-COM-Durchleitung, Kickstart-ROM-Auswahl (eigene ROMs oder AROS).
+- **Debugger:** eigener Reiter mit Registern, Disassembler, Hex-Viewer,
+  Breakpoints, Einzelschritt und RAM-Schreiben (Details:
+  [docs/debugger.md](docs/debugger.md)).
 - **Extras:** Laufwerksgeräusche aus dem WinUAE/FS-UAE-Soundsatz und ein
   echtes Diskettenlaufwerk am Greaseweazle-Adapter als ADF-Quelle/-Ziel.
 - **Offline:** reines HTML/CSS/JS ohne Build und Framework – läuft per
@@ -159,6 +162,19 @@ Tests gebraucht, nicht zum Betrieb.
   Host-Port, Host-Eingaben landen in der Warteschlange für `serial.device`.
   Ist die API nicht verfügbar, bleiben die Knöpfe deaktiviert und ein Hinweis
   erscheint; die Konsole selbst funktioniert immer.
+- **Debugger** (Reiter „Debugger“): Status mit Haltegrund (läuft / Pause /
+  Breakpoint bei `$…` / Schritt) und Knöpfen **Pause/Weiter**, **Schritt**,
+  **Weiter bis Breakpoint**. Breakpoints lassen sich schon vor dem Start setzen
+  und bleiben über Emulator-Neustarts innerhalb der Seitensitzung erhalten.
+  Dazu Register (D0–D7, A0–A7, PC, SR mit Flags T/S/IPL/X/N/Z/V/C, USP/ISP,
+  IRC, Opcode, stopped), Disassembler ab PC oder freier Adresse (PC-Zeile
+  markiert) und ein Hex-Viewer (8×16 Bytes mit ASCII-Spalte, 128-Byte-Seiten).
+  Klicks auf A-Register/USP/ISP springen im Hex-Viewer zur Adresse, ein Klick
+  auf PC lässt den Disassembler wieder dem PC folgen. I/O- und unbelegte
+  Bereiche zeigt der Viewer als „nicht lesbar“ (keine I/O-Seiteneffekte); im
+  Haltezustand lassen sich Hex-Bytes in RAM schreiben, Schreibversuche nach
+  ROM/I/O werden mit Meldung abgelehnt. Bedienung, Schnittstelle und Grenzen:
+  [docs/debugger.md](docs/debugger.md).
 
 ## Stand der Umsetzung
 
@@ -168,7 +184,7 @@ Tests gebraucht, nicht zum Betrieb.
 | 2 | Bedienung: DF0/DF1, Drag & Drop, LEDs, Spur, Pause, Ton, Vollbild, Maus/Tastatur/Joystick, Fehlermeldungen | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren, Fallback ohne IndexedDB | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
 | 4 | Labor: CRT-Monitor mit abschaltbaren Effekten, A500-Mainboard-SVG mit Chips und Erklärtexten, serielle Konsole, Offline-Nachweis | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
-| 5 | Debugger (optional): Analyse/Änderungsvorschlag an SAE, Register, Hex-Viewer, Disassembler | nur Analyse: [Debugger-Analyse](docs/debugger-analyse.md); Umsetzung zurückgestellt, Plan: [Debugger-Plan](docs/debugger-plan.md) |
+| 5 | Debugger (optional): Register, Disassembler, Hex-Viewer, Breakpoints, Einzelschritt, RAM-Schreiben (SAE-Patch P3) | umgesetzt, siehe [Debugger-Doku](docs/debugger.md), [Analyse](docs/debugger-analyse.md), [Plan](docs/debugger-plan.md) und [Testprotokoll](docs/testprotokoll.md) |
 | Erweiterungen | CRT-Effekte im Vollbild, Kickstart-ROM-Auswahl (Original/AROS), mehrere Joysticks, COM-Port-Terminal + Host-Passthrough | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Nachbesserungen“ |
 | Erweiterungen 2 | Aufgenommene Laufwerksgeräusche (WinUAE/FS-UAE), eigenes Laufwerk über Greaseweazle | umgesetzt, siehe Testprotokoll Abschnitte 9–11 |
 
@@ -253,8 +269,8 @@ Tests gebraucht, nicht zum Betrieb.
     nur LF-Zeilenenden; mit CRLF meldet Kickstart 1.3 `Unknown command` und
     Workbench/AMOS brechen mit Returncode 10 ab.
 - **Eigenes Laufwerk (Greaseweazle):** Das echte Laufwerk ist Quelle und Ziel
-  für ADF-Images, kein Echtzeit-Laufwerk: Der SAE-Kern bleibt unverändert und
-  arbeitet nur mit Disk-Images. Der Greaseweazle muss Firmware ≥ 0.31 im
+  für ADF-Images, kein Echtzeit-Laufwerk: Der SAE-Kern arbeitet nur mit
+  Disk-Images. Der Greaseweazle muss Firmware ≥ 0.31 im
   Normalmodus haben; unterstützt wird AmigaDOS-DD (80 Spuren, 2 Seiten,
   11 Sektoren). Fehlende Sektoren werden mit „-=[BAD SECTOR]=-“ gefüllt und
   gemeldet. Schreiben überschreibt die echte Diskette nach einer Rückfrage.
@@ -301,6 +317,7 @@ js/ui/library.js         ADF-Bibliothek (Liste, Einlegen, Export, Löschen)
 js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellungen
 js/ui/board.js           Mainboard-SVG: Chips und Erklärtexte
 js/ui/debug.js           serielle Konsole und Ereignisprotokoll
+js/ui/debugger.js        Debugger-Reiter (Register, Disassembler, Hex-Viewer, Breakpoints)
 sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
 tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom (optional --patch-note)
 tools/embed-sounds.py    erzeugt js/sounds-floppy.js aus den WinUAE/FS-UAE-WAVs
@@ -311,8 +328,9 @@ disks/amospro-2.0.adf    mitgelieferte AMOS-Professional-2.0-Diskette (AMOS MIT 
 licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt, AMOS-MIT.txt
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
+docs/debugger.md         Debugger: Bedienung, Schnittstelle, Patch P3, Grenzen
 docs/debugger-analyse.md Phase 5: Register-/Speicherzugriff, Vorschlag an SAE
-docs/debugger-plan.md    Phase 5: Umsetzungsplan fuer den Debugger (geplant)
+docs/debugger-plan.md    Phase 5: Umsetzungsplan (umgesetzt, historische Planung)
 docs/greaseweazle.md     Eigenes Laufwerk über Greaseweazle: Bedienung, Protokoll, Codec, Grenzen
 docs/auftrag.md          ursprüngliche Aufgabenbeschreibung (mit erledigten Phasen)
 docs/screenshot*.png     Bilder für diese README
@@ -370,8 +388,11 @@ gepatchten Hash.
   [`THIRD-PARTY.md`](THIRD-PARTY.md) nennen „Version 2 oder jede spätere
   Fassung“.
 - **SAE (Scripted Amiga Emulator):** GPL-2.0-or-later, Copyright (C) 2012
-  Rupert Hausberger. `sae/` ist bis auf den dokumentierten Patch P2 in
-  `sae/audio.js` unverändert (`sae/VERSION`, `sae/PATCHES.md`).
+  Rupert Hausberger. `sae/` ist bis auf die dokumentierten Patches P2
+  (`sae/audio.js`, Tonhöhen-Wobble) und P3 (Debug-Schnittstelle in `cpu.js`,
+  `m68k.js`, `memory.js`, `amiga.js`) unverändert (`sae/VERSION`,
+  `sae/PATCHES.md`). Die Änderungen stehen unter derselben Lizenz wie das
+  Gesamtprojekt.
 - **KickSlopStart:** MIT, Copyright (c) 2026 Thaolia; eingebettet ist ein
   eigener Build aus dem Quellstand v0.2.74 mit dem dokumentierten
   A500-Lab-Patch (Maus- und Tasten-Qualifier, `tools/patches/kickslopstart-relmouse.patch`),

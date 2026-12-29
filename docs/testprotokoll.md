@@ -362,12 +362,13 @@ und `start.sh 8092` (Git Bash unter Windows) liefern beide HTTP 200 auf
 
 ## Phase 5 – Debugger (optional)
 
-Nur Analyse, keine Umsetzung: [`debugger-analyse.md`](debugger-analyse.md)
-beschreibt, wie SAE intern CPU-Register (`SAER_CPU_regs`) und Speicher
-(`SAER_Memory_get32` …) zugänglich macht, was `sae/disassembler.js` leistet,
-und macht einen Änderungsvorschlag für eine öffentliche Debug-Schnittstelle in
-SAE. Es wurde kein Kern-Patch vorgenommen; die Umsetzung wartet auf Freigabe.
-Keine Tests, da nichts implementiert wurde.
+**Ursprünglicher Stand (28.12.2026):** Nur Analyse, keine Umsetzung.
+[`debugger-analyse.md`](debugger-analyse.md) beschreibt, wie SAE intern
+CPU-Register (`SAER_CPU_regs`) und Speicher (`SAER_Memory_get32` …) zugänglich
+macht, was `sae/disassembler.js` leistet, und macht einen Änderungsvorschlag
+für eine öffentliche Debug-Schnittstelle in SAE. Der ausgearbeitete Plan steht
+in [`debugger-plan.md`](debugger-plan.md). Die Umsetzung erfolgte am 29.12.2026
+– siehe den folgenden Abschnitt.
 
 ---
 
@@ -1105,3 +1106,86 @@ bestanden; Worklet-Pfad unter http weiterhin ohne Fehler.
   neu vermessen. Die Alt/AltGr-Ebene der KeyMap und tote Tasten sind nicht
   automatisiert getestet. Originale Kickstart-1.3- und Workbench-ADF-Tests
   nutzen eigene Testmedien außerhalb des Repositories.
+
+---
+
+## Phase 5 – Debugger: Umsetzung (29.12.2026)
+
+**Freigaben/Entscheidungen:** SAE-Patch freigegeben (keine nachteiligen
+Lizenzfolgen: Änderungen unter GPL-2.0-or-later wie das Gesamtprojekt, in
+`sae/PATCHES.md` dokumentiert); Umfang v1 inklusive RAM-Schreiben; eigener
+Reiter „Debugger“ in der Seitenleiste; Breakpoints nur für die Seitensitzung.
+
+**Umfang:**
+
+- **SAE-Patch P3** (`sae/cpu.js`, `sae/m68k.js`, `sae/memory.js`,
+  `sae/amiga.js`; Doku `sae/PATCHES.md`, Hinweis in `sae/VERSION`): Hook
+  `SAED_debug_break` in den drei CPU-Schleifen (Standard `null`),
+  `pause_timer` + `m68k_debugResume()` für sofortiges Weiterlaufen,
+  seiteneffektfreies `debugRead`/`debugWrite` per Bank-Whitelist,
+  `debug*`-Methoden samt Breakpoint-/Schritt-Zustand und Haltegrund in
+  `ScriptedAmigaEmulator`, Disassembler über die Befehlstabellen der laufenden
+  CPU (68000). `sae/disassembler.js` bleibt ungeladen (doppelte
+  `const`-Deklarationen neben `amiga.js`).
+- **Emulator-Schicht** (`js/emulator.js`): `isDebugSupported`,
+  `getDebugRegisters`, `getDebugState`, `isDebugHalted`, `readMemory`,
+  `writeMemory`, `disassemble`, `setDebugBreakpoints`, `debugStep`,
+  `debugContinue` (kapseln nur `sae.debug*`, sonst `null`/`false`).
+- **Oberfläche:** `js/ui/debugger.js` (`A500Debugger`), Reiter
+  `#tab-debugger`/Panel `#panel-debugger` in `index.html`, Styles in
+  `css/app.css`; Verdrahtung in `js/app.js` (Breakpoints vor dem ersten
+  Emulationsschritt übergeben, Panel bei `started`/`stopped`/`reseted`/`paused`
+  und `onTabShown("debugger")` aktualisieren, „Weiter“ nach Debugger-Halt
+  über `debugContinue()` ohne 500-ms-Poll).
+- **Doku:** `docs/debugger.md` (Bedienung, Schnittstelle, Grenzen),
+  `README.md`, `docs/auftrag.md`, `docs/debugger-analyse.md`,
+  `docs/debugger-plan.md`.
+
+**Deterministisches Test-ROM** (im Testskript `debugger-test.js` außerhalb des
+Repositories erzeugt, 256 KiB, über die vorhandene ROM-Auswahl geladen):
+Reset-Vektor SSP `$00070000`, PC `$00F80100`; ab `$00F80100`:
+`moveq #$11,d0` (`7011`), `moveq #$22,d1` (`7222`), `add.l d0,d1` (`D280`),
+`move.l d1,$00C00000` (`23C1 00C0 0000`), `addq.l #1,d0` (`5280`),
+`move.l d0,$00C00000` (`23C0 00C0 0000`), `bra.s $00F8010C` (`60F6`). Als
+Datenziel dient Slow-RAM bei `$00C00000`, weil das Kick-ROM-Overlay bei
+`$000000` im Test-ROM aktiv bleibt (dort lehnt der Debugger Schreiben als ROM
+ab – zugleich der ROM-Schutztest).
+
+**Ergebnis `debugger-test.js` (Playwright):** bestanden auf **allen sechs
+Kombinationen** Chrome/Edge/Firefox × `file://`/`http://127.0.0.1`, keine
+JS-/Konsolenfehler. Geprüft: Reiter vorhanden und sichtbar; Zustand vor dem
+Start (Hinweis, deaktivierte Knöpfe, API `null`/`false`); Breakpoint vor dem
+Start setzbar (`$` optional); Start hält vor der ersten Instruktion mit
+PC/D0/D1/SR (`$2700`, S=1, IPL=7, T=0), ISP = A7 = `$00070000`; Disassembler
+ab PC mit PC-Markierung; vier Einzelschritte (`PC 00F80102/04/06/0C`,
+`D0=0x11`, `D1=0x22→0x33`, Flags aus, `$00C00000 = 00 00 00 33`); Hex-Viewer
+8×16 mit ASCII-Spalte; zweiter Breakpoint in der Schleife (`$00F8010E`) –
+„Weiter bis Breakpoint“ und Quickbar „Pause/Weiter“ halten jedes Mal
+(`D0 0x12→0x13→0x14`, Speicher wird vom Programm überschrieben); RAM-Schreiben
+`AA BB CC DD` wirkt und wird vom Programm durch `0x14` ersetzt; Schreiben nach
+ROM (`$00F80100`) → „ROM ist schreibgeschützt“, nach I/O (`$00DFF000`) →
+„I/O-Bereich ist schreibgeschützt“, in unbelegten Bereich → „kein RAM“,
+ungerade Byte-Eingabe → Meldung; Laufender Zustand deaktiviert
+Schritt/Weiter/Schreiben, `writeMemory` liefert `not_paused`; Polling ~250 ms
+ändert die Registeranzeige; manuelle Pause → „angehalten (Pause)“ mit
+stehenden Registern; Disassembler freie Adresse, ungültige Adresse, „Ab PC“,
+Klick auf PC/A7; Hex-Viewer liest ROM-Bytes (`70 11 72 22 D2 80 23 C1 00 C0 00
+00 …`), I/O- und unbelegte Bereiche „nicht lesbar“, Blättern 128 Bytes
+vor/zurück; Schritt aus manueller Pause; Stop → Ansichten geleert,
+Breakpoint-Liste bleibt, wiederholtes Aktualisieren ohne Fehler; Neustart wendet
+den erhaltenen Breakpoint wieder an; Schritt an einem Breakpoint auf dem
+aktuellen PC überspringt ihn einmal; Tabwechsel; keine Fehler.
+
+**Regressionen** (`run-regress.js`, Chrome, `file://`): `sound-unit-test.js`,
+`phase4-test.js`, `phase2-test.js`, `phase3-test.js` (`storage=true`),
+`extras-test.js`, `additions-test.js`, `greaseweazle-test.js` – alle
+`failed=false`.
+
+**Weitere Prüfungen:** `python tools/verify-embedded.py` – alle Prüfungen
+bestanden; `node --check js/*.js js/ui/*.js` – 0 Syntaxfehler.
+
+**Grenzen:** Breakpoints nur für die Seitensitzung (nicht in IndexedDB);
+Haltepunkte nur an Instruktionsgrenzen (eine `STOP`-Warteschleife wird erst
+beim nächsten Instruktionsabruf erfasst); keine Register-/PC-Änderung, kein
+Step Over, keine Watchpoints. Die Testskripte und das Test-ROM liegen außerhalb
+des Repositories.

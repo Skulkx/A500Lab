@@ -543,6 +543,8 @@
 			setPhase("error");
 			return;
 		}
+		/* Breakpoints der Seitensitzung vor dem ersten Emulationsschritt an SAE übergeben. */
+		if (window.A500Debugger && A500Debugger.onBeforeStart) A500Debugger.onBeforeStart();
 		appliedConfig = snapshotInput();
 		state.configDirty = false;
 		refreshUI();
@@ -592,6 +594,9 @@
 			var err = emu.pause(true);
 			if (err !== SAEE_None) showError(a500FehlerText(err));
 		} else if (state.phase === "paused") {
+			/* Nach einem Debugger-Halt (Breakpoint/Schritt) sofort und ohne 500-ms-Poll weiterlaufen. */
+			if (emu.isDebugHalted && emu.isDebugHalted() && emu.debugContinue())
+				return;
 			var err2 = emu.pause(false);
 			if (err2 !== SAEE_None) showError(a500FehlerText(err2));
 		}
@@ -1167,6 +1172,7 @@
 			setPhase("running", "Läuft");
 			A500Monitor.setRunning(true);
 			if (window.A500Sound) A500Sound.setRunning(true);
+			if (window.A500Debugger) A500Debugger.refresh();
 			if (state.settings.muted) emu.mute(true);
 			var via = emu.getAudioApi() === "worklet" ? "AudioWorklet" : "ScriptProcessor";
 			log("Emulator gestartet – ROM: " + romDisplayName() + ", Audio über " + via +
@@ -1182,6 +1188,7 @@
 			A500Monitor.setRunning(false);
 			A500Drives.resetAll();
 			setPhase("stopped", "Bereit");
+			if (window.A500Debugger) A500Debugger.refresh();
 			log("Emulator gestoppt", "info");
 			if (state.restartPending) {
 				state.restartPending = false;
@@ -1200,6 +1207,7 @@
 				A500Monitor.setPaused(false);
 			}
 			refreshUI();
+			if (window.A500Debugger) A500Debugger.refresh();
 			log("Reset ausgeführt", "info");
 		});
 
@@ -1210,6 +1218,7 @@
 			A500Monitor.setPaused(!!p);
 			if (window.A500Sound) A500Sound.setPaused(!!p);
 			refreshUI();
+			if (window.A500Debugger) A500Debugger.refresh();
 			log(p ? "Emulation angehalten (Pause)" : "Emulation fortgesetzt", "info");
 		});
 
@@ -1372,7 +1381,11 @@
 		A500SerialBridge.init(app);
 		A500Sound.init(app);
 		A500Debug.init(app);
+		if (window.A500Debugger) A500Debugger.init(app);
 		A500Board.init(app);
+		app.onTabShown = function(name) {
+			if (name === "debugger" && window.A500Debugger) A500Debugger.refresh();
+		};
 		bindRomUi();
 		bindEmulatorEvents();
 		bindPageLifecycle();

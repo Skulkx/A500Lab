@@ -2830,4 +2830,103 @@ function SAEO_Memory() {
 	if (SAEV_config.debug.level == SAEC_Config_Debug_Level_Log)
 		memory_map_dump_2(1);
 	}
+
+	/*-----------------------------------------------------------------------*/
+	/* Debugger (A500 Lab, Patch P3): seiteneffektfreier Zugriff auf RAM/ROM.
+	   Nur ausdruecklich freigegebene Bueren werden gelesen oder beschrieben;
+	   I/O-Baenke (Custom-Chips, CIA, RTC ...) und Dummy-Baenke loesen keine
+	   Lese-/Schreib-Handler aus, sondern werden abgelehnt. */
+
+	var DEBUG_READ_BANKS = {
+		chip: 1, bogo: 1, fast: 1, fast2: 1, z3: 1, z3_2: 1,
+		kick: 1, rom_e0: 1, rom_f0: 1, rom_a8: 1,
+		custmem1: 1, custmem2: 1, ramsey_low: 1, ramsey_high: 1, "25bitmem": 1
+	};
+	var DEBUG_WRITE_BANKS = {
+		chip: 1, bogo: 1, fast: 1, fast2: 1, z3: 1, z3_2: 1,
+		custmem1: 1, custmem2: 1, ramsey_low: 1, ramsey_high: 1, "25bitmem": 1
+	};
+
+	function debug_bank_offset(bank, addr) {
+		/* Die Bueren rechnen ihre Offsets fast alle ueber (addr & mask);
+		   die zweite erweiterte Kickstart-Bank rechnet relativ zu bank.start. */
+		var off = (bank.label === "rom_a8") ? ((addr - bank.start) >>> 0) : (addr >>> 0);
+		return (off & bank.mask) >>> 0;
+	}
+
+	/* Liefert Uint8Array oder null, wenn auch nur ein Byte nicht lesbar ist. */
+	this.debugRead = function(addr, len) {
+		addr = addr >>> 0;
+		len = len | 0;
+		if (len <= 0)
+			return new Uint8Array(0);
+		if (len > 0x100000)
+			return null;
+		var out = new Uint8Array(len);
+		for (var i = 0; i < len; i++) {
+			var a = (addr + i) >>> 0;
+			var b = mem_banks[a >>> 16];
+			if (!b || !b.baseaddr || !DEBUG_READ_BANKS[b.label])
+				return null;
+			var off = debug_bank_offset(b, a);
+			if (off >= b.baseaddr.length)
+				return null;
+			out[i] = b.baseaddr[off];
+		}
+		return out;
+	};
+
+	/* Schreibt nur in RAM-Baenke, alles oder nichts. Rueckgabe: { ok, reason? }. */
+	this.debugWrite = function(addr, bytes) {
+		addr = addr >>> 0;
+		if (!bytes || typeof bytes.length !== "number")
+			return { ok: false, reason: "invalid" };
+		var len = bytes.length;
+		if (len === 0)
+			return { ok: true };
+		if (len > 0x100000)
+			return { ok: false, reason: "range" };
+		var i, a, b, off, reason = null;
+		for (i = 0; i < len; i++) {
+			a = (addr + i) >>> 0;
+			b = mem_banks[a >>> 16];
+			if (!b) {
+				if (!reason) reason = "unmapped";
+				continue;
+			}
+			if (!b.baseaddr) {
+				if (!reason) {
+					if (b.flags & SAEC_Memory_addrbank_flag_ROM)
+						reason = "rom";
+					else if (b.flags & SAEC_Memory_addrbank_flag_IO)
+						reason = "io";
+					else
+						reason = "unmapped";
+				}
+				continue;
+			}
+			if (!DEBUG_WRITE_BANKS[b.label]) {
+				if (!reason) {
+					if (DEBUG_READ_BANKS[b.label] || (b.flags & SAEC_Memory_addrbank_flag_ROM))
+						reason = "rom";
+					else if (b.flags & SAEC_Memory_addrbank_flag_IO)
+						reason = "io";
+					else
+						reason = "unmapped";
+				}
+				continue;
+			}
+			off = debug_bank_offset(b, a);
+			if (off >= b.baseaddr.length && !reason)
+				reason = "unmapped";
+		}
+		if (reason)
+			return { ok: false, reason: reason };
+		for (i = 0; i < len; i++) {
+			a = (addr + i) >>> 0;
+			b = mem_banks[a >>> 16];
+			b.baseaddr[debug_bank_offset(b, a)] = bytes[i] & 0xff;
+		}
+		return { ok: true };
+	};
 }

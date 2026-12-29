@@ -66,6 +66,7 @@
 	<script src="js/ui/library.js"></script>
 	<script src="js/ui/board.js"></script>
 	<script src="js/ui/debug.js"></script>
+	<script src="js/ui/debugger.js"></script>
 	<script src="js/ui/controls.js"></script>
 	<script src="js/app.js"></script>
 </head>
@@ -179,6 +180,7 @@
 				<button type="button" class="tab" role="tab" id="tab-input" aria-controls="panel-input" aria-selected="false" data-tab="input">Eingabe</button>
 				<button type="button" class="tab" role="tab" id="tab-hardware" aria-controls="panel-hardware" aria-selected="false" data-tab="hardware">Hardware</button>
 				<button type="button" class="tab" role="tab" id="tab-console" aria-controls="panel-console" aria-selected="false" data-tab="console">Konsole</button>
+				<button type="button" class="tab" role="tab" id="tab-debugger" aria-controls="panel-debugger" aria-selected="false" data-tab="debugger">Debugger</button>
 			</div>
 
 			<section class="panel tab-panel" id="panel-drives" role="tabpanel" aria-labelledby="tab-drives">
@@ -480,6 +482,95 @@
 					<span class="console-count" id="log-count">0 Einträge</span>
 				</div>
 				<ol id="event-log" class="event-log" aria-label="Ereignisprotokoll"></ol>
+			</section>
+
+			<section class="panel tab-panel" id="panel-debugger" role="tabpanel" aria-labelledby="tab-debugger" hidden>
+				<h2>Debugger</h2>
+				<p class="hint dbg-hint" id="dbg-hint">Der Emulator ist ausgeschaltet. Starte ihn, um Register, Disassembler und Speicher zu sehen. Breakpoints kannst du schon jetzt setzen.</p>
+
+				<div class="dbg-status-row">
+					<span class="dbg-status" id="dbg-status" data-state="stopped" role="status" aria-live="polite">gestoppt</span>
+				</div>
+				<div class="dbg-controls" role="group" aria-label="Ausführungskontrolle">
+					<button type="button" id="dbg-pause" class="btn btn-small" disabled title="Emulation anhalten oder fortsetzen">⏸ Pause</button>
+					<button type="button" id="dbg-step" class="btn btn-small" disabled title="Eine Instruktion ausführen und wieder anhalten">Schritt</button>
+					<button type="button" id="dbg-continue" class="btn btn-small" disabled title="Weiterlaufen bis zum nächsten Breakpoint">Weiter bis Breakpoint</button>
+				</div>
+
+				<h3 class="dbg-subhead">Breakpoints <span class="dbg-count" id="dbg-bp-count">0 Breakpoints</span></h3>
+				<div class="dbg-input-row">
+					<input type="text" id="dbg-bp-input" class="text-input dbg-input" placeholder="$00FC1234" autocomplete="off" spellcheck="false" aria-label="Breakpoint-Adresse (Hex)" />
+					<button type="button" id="dbg-bp-add" class="btn btn-small">Setzen</button>
+				</div>
+				<ul id="dbg-bp-list" class="dbg-bp-list" aria-label="Gesetzte Breakpoints"><li class="dbg-bp-empty">Keine Breakpoints gesetzt.</li></ul>
+				<p class="dbg-msg" id="dbg-bp-note" aria-live="polite"></p>
+
+				<h3 class="dbg-subhead">Register</h3>
+				<div id="dbg-regs" class="dbg-regs">
+					<div class="dbg-reg"><span class="dbg-reg-name">D0</span><span class="dbg-reg-val" id="dbg-d0">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D1</span><span class="dbg-reg-val" id="dbg-d1">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D2</span><span class="dbg-reg-val" id="dbg-d2">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D3</span><span class="dbg-reg-val" id="dbg-d3">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D4</span><span class="dbg-reg-val" id="dbg-d4">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D5</span><span class="dbg-reg-val" id="dbg-d5">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D6</span><span class="dbg-reg-val" id="dbg-d6">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">D7</span><span class="dbg-reg-val" id="dbg-d7">–</span></div>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a0" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A0</span><span class="dbg-reg-val" id="dbg-a0">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a1" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A1</span><span class="dbg-reg-val" id="dbg-a1">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a2" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A2</span><span class="dbg-reg-val" id="dbg-a2">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a3" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A3</span><span class="dbg-reg-val" id="dbg-a3">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a4" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A4</span><span class="dbg-reg-val" id="dbg-a4">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a5" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A5</span><span class="dbg-reg-val" id="dbg-a5">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a6" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A6</span><span class="dbg-reg-val" id="dbg-a6">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="a7" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">A7</span><span class="dbg-reg-val" id="dbg-a7">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="pc" title="Disassembler ab PC anzeigen"><span class="dbg-reg-name">PC</span><span class="dbg-reg-val" id="dbg-pc">–</span></button>
+					<div class="dbg-reg"><span class="dbg-reg-name">SR</span><span class="dbg-reg-val" id="dbg-sr">–</span></div>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="usp" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">USP</span><span class="dbg-reg-val" id="dbg-usp">–</span></button>
+					<button type="button" class="dbg-reg dbg-reg-btn" data-reg="isp" title="Adresse im Hex-Viewer anzeigen"><span class="dbg-reg-name">ISP</span><span class="dbg-reg-val" id="dbg-isp">–</span></button>
+					<div class="dbg-reg"><span class="dbg-reg-name">IRC</span><span class="dbg-reg-val" id="dbg-irc">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">OPCODE</span><span class="dbg-reg-val" id="dbg-opcode">–</span></div>
+					<div class="dbg-reg"><span class="dbg-reg-name">STOPPED</span><span class="dbg-reg-val" id="dbg-stopped">–</span></div>
+				</div>
+				<div class="dbg-flags" aria-label="Statusregister-Flags">
+					<span class="dbg-flag" id="dbg-flag-t" data-on="0" title="Trace (SR-Bit 15)">T</span>
+					<span class="dbg-flag" id="dbg-flag-s" data-on="0" title="Supervisor (SR-Bit 13)">S</span>
+					<span class="dbg-flag" id="dbg-flag-ipl" data-on="0" title="Interrupt-Prioritätsmaske (SR-Bits 10–8)">IPL 0</span>
+					<span class="dbg-flag" id="dbg-flag-x" data-on="0" title="Extend (SR-Bit 4)">X</span>
+					<span class="dbg-flag" id="dbg-flag-n" data-on="0" title="Negative (SR-Bit 3)">N</span>
+					<span class="dbg-flag" id="dbg-flag-z" data-on="0" title="Zero (SR-Bit 2)">Z</span>
+					<span class="dbg-flag" id="dbg-flag-v" data-on="0" title="Overflow (SR-Bit 1)">V</span>
+					<span class="dbg-flag" id="dbg-flag-c" data-on="0" title="Carry (SR-Bit 0)">C</span>
+				</div>
+
+				<h3 class="dbg-subhead">Disassembler</h3>
+				<div class="dbg-input-row">
+					<input type="text" id="dbg-dis-addr" class="text-input dbg-input" placeholder="PC" autocomplete="off" spellcheck="false" aria-label="Disassembler-Adresse (Hex)" disabled />
+					<button type="button" id="dbg-dis-show" class="btn btn-small" disabled>Anzeigen</button>
+					<button type="button" id="dbg-dis-pc" class="btn btn-small" disabled title="Listing wieder ab PC">Ab PC</button>
+				</div>
+				<div id="dbg-disasm" class="dbg-listing dbg-disasm" aria-label="Disassembler-Listing"></div>
+				<p class="dbg-msg" id="dbg-dis-note"></p>
+
+				<h3 class="dbg-subhead">Speicher (Hex-Viewer)</h3>
+				<div class="dbg-input-row">
+					<button type="button" id="dbg-mem-prev" class="btn btn-small" disabled title="128 Bytes zurück" aria-label="128 Bytes zurück">◀</button>
+					<input type="text" id="dbg-mem-addr" class="text-input dbg-input" placeholder="00000000" autocomplete="off" spellcheck="false" aria-label="Speicheradresse (Hex)" disabled />
+					<button type="button" id="dbg-mem-show" class="btn btn-small" disabled>Anzeigen</button>
+					<button type="button" id="dbg-mem-next" class="btn btn-small" disabled title="128 Bytes vor" aria-label="128 Bytes vor">▶</button>
+				</div>
+				<div id="dbg-mem" class="dbg-listing dbg-memory" aria-label="Hex-Viewer"></div>
+				<p class="dbg-msg" id="dbg-mem-note"></p>
+
+				<h3 class="dbg-subhead">RAM schreiben</h3>
+				<div class="dbg-input-row">
+					<input type="text" id="dbg-write-addr" class="text-input dbg-input" placeholder="Adresse, z. B. $00001000" autocomplete="off" spellcheck="false" aria-label="Zieladresse (Hex)" disabled />
+				</div>
+				<div class="dbg-input-row">
+					<input type="text" id="dbg-write-bytes" class="text-input dbg-input" placeholder="Bytes (Hex), z. B. 11 22 33" autocomplete="off" spellcheck="false" aria-label="Zu schreibende Hex-Bytes" disabled />
+					<button type="button" id="dbg-write-btn" class="btn btn-small" disabled title="Bytes in RAM schreiben (nur im Haltezustand)">Schreiben</button>
+				</div>
+				<p class="dbg-msg" id="dbg-write-msg" aria-live="polite"></p>
+				<p class="dbg-msg dbg-write-hint" id="dbg-write-hint"></p>
 			</section>
 		</aside>
 	</main>
