@@ -13,9 +13,14 @@
    Zusatzdisketten (disks/amospro-*.adf) sowie ihre Einbettungen
    js/disk-amospro*.js muessen groesse- und hashgleich sein (SHA-256 wie in
    THIRD-PARTY.md); licenses/AMOS-MIT.txt muss vorhanden sein.
-4. Im Projektordner duerfen keine originalen Amiga-Images liegen
+4. Weitere mitgelieferte Disketten (Eddy: Freeware, Uedit: Public Domain,
+   ProTracker 2.3F: BSD-3-Clause): disks/eddy.adf, disks/uedit.adf,
+   disks/protracker23f.adf und ihre Einbettungen js/disk-eddy.js,
+   js/disk-uedit.js, js/disk-protracker23f.js muessen groesse- und hashgleich
+   sein; die Lizenz-/Hinweisdateien in licenses/ muessen vorhanden sein.
+5. Im Projektordner duerfen keine originalen Amiga-Images liegen
    (*.rom, *.adf, *.adz, *.dms, *.hdf, *.ipf, *.scp). Einzige Ausnahmen sind
-   die MIT-lizenzierten AMOS-Disketten und die eigene HexLab-Diskette.
+   die AMOS-Disketten, HexLab und die drei weiteren mitgelieferten Disketten.
 
 Aufruf (aus dem Projektverzeichnis oder ueberall):
     python tools/verify-embedded.py
@@ -102,6 +107,35 @@ EXPECTED_HEXLAB = {
     "size": 901120,
     "sha256": "5758e89c888d9c66b0d96436766b9e6845015a52e970929d397ae5565b701821",
 }
+EXPECTED_EXTRA_DISKS = [
+    {
+        "label": "Eddy 1.01",
+        "adf": "disks/eddy.adf",
+        "js": "js/disk-eddy.js",
+        "size": 901120,
+        "sha256": "d4023b9174af3d807b7101344568984b4e632c126396f31279c2967df288d627",
+        "license": "licenses/Eddy-Freeware.txt",
+        "license_needles": ["Eddy is freeware", "Falco Kirschbein", "unveraenderten Binaries"],
+    },
+    {
+        "label": "Uedit 4.0",
+        "adf": "disks/uedit.adf",
+        "js": "js/disk-uedit.js",
+        "size": 901120,
+        "sha256": "f0dce3665e1103454935b4b609905c5a48b35bfc2b5d1584b3e10792e2e6b0a5",
+        "license": "licenses/Uedit-PublicDomain.txt",
+        "license_needles": ["Uedit 4.0 (Public Domain)", "Rick Stiles", "diskfont.library"],
+    },
+    {
+        "label": "ProTracker 2.3F",
+        "adf": "disks/protracker23f.adf",
+        "js": "js/disk-protracker23f.js",
+        "size": 901120,
+        "sha256": "989e4230dcf2138d8ade482b343ee7f09e7a149b8ab5610e50a4027bf5b25a8d",
+        "license": "licenses/ProTracker-BSD-3-Clause.txt",
+        "license_needles": ["BSD 3-Clause License", "Olav", "Redistributions of source code"],
+    },
+]
 EXPECTED_AROS = {
     "main_sha256": "53093f6970720e5baf4b7dd0248a6fa35c04cc8a6c57bf6488226dff1f36f0d2",
     "ext_sha256": "3af08a1a99a5352e32916c3f3cc8276ccc0b4393b91f25b377889569b85dfd92",
@@ -109,7 +143,7 @@ EXPECTED_AROS = {
 }
 FORBIDDEN_SUFFIXES = {".rom", ".adf", ".adz", ".dms", ".hdf", ".ipf", ".scp"}
 ALLOWED_DIRS = {".git", "node_modules"}
-ALLOWED_IMAGES = {d["adf"] for d in EXPECTED_AMOS_DISKS} | {EXPECTED_HEXLAB["adf"]}
+ALLOWED_IMAGES = {d["adf"] for d in EXPECTED_AMOS_DISKS} | {EXPECTED_HEXLAB["adf"]} | {d["adf"] for d in EXPECTED_EXTRA_DISKS}
 
 errors: list[str] = []
 
@@ -271,6 +305,52 @@ def check_hexlab_disk() -> None:
             fail("js/disk-hexlab.js passt nicht zu disks/hexlab.adf (neu erzeugen: tools/build-hexlab-adf.py --from-adf).")
 
 
+def check_extra_disks() -> None:
+    for exp in EXPECTED_EXTRA_DISKS:
+        adf = ROOT / exp["adf"]
+        label = exp["label"]
+        if not adf.is_file():
+            fail(f"{exp['adf']} fehlt.")
+            continue
+        data = adf.read_bytes()
+        sha = hashlib.sha256(data).hexdigest()
+        ok = len(data) == exp["size"] and sha == exp["sha256"]
+        print(f"ADF  {label:20s} {len(data):7d} Bytes  SHA-256 {sha}  {'OK' if ok else 'ABWEICHUNG'}")
+        if not ok:
+            fail(f"{exp['adf']} passt nicht zu THIRD-PARTY.md (Groesse/SHA-256).")
+        text = read(ROOT / exp["js"])
+        if not text:
+            fail(f"{exp['js']} fehlt.")
+            continue
+        b64 = b64_block(text)
+        decl_sha = re.search(r'sha256:\s*"([0-9a-f]{64})"', text)
+        decl_size = re.search(r"\bsize:\s*(\d+)", text)
+        decl_crc = re.search(r"crc32:\s*0x([0-9A-Fa-f]{8})", text)
+        js_ok = False
+        if b64 and decl_sha and decl_size:
+            raw = base64.b64decode(b64)
+            crc = zlib.crc32(raw) & 0xFFFFFFFF
+            js_ok = (
+                len(raw) == exp["size"]
+                and hashlib.sha256(raw).hexdigest() == exp["sha256"]
+                and decl_sha.group(1) == exp["sha256"]
+                and int(decl_size.group(1)) == exp["size"]
+                and (decl_crc is None or int(decl_crc.group(1), 16) == crc)
+                and raw == data
+            )
+        print(f"JS   {exp['js']:28s} Base64 == {exp['adf']}  {'OK' if js_ok else 'ABWEICHUNG'}")
+        if not js_ok:
+            fail(f"{exp['js']} passt nicht zu {exp['adf']} (neu erzeugen: tools/build-bundled-adf.py --from-adf).")
+        lic = ROOT / exp["license"]
+        lic_ok = False
+        if lic.is_file():
+            t = lic.read_text(encoding="utf-8", errors="replace")
+            lic_ok = all(s in t for s in exp["license_needles"])
+        print(f"Lizenz {exp['license']}  {'OK' if lic_ok else 'FEHLT/UNERWARTET'}")
+        if not lic_ok:
+            fail(f"{exp['license']} fehlt oder ist unerwartet (Lizenz/Hinweis zu {label}).")
+
+
 def check_aros_roms() -> None:
     text = read(ROOT / "js" / "rom-aros.js")
     if not text:
@@ -319,7 +399,7 @@ def check_forbidden_files() -> None:
         for f in found:
             fail(f"Verbotene Image-Datei im Projektordner: {f}")
     else:
-        print("Images  keine .rom/.adf/.adz/.dms/.hdf/.ipf/.scp-Dateien (ausser den mitgelieferten AMOS- und HexLab-ADFs)  OK")
+        print("Images  keine .rom/.adf/.adz/.dms/.hdf/.ipf/.scp-Dateien (ausser den mitgelieferten AMOS-, HexLab-, Eddy-, Uedit- und ProTracker-ADFs)  OK")
 
 
 def main() -> int:
@@ -327,6 +407,7 @@ def main() -> int:
     check_sounds()
     check_amos_disks()
     check_hexlab_disk()
+    check_extra_disks()
     check_aros_roms()
     check_forbidden_files()
     if errors:

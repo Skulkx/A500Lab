@@ -224,6 +224,26 @@ Tests gebraucht, nicht zum Betrieb.
   AMOS Professional 2.0 steht unter der MIT-Lizenz (© 1992 EuroPress Software,
   2020 François Lionet); die beiden Zusatzprogramme auf der Systemdiskette
   stehen unter GPL-2.0-or-later; siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
+- **Eddy 1.01 (mitgeliefert):** Die Karte "Eddy 1.01" startet den schlanken
+  Freeware-Texteditor von Falco Kirschbein (Kickstart 1.3, 68000, deutsche und
+  englische Oberfläche) mit Suchen/Ersetzen, Undo/Redo und
+  Syntaxhervorhebung. Die Eddy-Dateien sind unverändert; die Diskette heißt
+  `ENV`, damit Eddy seine Recent-Liste unter Kickstart 1.3 ohne
+  `ENV:`-Assign nach `ENV:Eddy.recent` schreiben kann. Lizenz:
+  `licenses/Eddy-Freeware.txt`.
+- **Uedit 4.0 (mitgeliefert):** Die Karte "Uedit 4.0" startet den
+  Public-Domain-Vollbildeditor von Rick Stiles (Juli 1992) mit Menüs,
+  Undo/Redo, Split-Screen und anpassbaren Tastenbelegungen. `UE` ist an drei
+  Stellen gepatcht, damit der Editor ohne die Workbench-Bibliothek
+  `diskfont.library` startet und auf `graphics.library/OpenFont("topaz.font", 8)`
+  zurückfällt; Details stehen in `licenses/Uedit-PublicDomain.txt`, in
+  `THIRD-PARTY.md` und in `README.A500LAB` auf der Diskette.
+- **ProTracker 2.3F (mitgeliefert):** Die Karte "ProTracker 2.3F" startet den
+  klassischen 4-Kanal-MOD-Tracker von Olav Sørensen (BSD-3-Clause) mit
+  Pattern- und Sample-Editor, Disk-Op und Quadrascope. Es sind keine Samples
+  oder Demo-MODs vorbelegt; MOD-Dateien werden im Disk-Op-Bildschirm von
+  Diskette oder aus der Bibliothek geladen. Lizenztext:
+  `licenses/ProTracker-BSD-3-Clause.txt`.
 - **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
   echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter per Web-Serial-API
   anbinden (Chrome, Edge, Firefox; `file://`, `http://127.0.0.1` oder https).

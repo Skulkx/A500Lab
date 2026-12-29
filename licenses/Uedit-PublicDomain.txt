@@ -1,0 +1,34 @@
+Uedit 4.0 (Public Domain)
+=========================
+
+Autor:  Rick Stiles
+Stand:  Version 4.0, Juli 1992 (Public Domain)
+Quelle: http://paulkienitz.net/amiga.html (Uedit4-part1.zip; ergaenzend
+        Uedit4-part2.zip mit Quelltext und Rechtschreibpruefung)
+Herkunft: Fred-Fish-Disketten 768-770 (November 1992)
+
+Rechtsstatus laut Originalpaket:
+
+  READPlease:
+    "This program was put into the public domain at the request of its
+     author, Rick Stiles. ... It was also his request that the source be
+     included in the public domain so that Uedit may continue to grow."
+
+  Config!:  "Placed in the public domain July 92 Rick Stiles."
+  ReadMe:   "Uedit is now version 4.0 to avoid any confusion with the
+             previous version 3.0 shareware release."
+
+Da Uedit 4.0 unter Public Domain steht, ist eine Aenderung zulaessig. Fuer
+A500 Lab ist die Datei UE an drei Stellen gepatcht, damit sie ohne die
+Workbench-Bibliothek diskfont.library startet (die im Kickstart-ROM und in
+KickSlopStart nicht enthalten ist und nicht mitgeliefert werden darf):
+
+  1. Die Pflichtpruefung auf diskfont.library beim Start wird uebersprungen.
+  2. OpenDiskFont wird nur bei vorhandener Bibliotheksbasis aufgerufen.
+  3. CloseLibrary wird nur bei vorhandener Bibliotheksbasis aufgerufen
+     (hier: uebersprungen).
+
+Uedit nutzt danach den eigenen Fallback auf graphics.library/OpenFont mit
+"topaz.font" 8. Die uebrigen Dateien des Pakets bleiben unveraendert; die
+genauen Patch-Offsets und Bytes stehen in tools/build-bundled-adf.py und
+THIRD-PARTY.md. Auf der Diskette beschreibt README.A500LAB die Aenderung.

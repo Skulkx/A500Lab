@@ -1,7 +1,9 @@
 # Mitgelieferte Disketten
 
-Im Repository liegen genau acht erlaubte ADFs: sieben AMOS-Professional-2.0-Disketten
-(MIT) und `hexlab.adf` (eigene Software, GPL-2.0-or-later). Die AMOS-Disketten
+Im Repository liegen genau elf erlaubte ADFs: sieben AMOS-Professional-2.0-Disketten
+(MIT), `hexlab.adf` (eigene Software, GPL-2.0-or-later) sowie `eddy.adf`
+(Freeware), `uedit.adf` (Public Domain) und `protracker23f.adf` (BSD-3-Clause).
+Die AMOS-Disketten
 werden in der Bibliothek von A500 Lab unter einer gemeinsamen Karte
 „AMOS Professional 2.0“ mit einer Zeile pro Diskette dargestellt; HexLab hat
 eine eigene Karte. Alle sind mit Badge „Mitgeliefert“ vertreten, nicht löschbar
@@ -94,6 +96,53 @@ Hinweise zu den Inhalten:
 
 Die Disketten werden als Base64 in `js/disk-amospro.js` sowie
 `js/disk-amospro-*.js` eingebettet, damit A500 Lab auch per `file://` offline
-funktioniert. Zusammen mit `hexlab.adf` sind sie die einzigen erlaubten ADFs im
+funktioniert. Zusammen mit `hexlab.adf`, `eddy.adf`, `uedit.adf` und
+`protracker23f.adf` sind sie die einzigen erlaubten ADFs im
 Repository; alle anderen ADFs bleiben per `.gitignore` und CI-Prüfung
 ausgeschlossen.
+
+## `eddy.adf` - Eddy 1.01 (Freeware)
+
+- Texteditor von Falco Kirschbein, Freeware (Weitergabe unveränderter Binaries
+  ausdrücklich erlaubt; siehe `licenses/Eddy-Freeware.txt`).
+- OFS, 880 KiB, Volume `ENV`, Standard-Bootblock. Inhalt: `Deutsch/Eddy`,
+  `Deutsch/LiesMich.txt`, `English/Eddy`, `English/ReadMe.txt` (unverändert),
+  leeres `Eddy.recent`, `README.A500LAB`, `S/startup-sequence` (`DF0:Deutsch/Eddy`).
+- Volume `ENV` löst `ENV:Eddy.recent` auf das Wurzelverzeichnis auf; ohne
+  `ENV:`-Assign fragt AmigaDOS unter Kickstart 1.3 sonst nach dem Volume `ENV`.
+- SHA-256: `d4023b9174af3d807b7101344568984b4e632c126396f31279c2967df288d627`
+
+## `uedit.adf` - Uedit 4.0 (Public Domain)
+
+- Vollbild-Texteditor von Rick Stiles (Public Domain seit Juli 1992;
+  `Uedit4-part1.zip`, Quelltext in `Uedit4-part2.zip`).
+- OFS, 880 KiB, Volume `Uedit`, Standard-Bootblock. Inhalt: `UE` (angepasst:
+  ohne `diskfont.library`, Fallback auf `graphics.library/OpenFont("topaz.font", 8)`),
+  `Config!*`, `Data!`, Doku/ReadMe (ohne `Errata`, `apropos.LZH`,
+  `Documentation/ManualInProgress.lha`, `libs/`), `Config!*`/`Data!` zusätzlich
+  in `S/`, `README.A500LAB`, `S/startup-sequence` (`DF0:UE`).
+- Patchdetails: `tools/build-bundled-adf.py` (`UEDIT_PATCHES`) und
+  `licenses/Uedit-PublicDomain.txt`; gepatchte `UE`-SHA-256
+  `e26ec51d229658715db3e56b5054b14da4ab24f6e3fac2d2556eb43df60552f4`.
+- SHA-256: `f0dce3665e1103454935b4b609905c5a48b35bfc2b5d1584b3e10792e2e6b0a5`
+
+## `protracker23f.adf` - ProTracker 2.3F (BSD-3-Clause)
+
+- 4-Kanal-MOD-Tracker von Olav Sørensen, BSD-3-Clause
+  (`licenses/ProTracker-BSD-3-Clause.txt`, Quelltext
+  <https://github.com/8bitbubsy/pt23f>).
+- OFS, 880 KiB, Volume `ProTracker`, Standard-Bootblock. Inhalt: `PT2.3F`,
+  `PT.HELP`, `ReadMe.txt` (aus `PT23F.LHA`), `PT.Config-00` (aus dem offiziellen
+  `PT23F.ADF`), leere Ordner `modules/` und `songs/`, `LICENSE.BSD`,
+  `README.A500LAB`, `S/startup-sequence` (`DF0:PT2.3F`). Keine vorbelegten
+  Samples oder Demo-MODs.
+- SHA-256: `989e4230dcf2138d8ade482b343ee7f09e7a149b8ab5610e50a4027bf5b25a8d`
+
+Neu bauen (Eddy, Uedit, ProTracker 2.3F):
+`python tools/build-bundled-adf.py --title all` (lädt die Quellen mit
+SHA-256-Prüfung in einen Temp-Cache, braucht `amitools` und `7z`; schreibt
+ADFs und JS-Einbettungen neu), danach `python tools/verify-embedded.py`. Nur
+die JS-Dateien aus vorhandenen ADFs: `--from-adf`. FreePaint (37 ETA, nicht
+Public Domain, nur unveränderte Weitergabe unter Bedingungen) wird erst nach
+schriftlicher Freigabe des Rechteinhabers gebündelt; die Test-ADFs unter
+`tests/tmp/` sind nicht Teil des Repositories.

@@ -1,0 +1,26 @@
+Eddy 1.01 (Freeware)
+====================
+
+Autor:  Falco Kirschbein
+Quelle: https://aminet.net/text/edit/Eddy-1.0 (Paket Eddy-1.0.lha)
+Stand:  07.12.2026 (ReadMe), Paket vom 15.12.2026
+
+Lizenzhinweis aus der ReadMe (Abschnitt 9 "License"):
+
+  Eddy is freeware. The unmodified binaries may be used, copied and passed on
+  freely. Distribution via Aminet and other archives is expressly permitted.
+
+  If you use Eddy regularly, the author appreciates a small donation via PayPal
+  to falco@kirschbein.de
+
+Deutsch (Abschnitt 9 "Lizenz" der LiesMich.txt):
+
+  Eddy ist Freeware. Die unveraenderten Binaries duerfen frei genutzt, kopiert
+  und weitergegeben werden. Eine Weitergabe ueber Aminet und andere Archive ist
+  ausdruecklich erlaubt.
+
+Fuer A500 Lab werden die unveraenderten Eddy-Dateien (Deutsch/Eddy,
+Deutsch/LiesMich.txt, English/Eddy, English/ReadMe.txt) zusammen mit einer
+eigenen Startdatei und einer eigenen README auf einer ADF bereitgestellt.
+Eddy selbst ist kein Quelltext-offenes Projekt; es werden nur die
+unveraenderten Binaries weitergegeben.

@@ -5,7 +5,8 @@ Das Gesamtprojekt „A500 Lab“ steht unter **GPL-2.0-or-later** (SPDX:
 Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) und
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
 von `sae/`, der eingebetteten KickSlopStart-Daten, der eingebetteten
-Laufwerks-Samples, der eingebetteten AMOS-Disketten und der eingebetteten
+Laufwerks-Samples, der eingebetteten AMOS-Disketten, der eingebetteten
+weiteren Disketten (Eddy, Uedit, ProTracker 2.3F) und der eingebetteten
 AROS-ROMs; ausgenommen ist auch der KickSlopStart-Patch
 `tools/patches/kickslopstart-relmouse.patch`, der wie KickSlopStart selbst
 unter MIT steht) trägt denselben Lizenzhinweis in den Dateiköpfen. Die
@@ -20,12 +21,16 @@ enthält ASCII-Glyphen aus `font8x8_basic` (Public Domain, Daniel Hepper).
   (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`, `.ipf`, `.scp`).
 - Die eingebetteten Inhalte sind per SHA-256 geprüft:
   `python tools/verify-embedded.py` (KickSlopStart-ROM, AROS-ROMs, fünf
-  WAV-Samples, sieben AMOS-Professional-2.0-Disketten, HexLab-Diskette).
+  WAV-Samples, sieben AMOS-Professional-2.0-Disketten, HexLab-Diskette sowie
+  die Disketten Eddy, Uedit und ProTracker 2.3F).
 - ADFs im Repository sind ausschließlich die MIT-lizenzierten,
   mitgelieferten AMOS-Disketten `disks/amospro-2.0.adf` sowie
-  `disks/amospro-{accessories,tutorial,examples,productivity1,productivity2,compiler}.adf`
-  und die eigene, GPL-2.0-or-later-lizenzierte `disks/hexlab.adf` (Ausnahmen
-  in `.gitignore` und CI-Prüfung; alle anderen ADFs bleiben ausgeschlossen).
+  `disks/amospro-{accessories,tutorial,examples,productivity1,productivity2,compiler}.adf`,
+  die eigene, GPL-2.0-or-later-lizenzierte `disks/hexlab.adf` und die drei
+  weiteren mitgelieferten Disketten `disks/eddy.adf` (Freeware),
+  `disks/uedit.adf` (Public Domain) und `disks/protracker23f.adf`
+  (BSD-3-Clause; Ausnahmen in `.gitignore` und CI-Prüfung; alle anderen ADFs
+  bleiben ausgeschlossen).
 - `sae/` entspricht dem Upstream-Commit; einzige Abweichung ist der in
   `sae/PATCHES.md` dokumentierte Patch P2 in `sae/audio.js` (löst P1 ab;
   gegen den Upstream-Stand geprüft). `db/aros-*.bin` aus dem
@@ -146,6 +151,95 @@ Projekt steht in keiner Verbindung zu ihnen.
   IBM-VGA-Zeichensatz von Marcel Sondaar); die Umlaute ä ö ü Ä Ö Ü und ß sind
   eigene Ergänzungen unter GPL-2.0-or-later.
 
+## Eddy 1.01 (Texteditor, mitgelieferte Diskette)
+
+- **Upstream:** <https://aminet.net/text/edit/Eddy-1.0> (Paket
+  `Eddy-1.0.lha`, SHA-256
+  `7ef13a14b3fc568a1973677aed84e1e1ef9cf67fbebf2fcaf029ae7d6e1e79ae`)
+- **Autor:** Falco Kirschbein
+- **Lizenz:** Freeware. Die ReadMe (Abschnitt 9) erlaubt ausdrücklich:
+  *"Eddy is freeware. The unmodified binaries may be used, copied and passed
+  on freely. Distribution via Aminet and other archives is expressly
+  permitted."* Eddy ist kein quelloffenes Projekt; es werden nur die
+  unveränderten Binaries weitergegeben. Lizenz/Hinweis:
+  [`licenses/Eddy-Freeware.txt`](licenses/Eddy-Freeware.txt).
+- **Ort im Projekt:** `disks/eddy.adf` (OFS, 901.120 Bytes, Volume `ENV`,
+  CRC32 `A68D6BBD`, SHA-256
+  `d4023b9174af3d807b7101344568984b4e632c126396f31279c2967df288d627`) und als
+  Base64 in [`js/disk-eddy.js`](js/disk-eddy.js); Bau:
+  `tools/build-bundled-adf.py --title eddy`.
+- **Inhalt:** unverändert `Deutsch/Eddy`, `Deutsch/LiesMich.txt`,
+  `English/Eddy`, `English/ReadMe.txt`; dazu eigene Dateien
+  (`S/startup-sequence` mit `DF0:Deutsch/Eddy`, leeres `Eddy.recent`,
+  `README.A500LAB`).
+- **Besonderheit ENV:** Eddy schreibt seine Liste zuletzt geöffneter Dateien
+  unter Kickstart 1.3 nach `ENV:Eddy.recent`. KickSlopStart legt kein
+  `ENV:`-Assign an; deshalb heißt das Volume der Diskette `ENV`, sodass
+  `ENV:Eddy.recent` auf das Wurzelverzeichnis der Diskette aufgelöst wird
+  (kein Requester *Please insert volume ENV*).
+
+## Uedit 4.0 (Texteditor, mitgelieferte Diskette)
+
+- **Upstream/Bezugsquelle:** <http://paulkienitz.net/amiga.html>
+  (`Uedit4-part1.zip`, SHA-256
+  `134efc21886783de0c61124c8e2d0e631dfda23d461bd1a89168c8c3445c089e`;
+  Quelltext und Rechtschreibprüfung in `Uedit4-part2.zip`). Ursprünglich
+  Fred-Fish-Disketten 768-770 (November 1992).
+- **Autor/Rechtsstatus:** Rick Stiles, Version 4.0, **Public Domain seit Juli
+  1992** (Originalhinweise: `READPlease`: *"This program was put into the
+  public domain at the request of its author, Rick Stiles"*; `Config!`:
+  *"Placed in the public domain July 92 Rick Stiles."*). Hinweis und
+  Patchbeschreibung: [`licenses/Uedit-PublicDomain.txt`](licenses/Uedit-PublicDomain.txt).
+- **Ort im Projekt:** `disks/uedit.adf` (OFS, 901.120 Bytes, Volume `Uedit`,
+  CRC32 `875CA985`, SHA-256
+  `f0dce3665e1103454935b4b609905c5a48b35bfc2b5d1584b3e10792e2e6b0a5`) und als
+  Base64 in [`js/disk-uedit.js`](js/disk-uedit.js); Bau:
+  `tools/build-bundled-adf.py --title uedit`.
+- **Inhalt:** `UE`, `Config!*`, `Data!`, Doku/ReadMe (aus Platzgründen ohne
+  `Errata`, `apropos.LZH`, `Documentation/ManualInProgress.lha` und `libs/`);
+  `Config!*` und `Data!` liegen zusätzlich in `S/` (Uedit sucht sie in `S:`);
+  eigene Dateien `S/startup-sequence` (`DF0:UE`) und `README.A500LAB`.
+- **Patch an `UE` (Public Domain erlaubt Änderungen):** Uedit öffnet beim
+  Start die Workbench-Bibliothek `diskfont.library` und beendet sich ohne sie
+  mit Fehlercode 10. `diskfont.library` ist nicht Teil des Kickstart-ROMs bzw.
+  von KickSlopStart und wird nicht mitgeliefert. Uedit nutzt `diskfont` nur
+  für `OpenDiskFont` und fällt bei fehlender Bibliothek selbst auf
+  `graphics.library/OpenFont("topaz.font", 8)` zurück. Daher ist `UE` an drei
+  Stellen im Datei-Offset gepatcht (Details und Bytes in
+  `tools/build-bundled-adf.py`, `UEDIT_PATCHES`):
+  - `0x296`: Pflichtprüfung auf `diskfont.library` wird übersprungen.
+  - `0x6F0`: `OpenDiskFont` wird nur bei vorhandener Bibliotheksbasis
+    aufgerufen.
+  - `0x4794`: `CloseLibrary` wird nur bei vorhandener Bibliotheksbasis
+    aufgerufen (hier: übersprungen).
+  Die gepatchte `UE` hat die SHA-256
+  `e26ec51d229658715db3e56b5054b14da4ab24f6e3fac2d2556eb43df60552f4`; alle
+  übrigen Dateien sind unverändert.
+
+## ProTracker 2.3F (Tracker, mitgelieferte Diskette)
+
+- **Upstream:** <https://github.com/8bitbubsy/pt23f> (Olav "8bitbubsy"
+  Sørensen); Releases <https://16-bits.org/other.php>
+  (`PT23F.LHA`, SHA-256
+  `350dd2a69329cbeee1b7f66da23cf54c6df6bb02822cbd2fb65325e3cbc69a5d`, Stand
+  29.12.2026; offizielles `PT23F.ADF`, SHA-256
+  `408f632b2d99dcebfdd5657b89e615155cc46fac80b8c31807977f1d5702fc8e`, nur als
+  Quelle für `PT.Config-00`).
+- **Lizenz:** BSD-3-Clause, Copyright (c) 2020-2025 Olav Sørensen.
+  Lizenztext: [`licenses/ProTracker-BSD-3-Clause.txt`](licenses/ProTracker-BSD-3-Clause.txt).
+  Der Quelltext ist im obigen GitHub-Repository verfügbar.
+- **Ort im Projekt:** `disks/protracker23f.adf` (OFS, 901.120 Bytes, Volume
+  `ProTracker`, CRC32 `3D5062BB`, SHA-256
+  `989e4230dcf2138d8ade482b343ee7f09e7a149b8ab5610e50a4027bf5b25a8d`) und als
+  Base64 in [`js/disk-protracker23f.js`](js/disk-protracker23f.js); Bau:
+  `tools/build-bundled-adf.py --title protracker23f`.
+- **Inhalt:** `PT2.3F`, `PT.HELP`, `ReadMe.txt` (aus `PT23F.LHA`),
+  `PT.Config-00` (aus dem offiziellen ADF; ohne diese Voreinstellung bleibt die
+  Oberfläche nach dem Titel leer), leere Ordner `modules/` und `songs/`,
+  `LICENSE.BSD`, `README.A500LAB` sowie `S/startup-sequence` (`DF0:PT2.3F`).
+  Es sind keine Samples und keine Demo-MODs enthalten; `PT2.3F` selbst ist
+  unverändert.
+
 ## Laufwerks-Sounds aus WinUAE/FS-UAE („Improved drive sounds“)
 
 - **Upstream (Bezugsquelle):** <https://github.com/FrodeSolheim/fs-uae/tree/main/od-win32/resources>
@@ -231,7 +325,8 @@ Projekt steht in keiner Verbindung zu ihnen.
   | `amospro-productivity2.adf` | `AMOSPro_Productivity2` | `137dcf0a7ceedfe72044d2c9c9b767ec5615b98dcc509be573d9d711865c2e2d` |
   | `amospro-compiler.adf` | `AMOSPro_Compiler` | `8ec58808e4766cbdff919d3afde49bfd87dbf2ca9578693c8bcad103eefdc518` |
 
-  Zusammen mit der eigenen HexLab-Diskette sind dies die einzigen erlaubten
+  Zusammen mit der eigenen HexLab-Diskette sowie den Disketten Eddy, Uedit
+  und ProTracker 2.3F sind dies die einzigen erlaubten
   ADFs im Repository (Ausnahmen in `.gitignore` und CI-Prüfung).
 - **Inhalt der Systemdiskette (`amospro-2.0.adf`):** AMOSPro-Launcher,
   `APSystem/` (Editor, `AMOS.library`, `AMOSPro.Lib`, Compiler-Kern `APCmp`,

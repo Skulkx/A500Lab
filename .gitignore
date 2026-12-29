@@ -18,6 +18,10 @@
 !disks/amospro-compiler.adf
 # Eigene, mitgelieferte HexLab-Diskette (GPL-2.0-or-later; gebaut mit tools/build-hexlab-adf.py)
 !disks/hexlab.adf
+# Weitere mitgelieferte Disketten (gebaut mit tools/build-bundled-adf.py; Lizenzen in THIRD-PARTY.md)
+!disks/eddy.adf
+!disks/uedit.adf
+!disks/protracker23f.adf
 *.adz
 *.ADZ
 *.dms

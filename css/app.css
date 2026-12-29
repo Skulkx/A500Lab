@@ -993,6 +993,16 @@ select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .badge-bundled { border-color: var(--amber); color: #1a1206; background: var(--amber); font-weight: 600; }
 .badge-changed { border-color: var(--red); color: var(--red); background: rgba(255, 97, 87, 0.08); }
 .badge-drive { border-color: var(--green); color: var(--green); background: rgba(99, 214, 140, 0.08); }
+.badge-requires { border-color: var(--amber); color: var(--amber); background: rgba(255, 179, 71, 0.08); }
+.bundled-warning {
+	margin: 0 0 7px;
+	padding: 6px 8px;
+	border: 1px solid var(--amber);
+	border-radius: 5px;
+	color: var(--amber);
+	background: rgba(255, 179, 71, 0.06);
+	font-size: 12px;
+}
 .bundled-body { padding: 0 10px 10px; border-top: 1px solid var(--line); }
 .bundled-meta { margin-bottom: 6px; word-break: break-word; }
 .bundled-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }

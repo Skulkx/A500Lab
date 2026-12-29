@@ -232,6 +232,7 @@ var A500Library = (function() {
 			var badges = document.createElement("span");
 			badges.className = "bundled-badges";
 			badges.appendChild(makeBadge("Mitgeliefert", "badge-bundled"));
+			if (primary.requires) badges.appendChild(makeBadge(primary.requires, "badge-requires"));
 			if (primaryInfo.version) badges.appendChild(makeBadge("v" + primaryInfo.version));
 			if (anyModified) badges.appendChild(makeBadge(anyFreshModified || !anyStale ? "Geändert" : "Veraltet", "badge-changed"));
 			group.entries.forEach(function(entry) {
@@ -256,6 +257,13 @@ var A500Library = (function() {
 			groupDesc.className = "bundled-desc bundled-group-desc";
 			groupDesc.innerHTML = (multi ? (primary.groupDescription || primary.description) : primary.description) || "";
 			body.appendChild(groupDesc);
+
+			if (primary.requires) {
+				var reqNote = document.createElement("div");
+				reqNote.className = "bundled-warning";
+				reqNote.textContent = "Hinweis: " + primary.requires + ".";
+				body.appendChild(reqNote);
+			}
 
 			if ((primary.options || []).length) {
 				var optRow = document.createElement("div");

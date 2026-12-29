@@ -23,6 +23,8 @@
 |   description      HTML-Erklaertext (nur statische, eigene Texte)
 |   startLabel       Beschriftung des Start-Knopfs (null = kein Start-Knopf)
 |   options          Startoptionen [{ id, label, default }]
+|   requires         optionaler Hinweis (z. B. "Benötigt Workbench"), erscheint
+|                    als Warn-Badge in der Karte und als Hinweis im Text
 |   oldCrcs          fruehere Originalstaende (CRC32), werden automatisch aktualisiert
 |
 | Mehrere Disketten unter einer Karte:
@@ -192,5 +194,59 @@ window.A500BUNDLED_CATALOG = [
 		diskDescription:
 			'<p>Volume <code>AMOSPro_Compiler</code>: Compiler_Shell.AMOS, Tiny_Shell.AMOS, Compiler_Shell (Binary) und Compiler-Hilfe. ' +
 			'Der Compiler-Kern <code>APCmp</code> bleibt auf der Systemdiskette in DF0. Bei Bedarf in <strong>DF1</strong> einlegen.</p>'
+	},
+	{
+		key: "eddy",
+		diskGlobal: "EDDY_DISK",
+		title: "Eddy 1.01",
+		summary: "Schlanker Texteditor für Kickstart 1.3 (Freeware, deutsch/englisch)",
+		startLabel: "Eddy starten",
+		options: [
+			{ id: "turbo", label: "Schneller Diskettenzugriff (Turbo) für diesen Start", "default": true }
+		],
+		oldCrcs: [],
+		description:
+			'<p><strong>Eddy 1.01</strong> (Freeware, Falco Kirschbein) ist ein schlanker Texteditor für Kickstart 1.3 und 68000: Suchen und Ersetzen, Undo/Redo, ' +
+			'Syntaxhervorhebung und eine deutsche Oberfläche. Die Diskette enthält die unveränderten Binaries <code>Deutsch/Eddy</code> und <code>English/Eddy</code>; ' +
+			'gestartet wird die deutsche Fassung.</p>' +
+			'<p>Das Volume heißt <code>ENV</code>, damit Eddy seine Liste zuletzt geöffneter Dateien unter Kickstart 1.3 in <code>ENV:Eddy.recent</code> ablegen kann, ' +
+			'ohne nach dem Volume ENV zu fragen. Lizenz: Freeware, Weitergabe unveränderter Binaries erlaubt (siehe <code>THIRD-PARTY.md</code> und ' +
+			'<code>licenses/Eddy-Freeware.txt</code>).</p>'
+	},
+	{
+		key: "uedit",
+		diskGlobal: "UEDIT_DISK",
+		title: "Uedit 4.0",
+		summary: "Vollbild-Texteditor (Public Domain, 1992) - angepasst ohne Workbench-Bibliothek",
+		startLabel: "Uedit starten",
+		options: [
+			{ id: "turbo", label: "Schneller Diskettenzugriff (Turbo) für diesen Start", "default": true }
+		],
+		oldCrcs: [],
+		description:
+			'<p><strong>Uedit 4.0</strong> (Public Domain, Rick Stiles, Juli 1992) ist ein Vollbild-Texteditor im Textmodus mit Menüs, Undo/Redo, Split-Screen, ' +
+			'Learn-Modus und anpassbaren Tastenbelegungen. Die Diskette enthält <code>UE</code>, die Konfigurationen <code>Config!*</code>, <code>Data!</code> ' +
+			'und die Dokumentation aus dem Public-Domain-Release von 1992.</p>' +
+			'<p><strong>Angepasste <code>UE</code>:</strong> Uedit verlangt beim Start die Workbench-Bibliothek <code>diskfont.library</code>, die KickSlopStart, ' +
+			'Kickstart 1.3 und AROS nicht mitbringen. Da Uedit unter Public Domain steht, ist <code>UE</code> an drei Stellen gepatcht: Ohne ' +
+			'<code>diskfont.library</code> nutzt es den eingebauten Fallback auf <code>graphics.library/OpenFont("topaz.font", 8)</code>. Einzelheiten stehen in ' +
+			'<code>README.A500LAB</code> auf der Diskette und in <code>THIRD-PARTY.md</code>.</p>'
+	},
+	{
+		key: "protracker23f",
+		diskGlobal: "PROTRACKER23F_DISK",
+		title: "ProTracker 2.3F",
+		summary: "Klassischer 4-Kanal-MOD-Tracker mit Sample-Editor (BSD-3-Clause)",
+		startLabel: "ProTracker 2.3F starten",
+		options: [
+			{ id: "turbo", label: "Schneller Diskettenzugriff (Turbo) für diesen Start", "default": true }
+		],
+		oldCrcs: [],
+		description:
+			'<p><strong>ProTracker 2.3F</strong> (BSD-3-Clause, Olav Sørensen) ist der klassische 4-Kanal-MOD-Tracker für den Amiga 500: Pattern-Editor, ' +
+			'Sample-Editor, Disk-Op und Quadrascope. Die Diskette wurde aus dem offiziellen <code>PT23F.LHA</code> gebaut und enthält <code>PT2.3F</code>, ' +
+			'<code>PT.HELP</code>, <code>ReadMe.txt</code> und <code>LICENSE.BSD</code>.</p>' +
+			'<p><strong>Samples:</strong> Es sind keine Samples und keine Demo-MODs vorbelegt; MOD-Dateien lädst du im Disk-Op-Bildschirm von Diskette oder aus ' +
+			'der Bibliothek. Lizenztext: <code>licenses/ProTracker-BSD-3-Clause.txt</code>, Quelltext: <code>github.com/8bitbubsy/pt23f</code>.</p>'
 	}
 ];
