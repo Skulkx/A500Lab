@@ -76,14 +76,20 @@ Tests gebraucht, nicht zum Betrieb.
   Flimmern bleiben also auch im Vollbild sichtbar); Esc beendet es im Browser,
   Stop/Fehler verlassen es automatisch. Geänderte Einstellungen (Eingabe oder
   ROM) zeigen dort einen Hinweis mit „Jetzt neu starten“.
-- **Bibliothek** (Reiter „Bibliothek“): Jede geladene ADF wird automatisch in
-  IndexedDB abgelegt. Von dort in DF0/DF1 einlegen, exportieren oder löschen.
-  Geänderte Disketten werden automatisch gespeichert (Schreibzugriffe holt die
-  Oberfläche über `sae.getDisk()` aus dem Emulator, siehe
+- **Bibliothek** (Reiter „Bibliothek“): Oben stehen **mitgelieferte
+  Softwaretitel** als aufklappbare Karten (Titel, Badge „Mitgeliefert“,
+  Erklärtext, Startoptionen, Aktionen). Sie sind mitgeliefert, nicht löschbar
+  und bei Änderungen über „Auf Original zurücksetzen“ wiederherstellbar. Ein
+  Export ist eine normale, eigene Kopie. Darunter liegen die eigenen
+  ADF-Disketten aus IndexedDB: in DF0/DF1 einlegen, exportieren oder löschen.
+  Jede geladene ADF wird automatisch abgelegt; geänderte Disketten werden
+  automatisch gespeichert (Schreibzugriffe holt die Oberfläche über
+  `sae.getDisk()` aus dem Emulator, siehe
   [docs/schreibzugriffe.md](docs/schreibzugriffe.md)). Einstellungen und
   eingelegte Bibliotheks-Disketten werden beim nächsten Laden
-  wiederhergestellt. Ohne IndexedDB läuft alles weiter, dann aber nur im
-  Arbeitsspeicher – die Seite weist oben und in der Bibliothek darauf hin.
+  wiederhergestellt. Ohne IndexedDB läuft alles weiter (auch die
+  mitgelieferten Karten), dann aber nur im Arbeitsspeicher – die Seite weist
+  oben und in der Bibliothek darauf hin.
 - **Eingabe** (Reiter „Eingabe“): Maus einfangen (Pointer Lock), Amiga-Tastatur,
   Port 1 (Maus / Joystick per WASD+1/2 / Joystick per Gamepad) und Port 2
   (Joystick per Pfeiltasten, WASD, Ziffernblock, Gamepad oder Aus). Gamepads
@@ -99,11 +105,13 @@ Tests gebraucht, nicht zum Betrieb.
   anklickbaren Chips (68000, Agnus, Denise, Paula, CIA-A, CIA-B, Kickstart-ROM,
   Gary) und Erklärtexten samt Einstellung im Emulator; der Kickstart-Chip
   zeigt dabei das aktuell gewählte ROM. Darunter **Kickstart-ROM**:
-  Standard ist das eingebettete KickSlopStart; eigene ROMs lassen sich laden –
-  z. B. originales Kickstart 1.3 (256 KiB, 512 KiB) oder AROS (Haupt-ROM
-  `aros-amiga-m68k-rom.bin` 512 KiB plus Extended-ROM
-  `aros-amiga-m68k-ext.bin` 512 KiB). Eigene ROMs werden nur lokal in
-  IndexedDB gespeichert, nie hochgeladen und nie ins Repository übernommen;
+  Standard ist das eingebettete KickSlopStart. **AROS** (m68k-Nightly
+  `20261229`, Haupt- und Extended-ROM je 512 KiB) ist **mitgeliefert** und
+  lässt sich mit „AROS verwenden (mitgeliefert)“ auswählen (APL-1.1-Hinweise in
+  `THIRD-PARTY.md`; bis zum Nachweis mit eigener Software als experimentell
+  gekennzeichnet). Eigene ROMs lassen sich weiterhin laden – z. B. originales
+  Kickstart 1.3 (256 KiB). Eigene ROMs werden nur lokal in IndexedDB
+  gespeichert, nie hochgeladen und nie ins Repository übernommen;
   „KickSlopStart verwenden“ stellt den Standard wieder her. Ein ROM-Wechsel im
   laufenden Betrieb wirkt nach „Jetzt neu starten“.
 - **CRT-Effekte:** Scanlines, Leuchtkraft & Farbe, Vignette und Flimmern –
@@ -121,29 +129,51 @@ Tests gebraucht, nicht zum Betrieb.
   Die Klicks laufen über einen Tiefpass (2,4 kHz) mit leichter Bassanhebung
   und etwas langsamerer Wiedergabe – das Schnarren klingt dadurch tiefer und
   dumpfer als die Rohaufnahme. Einlegen und Auswerfen ergänzt ein kurzer
-  synthetischer Rastklang.
+  synthetischer Rastklang. Kurze Motorabfrage-Impulse von KickSlopStart (LED
+  an/aus im Millisekundenabstand, auch mit wechselnder Spurnummer an DF1)
+  lösen weder Motorstart noch Schrittmotor-Klicks aus; Schrittgeräusche gibt
+  es nur bei tatsächlich drehendem Motor. Bleibt das Motor-Signal nach dem
+  Laden dauerhaft anstehen, blendet der Zustandsautomat die Spin-Schleife nach
+  1,8 Sekunden ohne Spurwechsel oder Schreibzugriff aus und nimmt sie bei
+  neuer Aktivität wieder auf (kein Endlos-Loop im Leerlauf).
   Ein-/ausschaltbar, Lautstärkeregler (Standard 60 %), Einstellung wird
   gespeichert; „Ton: stumm“ und Pause schalten auch diese Geräusche aus.
-- **AMOS Professional 2.0 (mitgeliefert):** Die Karte „AMOS“ im Reiter
-  „Laufwerke“ legt die mitgelieferte, startbare Diskette
-  `AMOS Professional 2.0.adf` in DF0 und startet den Emulator damit
-  („AMOS Professional starten“) oder legt sie nur ein. Enthalten sind der
-  AMOS-Editor (`AMOSPro` und `APSystem`), Systembibliotheken, Compiler-Kern,
-  Konfigurationen und sieben Accessoires; nicht enthalten sind Tutorial,
-  Beispiele, Productivity-Disketten und Hilfedateien. Mit angehaktem
+- **HexLab 1.0 (mitgeliefert):** Die Karte „HexLab 1.0“ in der Bibliothek
+  startet den eigenen Speicher-Hexeditor mit Scan-Engine: Snapshots mit
+  Filtern nach geänderten/größeren/kleineren Werten, Wertsuche im ganzen RAM,
+  Muster-Erkennung mit Hervorhebung, RAM-Patches mit Undo, Lesezeichen,
+  Dateninspektor und `.snap`-Dateien. Mitgeliefert ist das Demo-Ziel
+  `HexLabDemo`, dessen Werte sich laufend ändern. Bedienung, technische
+  Details und Grenzen: [docs/hexlab.md](docs/hexlab.md).
+- **AMOS Professional 2.0 (mitgeliefert):** Die Karte „AMOS Professional
+  2.0“ in der **Bibliothek** fasst die startbare Systemdiskette und sechs
+  Zusatzdisketten als eigene Zeilen zusammen: **Systemdiskette**,
+  **Accessories**, **Tutorial**, **Examples**, **Productivity 1**,
+  **Productivity 2** und **Compiler**. Die Systemdiskette (Volume
+  `AMOSPro`) enthält den AMOS-Editor (`AMOSPro` und `APSystem`),
+  Systembibliotheken, Compiler-Kern `APCmp`, Konfigurationen und wie bisher
+  die sieben Accessoires im Ordner `Accessories` und wird über
+  „AMOS Professional starten“ in DF0 gebootet. Mit angehaktem
   „Turbo“-Kästchen nutzt der Start den schnellen Diskettenzugriff (ca. 20–25 s
-  statt etwa einer Minute; gilt nur für diesen einen Start). Programme, die in
-  AMOS auf der Diskette gespeichert werden, landen wie bei jeder Diskette in
-  der Bibliothek und werden beim nächsten Einlegen wiederverwendet.
-  Die Diskette aktiviert beim Start automatisch eine **deutsche
-  Tastaturbelegung** (QWERTZ mit ä/ö/ü/ß; `SetMap` + `devs/keymaps/d` auf der
-  Diskette, eigenständige KeyMap) – es gibt nichts umzuschalten. Eine ältere,
-  unveränderte Kopie der mitgelieferten Diskette in der Bibliothek wird beim
+  statt etwa einer Minute; gilt nur für diesen einen Start). Die übrigen
+  Disketten tragen die Volume-Namen `AMOSPro_Accessories`, `AMOSPro_Tutorial`,
+  `AMOSPro_Examples`, `AMOSPro_Productivity1`, `AMOSPro_Productivity2` und
+  `AMOSPro_Compiler`. **Wenn AMOS danach fragt** (z. B. nach der
+  Accessories-Diskette für Hilfe, Disc Manager oder die Editor-Accessoires),
+  die passende Diskette in der Karte über „In DF1 einlegen“ einlegen – auch im
+  laufenden Betrieb – und im AMOS-Requester „Retry“ drücken; alternativ die
+  Diskette schon vor dem Start in DF1 legen. Die Systemdiskette bleibt in DF0.
+  Programme, die in AMOS auf einer Diskette gespeichert werden, landen wie bei
+  jeder Diskette in der Bibliothek und werden beim nächsten Einlegen
+  wiederverwendet. Die Systemdiskette aktiviert beim Start automatisch eine
+  **deutsche Tastaturbelegung** (QWERTZ mit ä/ö/ü/ß; `SetMap` +
+  `devs/keymaps/d`, eigenständige KeyMap) – es gibt nichts umzuschalten. Eine
+  ältere, unveränderte Kopie der Systemdiskette in der Bibliothek wird beim
   nächsten Start der AMOS-Karte automatisch durch den neuen Stand ersetzt
   (vom Nutzer geänderte Kopien mit gespeicherten Programmen bleiben erhalten).
-  AMOS Professional 2.0 steht unter der
-  MIT-Lizenz (© 1992 EuroPress Software, 2020 François Lionet), die beiden
-  Zusatzprogramme unter GPL-2.0-or-later; siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
+  AMOS Professional 2.0 steht unter der MIT-Lizenz (© 1992 EuroPress Software,
+  2020 François Lionet); die beiden Zusatzprogramme auf der Systemdiskette
+  stehen unter GPL-2.0-or-later; siehe [`THIRD-PARTY.md`](THIRD-PARTY.md).
 - **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
   echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter per Web-Serial-API
   anbinden (Chrome, Edge, Firefox; `file://`, `http://127.0.0.1` oder https).
@@ -187,6 +217,8 @@ Tests gebraucht, nicht zum Betrieb.
 | 5 | Debugger (optional): Register, Disassembler, Hex-Viewer, Breakpoints, Einzelschritt, RAM-Schreiben (SAE-Patch P3) | umgesetzt, siehe [Debugger-Doku](docs/debugger.md), [Analyse](docs/debugger-analyse.md), [Plan](docs/debugger-plan.md) und [Testprotokoll](docs/testprotokoll.md) |
 | Erweiterungen | CRT-Effekte im Vollbild, Kickstart-ROM-Auswahl (Original/AROS), mehrere Joysticks, COM-Port-Terminal + Host-Passthrough | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Nachbesserungen“ |
 | Erweiterungen 2 | Aufgenommene Laufwerksgeräusche (WinUAE/FS-UAE), eigenes Laufwerk über Greaseweazle | umgesetzt, siehe Testprotokoll Abschnitte 9–11 |
+| Erweiterungen 3 | Bibliothek mit aufklappbaren Karten für mitgelieferte Software (Badge, Löschschutz, Zurücksetzen), AMOS dorthin umgezogen, AROS-ROMs mitgeliefert und auswählbar | umgesetzt (HexLab, Bibliothek, AROS-Auswahl), siehe [docs/hexlab.md](docs/hexlab.md) |
+| Erweiterungen 4 | HexLab 1.0: eigener Speicher-Hexeditor mit Snapshots, Scan-Filtern, Wertsuche, Mustern und Demo-Ziel als ADF | umgesetzt, siehe [docs/hexlab.md](docs/hexlab.md) |
 
 ## Offline und Datenschutz
 
@@ -243,14 +275,21 @@ Tests gebraucht, nicht zum Betrieb.
   Archiv mit mehreren ADFs: die erste wird verwendet (Hinweis nennt die
   Anzahl); einzelne Disketten lassen sich weiterhin direkt als ADF laden.
 - **AMOS Professional 2.0:** Läuft mit dem eingebetteten KickSlopStart
-  direkt von der mitgelieferten ADF (OFS, 880 KiB); der erste Start dauert mit
-  Turbo-Diskette etwa 20–25 s, mit Originalgeschwindigkeit knapp eine Minute.
-  Der Begrüßungs-Splash lässt sich per Klick in den Monitor und Enter
-  schließen. Die Diskette ist kürzbar auf eine ADF: Tutorial, Beispiele,
-  Productivity-Disketten und Hilfedateien passen nicht mit hinein. Weitere
-  AMOS-Disketten können wie gewohnt als ADF in DF0/DF1 eingelegt werden. Die
-  ADF wird mit `tools/build-amos-adf.py` aus dem MIT-lizenzierten
-  Upstream-Repository gebaut (Details in [`disks/README.md`](disks/README.md)).
+  direkt von der mitgelieferten System-ADF (OFS, 880 KiB); der erste Start
+  dauert mit Turbo-Diskette etwa 20–25 s, mit Originalgeschwindigkeit knapp
+  eine Minute. Der Begrüßungs-Splash lässt sich per Klick in den Monitor und
+  Enter schließen. Die Zusatzdisketten (Accessories, Tutorial, Examples,
+  Productivity 1/2, Compiler) liegen als eigene ADFs in derselben
+  Bibliothekskarte und werden bei Bedarf in DF1 eingelegt. Die
+  Systemdiskette behält ihren bisherigen `Accessories`-Ordner und ihr
+  Maus-/Editor-Verhalten; im AMOSPro-Launcher ist lediglich der Auto-Assign-
+  Name für diesen Ordner gepatcht (`AMOSPro_Accessories:` →
+  `AMOSPro_AccessoryXX:`), damit AmigaDOS die Volume-Namen `AMOSPro_*` über
+  die eingelegten Disketten auflöst und bei Bedarf nach der passenden
+  Zusatzdiskette fragt. Die ADFs werden mit `tools/build-amos-adf.py` aus dem
+  MIT-lizenzierten Upstream-Repository gebaut (Details und SHA-256 in
+  [`disks/README.md`](disks/README.md) und
+  [`THIRD-PARTY.md`](THIRD-PARTY.md)).
   - **Deutsche Tastatur:** Die Diskette richtet über `SetMap` und
     `devs/keymaps/d` beim Start die deutsche QWERTZ-Belegung ein (z/ y
     getauscht, ä/ö/ü/ß auf den gewohnten Tasten, Alt/AltGr-Ebene für
@@ -307,11 +346,14 @@ js/greaseweazle.js       Eigenes Laufwerk: Greaseweazle-Protokoll, Flux-PLL, Ami
 js/hardware-sound.js     Laufwerksgeräusche: Zustandsautomat + WebAudio-Wiedergabe
 js/sounds-floppy.js      generiert: WinUAE/FS-UAE-Laufwerks-Samples als Base64
 js/crc32.js              CRC32-Hilfe (aus SAEs example.js, GPL-Hinweis)
+js/bundled.js            Katalog der mitgelieferten Software (Karten, Erklärtexte, Startoptionen)
 js/rom-kickslop.js       generiert: KickSlopStart-ROM als Base64
-js/disk-amospro.js       generiert: AMOS-Professional-2.0-ADF als Base64
+js/rom-aros.js           generiert: AROS-ROMs (Haupt + Extended) als Base64
+js/disk-amospro.js       generiert: AMOS-Professional-2.0-System-ADF als Base64
+js/disk-amospro-*.js     generiert: AMOS-Zusatzdisketten (Accessories, Tutorial, Examples, Productivity 1/2, Compiler) als Base64
+js/disk-hexlab.js        generiert: HexLab-1.0-ADF als Base64
 js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte
 js/ui/drives.js          Laufwerkskarten DF0/DF1, Drag & Drop, Spur/LED
-js/ui/amos.js            Karte „AMOS Professional 2.0“ (Einlegen, Starten)
 js/ui/greaseweazle.js    Karte „Eigenes Laufwerk“ (Verbinden, Einlesen, Schreiben)
 js/ui/library.js         ADF-Bibliothek (Liste, Einlegen, Export, Löschen)
 js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellungen
@@ -321,11 +363,16 @@ js/ui/debugger.js        Debugger-Reiter (Register, Disassembler, Hex-Viewer, Br
 sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
 tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom (optional --patch-note)
 tools/embed-sounds.py    erzeugt js/sounds-floppy.js aus den WinUAE/FS-UAE-WAVs
-tools/build-amos-adf.py  baut disks/amospro-2.0.adf und js/disk-amospro.js (AMOS Pro 2.0)
+tools/embed-aros.py      erzeugt js/rom-aros.js aus aros-rom.bin + aros-ext.bin
+tools/build-amos-adf.py  baut disks/amospro-*.adf und js/disk-amospro*.js (AMOS Pro 2.0 + Zusatzdisketten)
+tools/build-hexlab-adf.py baut disks/hexlab.adf und js/disk-hexlab.js (HexLab 1.0)
+tools/hexlab/            HexLab-Quellen (hexlab.c, hexlab_demo.c, font8x8.h) + README
 tools/keymap/            SetMap.s + vorgebautes SetMap, gen_keymap.py (deutsche KeyMap, eigene GPL-Programme)
 tools/patches/           kickslopstart-relmouse.patch (A500-Lab-Patch am eingebetteten KickSlopStart-ROM)
-disks/amospro-2.0.adf    mitgelieferte AMOS-Professional-2.0-Diskette (AMOS MIT + eigene KeyMap, siehe disks/README.md)
-licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt, AMOS-MIT.txt
+disks/amospro-*.adf      mitgelieferte AMOS-Professional-2.0-Disketten (System, Accessories, Tutorial, Examples, Productivity 1/2, Compiler; siehe disks/README.md)
+disks/hexlab.adf         mitgelieferte HexLab-1.0-Diskette (eigene Software, GPL-2.0-or-later)
+licenses/                GPL-2.0.txt, KickSlopStart-MIT.txt, AMOS-MIT.txt, AROS-APL-1.1.txt, AROS-ACKNOWLEDGEMENTS.txt
+docs/hexlab.md           HexLab: Funktionen, Bedienung, Umsetzung, Grenzen
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
 docs/debugger.md         Debugger: Bedienung, Schnittstelle, Patch P3, Grenzen
@@ -343,11 +390,12 @@ LICENSE                  vollständiger Lizenztext (GNU GPL v2)
 ## Prüfungen (Entwicklung)
 
 - `python tools/verify-embedded.py` prüft die SHA-256-Werte des eingebetteten
-  KickSlopStart-ROMs, der fünf WinUAE/FS-UAE-WAVs und der
-  AMOS-Professional-2.0-Diskette (samt Einbettung und Lizenztext) und stellt
-  sicher, dass keine originalen Amiga-Images (`.rom`, `.adf`, `.adz`,
-  `.dms`, `.hdf`, `.ipf`, `.scp`) im Projektordner liegen – einzige
-  Ausnahme ist `disks/amospro-2.0.adf`.
+  KickSlopStart-ROMs, der beiden AROS-ROMs (samt Lizenztexten), der fünf
+  WinUAE/FS-UAE-WAVs, der sieben AMOS-Professional-2.0-Disketten und der
+  HexLab-1.0-Diskette (jeweils samt Einbettung) und stellt sicher, dass keine
+  originalen Amiga-Images (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`, `.ipf`,
+  `.scp`) im Projektordner liegen – Ausnahmen sind `disks/amospro-*.adf`
+  (System- und Zusatzdisketten) und `disks/hexlab.adf`.
 - `python -m py_compile tools/*.py` und `node --check js/*.js js/ui/*.js`
   prüfen die Syntax; dieselben Schritte laufen in
   [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
@@ -408,16 +456,25 @@ gepatchten Hash.
 - **AMOS Professional 2.0:** MIT-Lizenz, Copyright (c) 1992 Europress Software
   und (c) 2020 Francois Lionet; Quelle ist das offizielle Repository
   <https://github.com/AOZ-Studio/AMOS-Professional-Official>
-  (Commit `533b4b1f…`). Die Diskette `disks/amospro-2.0.adf` ist daraus gebaut
-  und enthält zusätzlich zwei eigene GPL-2.0-or-later-Programme (`SetMap` und
-  `devs/keymaps/d`, Quellen in `tools/keymap/`); Lizenztext in
-  [`licenses/AMOS-MIT.txt`](licenses/AMOS-MIT.txt), Größe und SHA-256 in
+  (Commit `533b4b1f…`). Die Diskette `disks/amospro-2.0.adf` (System) und die
+  sechs Zusatzdisketten `disks/amospro-*.adf` sind daraus gebaut; die
+  Systemdiskette enthält zusätzlich zwei eigene GPL-2.0-or-later-Programme
+  (`SetMap` und `devs/keymaps/d`, Quellen in `tools/keymap/`). Lizenztext in
+  [`licenses/AMOS-MIT.txt`](licenses/AMOS-MIT.txt), Größen und SHA-256 in
   [`THIRD-PARTY.md`](THIRD-PARTY.md) und [`disks/README.md`](disks/README.md).
 - **e486-web** diente nur als Ideenvorlage; es wurde kein Code übernommen.
 - **Keine geschützten Amiga-Images:** Originale Kickstart-ROMs, Workbench-
   und Spiele-ADFs werden **niemals** committet (siehe `.gitignore`);
-  `db/aros-*.bin` aus SAE wurde nicht übernommen. Einzige ADF im Repository
-  ist die MIT-lizenzierte `disks/amospro-2.0.adf`. Eigene ROMs und ADFs lädt
-  die Oberfläche nur lokal im Browser.
+  `db/aros-*.bin` aus SAE wurde nicht übernommen (die mitgelieferten AROS-ROMs
+  stammen aus dem offiziellen Nightly-Build, siehe `THIRD-PARTY.md`). ADFs im
+  Repository sind nur die MIT-lizenzierten AMOS-Disketten
+  (`disks/amospro-2.0.adf` und `disks/amospro-*.adf`) und die eigene,
+  GPL-lizenzierte `disks/hexlab.adf`. Eigene ROMs und ADFs lädt die Oberfläche
+  nur lokal im Browser.
+- **HexLab:** eigene Software der A500-Lab-Autoren unter GPL-2.0-or-later
+  (`tools/hexlab/`, `disks/hexlab.adf`, `js/disk-hexlab.js`); der
+  Zeichensatz enthält ASCII-Glyphen aus `font8x8_basic` (Public Domain).
+- **AROS:** ROMs unter der AROS Public License 1.1, unverändert eingebettet
+  in `js/rom-aros.js`; Lizenztexte in `licenses/AROS-*.txt`.
 - **Marken:** Amiga und Kickstart sind Marken ihrer jeweiligen Inhaber;
   dieses Projekt steht in keiner Verbindung zu ihnen.

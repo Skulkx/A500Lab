@@ -964,10 +964,72 @@ select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .bridge-status.is-connected { color: var(--green); }
 .bridge-status.is-error { color: var(--red); }
 
-/*--------------------------------------------------------------- Mitgelieferte AMOS-Diskette */
+/*--------------------------------------------------------------- Mitgelieferte Software (Bibliothek) */
 
-.amos-card { margin-top: 14px; margin-bottom: 0; }
-.amos-card .gw-intro { margin: 0 0 4px; }
+.lib-section-title {
+	margin: 16px 0 4px;
+	font-size: 13px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--amber);
+}
+.lib-section-title:first-of-type { margin-top: 6px; }
+.lib-section-hint { margin: 0 0 8px; }
+.bundled-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.bundled-card {
+	border: 1px solid var(--amber-dark);
+	border-radius: 6px;
+	background: linear-gradient(180deg, #12161a, #0b0f14);
+}
+.bundled-card.is-modified { border-color: var(--amber); }
+.bundled-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	padding: 10px;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+.bundled-summary::-webkit-details-marker { display: none; }
+.bundled-summary::before {
+	content: "▸";
+	color: var(--amber);
+	font-size: 12px;
+	width: 10px;
+}
+.bundled-card[open] > .bundled-summary::before { content: "▾"; }
+.bundled-summary:hover .bundled-title { color: var(--amber); }
+.bundled-summary:focus-visible { outline: 1px solid var(--amber); outline-offset: -2px; border-radius: 6px; }
+.bundled-title { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+.bundled-badges { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.bundled-sub { flex-basis: 100%; padding-left: 18px; font-size: 11.5px; color: var(--muted); }
+.badge-bundled { border-color: var(--amber); color: #1a1206; background: var(--amber); font-weight: 600; }
+.badge-changed { border-color: var(--red); color: var(--red); background: rgba(255, 97, 87, 0.08); }
+.badge-drive { border-color: var(--green); color: var(--green); background: rgba(99, 214, 140, 0.08); }
+.bundled-body { padding: 0 10px 10px; border-top: 1px solid var(--line); }
+.bundled-meta { margin-bottom: 6px; word-break: break-word; }
+.bundled-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.bundled-desc p { margin: 0 0 7px; }
+.bundled-desc strong { color: var(--text); }
+.bundled-desc em { color: var(--text); font-style: normal; }
+.bundled-group-desc { margin-top: 8px; }
+.bundled-options { margin-top: 4px; }
+.bundled-disks { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.bundled-disks .bundled-disk {
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	padding: 8px 10px 10px;
+	background: rgba(255, 255, 255, 0.015);
+}
+.bundled-disks .bundled-disk.is-modified { border-color: var(--amber); }
+.bundled-disk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 3px; }
+.bundled-disk-title { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--amber); }
+.bundled-disk-desc { margin-top: 2px; }
+.bundled-actions { margin-top: 8px; }
+.bundled-actions .btn-danger { margin-left: auto; }
+.bundled-result { margin-top: 6px; min-height: 0; }
 
 /*--------------------------------------------------------------- Eigenes Laufwerk (Greaseweazle) */
 

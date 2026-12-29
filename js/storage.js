@@ -143,7 +143,9 @@ var A500Storage = (function() {
 			size: rec.size,
 			crc32: rec.crc32 >>> 0,
 			addedAt: rec.addedAt || 0,
-			updatedAt: rec.updatedAt || rec.addedAt || 0
+			updatedAt: rec.updatedAt || rec.addedAt || 0,
+			/* Schluessel eines mitgelieferten Titels (z. B. "amos", "hexlab") oder null */
+			bundledKey: rec.bundledKey || null
 		};
 	}
 
@@ -179,8 +181,10 @@ var A500Storage = (function() {
 			crc32: (entry.crc32 === undefined ? 0 : entry.crc32) >>> 0,
 			addedAt: now,
 			updatedAt: now,
+			bundledKey: entry.bundledKey || null,
 			data: data
 		};
+		if (!rec.bundledKey) delete rec.bundledKey;
 		return run("disks", "readwrite", function(s) { return s.add(rec); }).then(function() { return rec; });
 	}
 
@@ -194,6 +198,18 @@ var A500Storage = (function() {
 			rec.size = bytes.length;
 			rec.crc32 = (crc32 === undefined ? rec.crc32 : crc32) >>> 0;
 			rec.updatedAt = now;
+			return run("disks", "readwrite", function(s) { return s.put(rec); }).then(function() { return rec; });
+		});
+	}
+
+	/* Markiert eine bereits vorhandene Kopie als mitgelieferten Titel (Migration
+	   alter AMOS-Bestaende, die vor der Bibliotheks-Neustrukturierung angelegt wurden). */
+	function setDiskBundled(id, bundledKey) {
+		if (!available || !db) return Promise.reject(unavailable());
+		return run("disks", "readwrite", function(s) { return s.get(id); }).then(function(rec) {
+			if (!rec) throw new Error("Diskette ist nicht mehr in der Bibliothek.");
+			rec.bundledKey = bundledKey || null;
+			if (!rec.bundledKey) delete rec.bundledKey;
 			return run("disks", "readwrite", function(s) { return s.put(rec); }).then(function() { return rec; });
 		});
 	}
@@ -226,6 +242,7 @@ var A500Storage = (function() {
 		getDisk: getDisk,
 		addDisk: addDisk,
 		updateDiskData: updateDiskData,
+		setDiskBundled: setDiskBundled,
 		deleteDisk: deleteDisk,
 		getSetting: getSetting,
 		setSetting: setSetting

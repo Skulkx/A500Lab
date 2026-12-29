@@ -5,22 +5,27 @@ Das Gesamtprojekt „A500 Lab“ steht unter **GPL-2.0-or-later** (SPDX:
 Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) und
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
 von `sae/`, der eingebetteten KickSlopStart-Daten, der eingebetteten
-Laufwerks-Samples und der eingebetteten AMOS-Diskette; ausgenommen ist auch
-der KickSlopStart-Patch `tools/patches/kickslopstart-relmouse.patch`, der wie
-KickSlopStart selbst unter MIT steht) trägt denselben Lizenzhinweis in den
-Dateiköpfen.
+Laufwerks-Samples, der eingebetteten AMOS-Disketten und der eingebetteten
+AROS-ROMs; ausgenommen ist auch der KickSlopStart-Patch
+`tools/patches/kickslopstart-relmouse.patch`, der wie KickSlopStart selbst
+unter MIT steht) trägt denselben Lizenzhinweis in den Dateiköpfen. Die
+HexLab-Quellen (`tools/hexlab/`, Diskette `disks/hexlab.adf`) sind eigene
+Software der A500-Lab-Autoren unter GPL-2.0-or-later; die HexLab-Schrift
+enthält ASCII-Glyphen aus `font8x8_basic` (Public Domain, Daniel Hepper).
 
 ## Prüfstand (GitHub-Veröffentlichung, 28.12.2026)
 
 - Im Repository und in der gesamten Git-Historie liegen **keine** originalen
   Kickstart-ROMs, Workbench-/Spiele-ADFs oder anderen Amiga-Images
   (`.rom`, `.adf`, `.adz`, `.dms`, `.hdf`, `.ipf`, `.scp`).
-- Die eingebetteten Drittinhalte sind per SHA-256 geprüft:
-  `python tools/verify-embedded.py` (KickSlopStart-ROM, fünf WAV-Samples,
-  AMOS-Professional-2.0-Diskette).
-- Einzige ADF im Repository ist die MIT-lizenzierte, mitgelieferte
-  `disks/amospro-2.0.adf` (Ausnahme in `.gitignore` und CI-Prüfung; alle
-  anderen ADFs bleiben ausgeschlossen).
+- Die eingebetteten Inhalte sind per SHA-256 geprüft:
+  `python tools/verify-embedded.py` (KickSlopStart-ROM, AROS-ROMs, fünf
+  WAV-Samples, sieben AMOS-Professional-2.0-Disketten, HexLab-Diskette).
+- ADFs im Repository sind ausschließlich die MIT-lizenzierten,
+  mitgelieferten AMOS-Disketten `disks/amospro-2.0.adf` sowie
+  `disks/amospro-{accessories,tutorial,examples,productivity1,productivity2,compiler}.adf`
+  und die eigene, GPL-2.0-or-later-lizenzierte `disks/hexlab.adf` (Ausnahmen
+  in `.gitignore` und CI-Prüfung; alle anderen ADFs bleiben ausgeschlossen).
 - `sae/` entspricht dem Upstream-Commit; einzige Abweichung ist der in
   `sae/PATCHES.md` dokumentierte Patch P2 in `sae/audio.js` (löst P1 ab;
   gegen den Upstream-Stand geprüft). `db/aros-*.bin` aus dem
@@ -28,9 +33,9 @@ Dateiköpfen.
 - Das eingebettete KickSlopStart-ROM ist ein eigener Build aus dem
   v0.2.74-Quellstand mit dem dokumentierten Patch
   `tools/patches/kickslopstart-relmouse.patch` (Details unten). Die
-  AMOS-Diskette enthält zusätzlich zu den MIT-lizenzierten AMOS-Dateien zwei
-  eigene GPL-2.0-or-later-Programme (`SetMap` und `devs/keymaps/d`, Quellen in
-  `tools/keymap/`).
+  AMOS-Systemdiskette enthält zusätzlich zu den MIT-lizenzierten AMOS-Dateien
+  zwei eigene GPL-2.0-or-later-Programme (`SetMap` und `devs/keymaps/d`,
+  Quellen in `tools/keymap/`).
 - Lizenztexte: `LICENSE` = `licenses/GPL-2.0.txt` (kanonischer GPL-2.0-Text
   der FSF), `licenses/KickSlopStart-MIT.txt` = Upstream-Lizenz von
   KickSlopStart.
@@ -98,6 +103,49 @@ KickSlopStart enthält keinen Commodore-Code und ist kein originales
 Kickstart-ROM. Amiga und Kickstart sind Marken ihrer jeweiligen Inhaber; dieses
 Projekt steht in keiner Verbindung zu ihnen.
 
+## AROS (mitgelieferte ROMs)
+
+- **Upstream:** AROS Research Operating System, m68k-Nightly-Build
+  `20261229` (<https://sourceforge.net/projects/aros/files/nightly2/20261229/Binaries/AROS-20261229-amiga-m68k-boot-iso.zip/download>,
+  Quellen: <https://github.com/aros-development-team/AROS>).
+- **Lizenz:** AROS Public License 1.1 (APL, MPL-artig). Die unveränderten
+  ROM-Binaries werden als Teil eines größeren Werks (A500 Lab,
+  GPL-2.0-or-later) weitergegeben; die APL bleibt für die ROMs maßgeblich.
+  Lizenztext: [`licenses/AROS-APL-1.1.txt`](licenses/AROS-APL-1.1.txt)
+  (aus dem Nightly-Archiv), Hinweise auf enthaltene Drittkomponenten:
+  [`licenses/AROS-ACKNOWLEDGEMENTS.txt`](licenses/AROS-ACKNOWLEDGEMENTS.txt)
+  (University of California Berkeley, Independent JPEG Group, FreeType,
+  Catharon Productions).
+- **Dateien (aus dem ISO `aros-amiga-m68k.iso`, Unterordner `boot/amiga/`):**
+  - `aros-rom.bin` → eingebettet als `aros-amiga-m68k-rom.bin`, 524.288
+    Bytes, SHA-256 `53093f6970720e5baf4b7dd0248a6fa35c04cc8a6c57bf6488226dff1f36f0d2`,
+    CRC32 `EB463479`
+  - `aros-ext.bin` → eingebettet als `aros-amiga-m68k-ext.bin`, 524.288
+    Bytes, SHA-256 `3af08a1a99a5352e32916c3f3cc8276ccc0b4393b91f25b377889569b85dfd92`,
+    CRC32 `A1560646`
+- **Ort im Projekt:** als Base64 in [`js/rom-aros.js`](js/rom-aros.js),
+  erzeugt mit `tools/embed-aros.py` (unveränderte ROMs, Quellen- und
+  Lizenzhinweis im Dateikopf). Die Rohdateien `aros-*.bin` sind per
+  `.gitignore` ausgeschlossen. In A500 Lab ist AROS im Reiter „Hardware“
+  unter „Kickstart-ROM“ auswählbar (Standard bleibt KickSlopStart); der
+  Wechsel gilt nach einem Neustart und ist als experimentell gekennzeichnet.
+- **Hinweis:** AROS ist eine Marke bzw. ein Projekt seiner jeweiligen
+  Urheber; dieses Projekt steht in keiner Verbindung zu ihm.
+
+## HexLab (eigene Software, mitgelieferte Diskette)
+
+- **Urheber/Lizenz:** Copyright (C) 2026 die A500-Lab-Autoren,
+  GPL-2.0-or-later. Quellen: `tools/hexlab/hexlab.c`, `hexlab_demo.c`,
+  `font8x8.h`; Bau: `tools/build-hexlab-adf.py`.
+- **Ort im Projekt:** `disks/hexlab.adf` (OFS, 901.120 Bytes, Volume
+  `HLabDisk`, SHA-256 `5758e89c888d9c66b0d96436766b9e6845015a52e970929d397ae5565b701821`)
+  und als Base64 in [`js/disk-hexlab.js`](js/disk-hexlab.js).
+- **Schrift:** `tools/hexlab/font8x8.h` enthält die ASCII-Glyphen
+  0x20–0x7E aus `font8x8_basic.h` von Daniel Hepper
+  (<https://github.com/dhepper/font8x8>, **Public Domain**, basierend auf dem
+  IBM-VGA-Zeichensatz von Marcel Sondaar); die Umlaute ä ö ü Ä Ö Ü und ß sind
+  eigene Ergänzungen unter GPL-2.0-or-later.
+
 ## Laufwerks-Sounds aus WinUAE/FS-UAE („Improved drive sounds“)
 
 - **Upstream (Bezugsquelle):** <https://github.com/FrodeSolheim/fs-uae/tree/main/od-win32/resources>
@@ -151,7 +199,7 @@ Projekt steht in keiner Verbindung zu ihnen.
 - **Hardware:** Greaseweazle ist ein separates Open-Hardware-Projekt; dieses
   Repository enthält weder Firmware noch Schaltplandaten.
 
-## AMOS Professional 2.0 (mitgelieferte Diskette)
+## AMOS Professional 2.0 (mitgelieferte Disketten)
 
 - **Upstream:** <https://github.com/AOZ-Studio/AMOS-Professional-Official>
   (offizielles Repository von François Lionet / AOZ Studio)
@@ -167,31 +215,66 @@ Projekt steht in keiner Verbindung zu ihnen.
   in den Quellen erhalten). Die Quellen von AMOS 1.x, Easy AMOS und AMOS
   Compiler wurden bereits 2000 von Clickteam unter einer BSD-artigen Lizenz
   freigegeben; sie werden hier nicht verwendet.
-- **Ort im Projekt:** `disks/amospro-2.0.adf` (startbare OFS-Diskette,
-  901.120 Bytes, SHA-256 `000bac415f8f21831362fa0a2560a6e6bcefefe551d460adf8e764b4c8f01b67`)
-  und als Base64 eingebettet in `js/disk-amospro.js` (erzeugt mit
-  `tools/build-amos-adf.py`). Es ist die einzige ADF im Repository
-  (Ausnahme in `.gitignore` und CI-Prüfung).
-- **Inhalt der Diskette:** AMOSPro-Launcher, `APSystem/` (Editor,
-  `AMOS.library`, `AMOSPro.Lib`, Compiler-Kern `APCmp`, Ressourcen),
-  Konfigurationen (`Editor_Config.AMOS`, `Interpreter_Config`,
+- **Ort im Projekt:** Sieben OFS-Disketten zu je 901.120 Bytes in `disks/`,
+  als Base64 eingebettet in `js/disk-amospro.js` und
+  `js/disk-amospro-*.js` (alle erzeugt mit `tools/build-amos-adf.py` aus dem
+  obigen Commit). Die Systemdiskette ist startbar, die Zusatzdisketten sind
+  reine Daten-Disketten mit den Volume-Namen, nach denen AMOS Pro fragt:
+
+  | ADF | Volume | SHA-256 |
+  |---|---|---|
+  | `amospro-2.0.adf` | `AMOSPro` | `4a55845a13c1392491e7ac0a039020fb7c7da59278bd2ed04f162be7afb1eb43` |
+  | `amospro-accessories.adf` | `AMOSPro_Accessories` | `37ff7a5b7c855aa4b296cde6d197309ad4600910522cd628ded0dc0d4a22bb6a` |
+  | `amospro-tutorial.adf` | `AMOSPro_Tutorial` | `923107ce14aba930d4ebd254105b27e30e72836a7827c8fa2e4a4b4d638db251` |
+  | `amospro-examples.adf` | `AMOSPro_Examples` | `1637c35d21947d91b9bea252685923722810c5beb826ade51d5a2153c7462ac4` |
+  | `amospro-productivity1.adf` | `AMOSPro_Productivity1` | `77574cc9bf38f5f1a7862749745d6cb104b1b65924fed39eb25df08e0019b4c1` |
+  | `amospro-productivity2.adf` | `AMOSPro_Productivity2` | `137dcf0a7ceedfe72044d2c9c9b767ec5615b98dcc509be573d9d711865c2e2d` |
+  | `amospro-compiler.adf` | `AMOSPro_Compiler` | `8ec58808e4766cbdff919d3afde49bfd87dbf2ca9578693c8bcad103eefdc518` |
+
+  Zusammen mit der eigenen HexLab-Diskette sind dies die einzigen erlaubten
+  ADFs im Repository (Ausnahmen in `.gitignore` und CI-Prüfung).
+- **Inhalt der Systemdiskette (`amospro-2.0.adf`):** AMOSPro-Launcher,
+  `APSystem/` (Editor, `AMOS.library`, `AMOSPro.Lib`, Compiler-Kern `APCmp`,
+  Ressourcen), Konfigurationen (`Editor_Config.AMOS`, `Interpreter_Config`,
   `AMOSPro_Interpreter_Config`, `AMOSPro_Compiler_Config`),
   `libs/amos.library`, `S/startup-sequence` (`DF0:SetMap` und
-  `DF0:AMOSPro`, nur LF-Zeilenenden) und sieben Accessoires (AMAL-Editor,
-  Object-Editor, Sample-Bank-Maker, Resource-Bank-Maker, Font-, IFF- und
-  Menu-Editor). Nicht enthalten (kein Platz auf einer 880-KiB-Diskette):
-  Tutorial, Examples, Productivity 1/2 und die Hilfedateien.
-- **Eigene Zusatzdateien (nicht von AMOS, GPL-2.0-or-later):**
-  `SetMap` (`tools/keymap/SetMap.s`, gebaut mit vasm, 544 Bytes) und
-  `devs/keymaps/d` (deutsche QWERTZ-KeyMap, erzeugt von
+  `DF0:AMOSPro`, nur LF-Zeilenenden), die eigene deutsche Tastatur sowie wie
+  bisher `Accessories/` mit den sieben Accessoires. Der AMOSPro-Launcher
+  wurde dafür minimal gepatcht (MIT-Lizenz erlaubt Änderungen; der
+  Copyright-Hinweis bleibt erhalten): Im Auto-Assign-Tabellenstring wurde
+  `AMOSPro_Accessories:` durch `AMOSPro_AccessoryXX:` ersetzt (gleiche Länge,
+  3 geänderte Bytes). Der Launcher bindet damit weiterhin `DF0:Accessories`
+  unter dem harmlosen Namen `AMOSPro_AccessoryXX:` ein, überdeckt aber nicht
+  mehr `AMOSPro_Accessories:`; dieser Volume-Name löst nun über die
+  eingelegte Zubehördiskette auf, und AmigaDOS fragt gezielt nach der
+  passenden Zusatzdiskette. Das bisherige Maus-/Editor-Verhalten der
+  Systemdiskette bleibt unverändert.
+- **Inhalt der Zusatzdisketten (alle unverändert aus `AMOS/` des Upstreams):**
+  `accessories` enthält die acht Accessoires (AMAL-Editor, Disc Manager,
+  Font-/IFF-/Menu-Editor, Object-Editor, Sample-/Resource-Bank-Maker),
+  `AMOSPro_Help/` mit `AMOSPro_Help.AMOS/.Map/.Txt` und
+  `LatestNews_112/200.*` sowie `System_Iffs/` (`AMOSPro.Iff`,
+  `Default_Resource.Iff`, `Tutor_Buttons.Iff`); `Compiler_Help.Map/.Txt`
+  liegt aus Platzgründen auf der Compiler-Diskette. `tutorial` enthält
+  `Tutorial/` samt `ReTokenise.AMOS`; `examples` enthält `Examples/` mit
+  Grafiken, Objects, Samples und Musik; `productivity1` enthält `Equates/`,
+  `Planet_Zybex/`, `Fileo'fax.AMOS`, `Menu_Editor.AMOS`, `Quatro.AMOS` und
+  `SuperBlockout.AMOS`; `productivity2` enthält `Procedures/`, `Wonderland/`,
+  `Font8x8_Editor.AMOS` und `IFF_Compactor.AMOS`; `compiler` enthält
+  `Compiler_Shell.AMOS`, `Tiny_Shell.AMOS`, das Binary `Compiler_Shell`
+  (mit `.info`) und `AMOSPro_Help/Compiler_Help.*`.
+- **Eigene Zusatzdateien (nicht von AMOS, GPL-2.0-or-later):** Nur auf der
+  Systemdiskette liegen `SetMap` (`tools/keymap/SetMap.s`, gebaut mit vasm,
+  544 Bytes) und `devs/keymaps/d` (deutsche QWERTZ-KeyMap, erzeugt von
   `tools/keymap/gen_keymap.py`). Beide Programme sind eigenständig und
   enthalten keinen Commodore-Code; sie werden von `tools/build-amos-adf.py`
   mit auf die Diskette gelegt. Die AMOS-Dateien selbst bleiben unter der
-  MIT-Lizenz; die Diskette als Ganzes wird unter GPL-2.0-or-later
-  weitergegeben (MIT ist mit GPL v2 kompatibel).
+  MIT-Lizenz; die Systemdiskette als Ganzes wird unter GPL-2.0-or-later
+  weitergegeben (MIT ist mit GPL v2 kompatibel). Die übrigen sechs
+  AMOS-Disks enthalten ausschließlich MIT-lizenzierte Dateien.
 - **Marke:** AMOS ist ein Produktname von François Lionet/Europress Software;
   die MIT-Lizenz gewährt keine Markenrechte. Die AMOS-Dateien werden
-  unverändert als mitgelieferte Entwicklungsdiskette verwendet.
+  unverändert als mitgelieferte Entwicklungsdisketten verwendet.
 
 ## e486-web (nur Vorbild)
 
@@ -205,6 +288,10 @@ eigenständig geschrieben.
 Originale Kickstart-ROMs, Workbench- oder Spiele-ADFs sowie andere
 urheberrechtlich geschützte Amiga-Images sind **nicht** Teil dieses
 Repositories (siehe `.gitignore`) und dürfen auch nicht eingecheckt werden.
-Einzige ADF im Repository ist die MIT-lizenzierte, mitgelieferte
-`disks/amospro-2.0.adf`.
-Für Tests verwendete eigene Images liegen außerhalb des Projektordners.
+ADFs im Repository sind ausschließlich die MIT-lizenzierten, mitgelieferten
+AMOS-Disketten (`disks/amospro-2.0.adf` und `disks/amospro-*.adf` mit
+Accessories, Tutorial, Examples, Productivity 1/2 und Compiler) sowie die
+eigene, GPL-2.0-or-later-lizenzierte `disks/hexlab.adf`; dazu kommen die
+eingebetteten, unveränderten AROS-ROMs (APL 1.1) in `js/rom-aros.js`.
+Für Tests verwendete eigene Images (z. B. originales Kickstart 1.3) liegen
+außerhalb des Projektordners.

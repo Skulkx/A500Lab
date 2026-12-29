@@ -6,10 +6,18 @@
 *.ROM
 *.adf
 *.ADF
-# Einzige Ausnahme: die mitgelieferte, MIT-lizenzierte AMOS-Professional-Diskette
+# Einzige Ausnahmen: die mitgelieferten, MIT-lizenzierten AMOS-Professional-Disketten
 # (Herkunft und Lizenz: THIRD-PARTY.md; neu gebaut mit tools/build-amos-adf.py).
 !disks/
 !disks/amospro-2.0.adf
+!disks/amospro-accessories.adf
+!disks/amospro-tutorial.adf
+!disks/amospro-examples.adf
+!disks/amospro-productivity1.adf
+!disks/amospro-productivity2.adf
+!disks/amospro-compiler.adf
+# Eigene, mitgelieferte HexLab-Diskette (GPL-2.0-or-later; gebaut mit tools/build-hexlab-adf.py)
+!disks/hexlab.adf
 *.adz
 *.ADZ
 *.dms

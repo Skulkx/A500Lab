@@ -1,38 +1,99 @@
 # Mitgelieferte Disketten
 
-## `amospro-2.0.adf` – AMOS Professional 2.0
+Im Repository liegen genau acht erlaubte ADFs: sieben AMOS-Professional-2.0-Disketten
+(MIT) und `hexlab.adf` (eigene Software, GPL-2.0-or-later). Die AMOS-Disketten
+werden in der Bibliothek von A500 Lab unter einer gemeinsamen Karte
+„AMOS Professional 2.0“ mit einer Zeile pro Diskette dargestellt; HexLab hat
+eine eigene Karte. Alle sind mit Badge „Mitgeliefert“ vertreten, nicht löschbar
+und über „Auf Original zurücksetzen“ wiederherstellbar. Weitere gebündelte
+Titel werden nach demselben Muster ergänzt (Disk-JS, Eintrag in
+`js/bundled.js`, Lizenz/Hash in `THIRD-PARTY.md`, Positivliste in
+`tools/verify-embedded.py` und CI).
 
-- Startbare Amiga-Diskette (OFS, 880 KiB, Standard-Bootblock,
-  `S/startup-sequence` startet zuerst `DF0:SetMap` und dann `DF0:AMOSPro`)
-  für KickSlopStart und für originale Kickstart-1.3-ROMs.
-- Inhalt: AMOS-Editor (`AMOSPro`, `APSystem/`), Konfigurationen,
-  Compiler-Kern (`APCmp`) und einige Accessories. Nicht enthalten (kein Platz
-  auf einer Diskette): Tutorial, Beispiele, Productivity-Disketten und
-  Hilfedateien.
-- **Deutsche Tastatur:** `SetMap` (`tools/keymap/SetMap.s`, gebaut mit vasm)
-  lädt `devs/keymaps/d` (erzeugt von `tools/keymap/gen_keymap.py`), hängt den
-  KeyMapNode in `keymap.resource` ein und setzt die Standard-KeyMap über
+## `hexlab.adf` – HexLab 1.0
+
+- Eigene Software (GPL-2.0-or-later), Quellen in `tools/hexlab/`, gebaut mit
+  `tools/build-hexlab-adf.py --build --vbcc <vbcc> --ndk <NDK-Include>`,
+  eingebettet in `js/disk-hexlab.js`.
+- OFS, 880 KiB, Volume `HLabDisk`, Standard-Bootblock. Inhalt: `HexLab`,
+  `HexLabDemo` (Demo-Ziel), `patterns/user.hpat` (Beispielmuster),
+  `README`, `S/startup-sequence` (`DF0:HexLab`, nur LF).
+- Beschreibung/Bedienung: [`../docs/hexlab.md`](../docs/hexlab.md).
+- SHA-256: `5758e89c888d9c66b0d96436766b9e6845015a52e970929d397ae5565b701821`
+
+## AMOS Professional 2.0 – Systemdiskette und Zusatzdisketten
+
+AMOS Pro sucht Zubehör, Hilfe, Tutorial, Beispiele und Productivity-Programme
+über die Volume-Namen `AMOSPro_Accessories:`, `AMOSPro_Tutorial:`,
+`AMOSPro_Examples:`, `AMOSPro_Productivity1:`, `AMOSPro_Productivity2:` und
+`AMOSPro_Compiler:`. Die Zusatzdisketten tragen genau diese Volume-Labels; die
+Systemdiskette behält ihr bisheriges Label `AMOSPro`. Alle Disketten sind
+OFS-Images mit 880 KiB (901.120 Bytes). Nur die Systemdiskette ist startbar
+(Standard-Bootblock, `S/startup-sequence` startet zuerst `DF0:SetMap` und dann
+`DF0:AMOSPro`).
+
+Die Systemdiskette enthält wie bisher den Ordner `Accessories` mit den sieben
+Accessoires und wird vom AMOSPro-Launcher automatisch als Laufwerk gemountet.
+Damit dieser Auto-Assign nicht `AMOSPro_Accessories:` auf die Systemdiskette
+statt auf die Zubehördiskette zeigt, ist im AMOSPro-Launcher (`AMOSPro`,
+MIT-Lizenz) nur der Name des Auto-Assigns für diesen Ordner gepatcht:
+`AMOSPro_Accessories:` → `AMOSPro_AccessoryXX:` (gleiche Länge, 3 geänderte
+Bytes). Der harmlose Assign `AMOSPro_AccessoryXX:` zeigt weiter auf
+`DF0:Accessories`; `AMOSPro_Accessories:` bleibt frei und wird von AmigaDOS
+über die eingelegte Zubehördiskette aufgelöst. So bleibt das bisherige
+Maus-/Editor-Verhalten der Systemdiskette unverändert, und AMOS fragt genau
+dann nach der passenden Zusatzdiskette, wenn sie gebraucht wird. In A500 Lab
+legt man sie dann über „In DF1 einlegen“ in der jeweiligen Zeile der
+AMOS-Karte ein (oder vor dem Start in DF1) und bestätigt im AMOS-Requester
+mit „Retry“.
+
+| Datei | Volume | Inhalt | SHA-256 |
+|---|---|---|---|
+| `amospro-2.0.adf` | `AMOSPro` | Startdiskette: `AMOSPro`, `APSystem/` (Editor, Bibliotheken, Compiler-Kern `APCmp`), Konfigurationen, `Accessories/` (bisherige sieben Accessoires), `libs/amos.library`, `S/`, eigene deutsche Tastatur (`SetMap`, `devs/keymaps/d`); Launcher-Patch für den Auto-Assign-Namen | `4a55845a13c1392491e7ac0a039020fb7c7da59278bd2ed04f162be7afb1eb43` |
+| `amospro-accessories.adf` | `AMOSPro_Accessories` | alle acht Accessoires (u. a. Disc Manager, Object Editor, Sample-/Resource-Bank-Maker), `AMOSPro_Help/` mit Hilfe und LatestNews, `System_Iffs/` | `37ff7a5b7c855aa4b296cde6d197309ad4600910522cd628ded0dc0d4a22bb6a` |
+| `amospro-tutorial.adf` | `AMOSPro_Tutorial` | `Tutorial/`-Dateien, `Extra_Configs/`, `ReTokenise.AMOS` | `923107ce14aba930d4ebd254105b27e30e72836a7827c8fa2e4a4b4d638db251` |
+| `amospro-examples.adf` | `AMOSPro_Examples` | `Examples/`-Beispielprogramme, `Iff/`, `Objects/`, `Samples/`, `Music/` | `1637c35d21947d91b9bea252685923722810c5beb826ade51d5a2153c7462ac4` |
+| `amospro-productivity1.adf` | `AMOSPro_Productivity1` | `Equates/`, `Planet_Zybex/`, `Fileo'fax.AMOS`, `Menu_Editor.AMOS`, `Quatro.AMOS`, `SuperBlockout.AMOS` | `77574cc9bf38f5f1a7862749745d6cb104b1b65924fed39eb25df08e0019b4c1` |
+| `amospro-productivity2.adf` | `AMOSPro_Productivity2` | `Procedures/`, `Wonderland/`, `Font8x8_Editor.AMOS`, `IFF_Compactor.AMOS` | `137dcf0a7ceedfe72044d2c9c9b767ec5615b98dcc509be573d9d711865c2e2d` |
+| `amospro-compiler.adf` | `AMOSPro_Compiler` | `Compiler_Shell.AMOS`, `Tiny_Shell.AMOS`, `Compiler_Shell` (+`.info`), `AMOSPro_Help/Compiler_Help.*` | `8ec58808e4766cbdff919d3afde49bfd87dbf2ca9578693c8bcad103eefdc518` |
+
+Hinweise zu den Inhalten:
+
+- Die Accessoires-Diskette enthält die komplette AMOS/Accessories-Ausgabe des
+  Upstream-Repositories mit Ausnahme von `Compiler_Help.Map`/`Compiler_Help.Txt`
+  (diese liegen auf der Compiler-Diskette, damit alles auf 880-KiB-Disketten
+  passt). `AMOSPro_Help` enthält `AMOSPro_Help.AMOS`, `.Map`, `.Txt` sowie
+  `LatestNews_112.*` und `LatestNews_200.*`.
+- Die Systemdiskette enthält zusätzlich zwei eigene GPL-2.0-or-later-Programme:
+  `SetMap` (`tools/keymap/SetMap.s`, gebaut mit vasm) und `devs/keymaps/d`
+  (erzeugt von `tools/keymap/gen_keymap.py`). `SetMap` lädt die KeyMap, hängt
+  den KeyMapNode in `keymap.resource` ein und setzt die Standard-KeyMap über
   `console.device` (`CD_SETDEFAULTKEYMAP`). Die KeyMap ist eine eigenständige
-  deutsche QWERTZ-Belegung (inkl. ä/ö/ü/ß, Alt/AltGr-Ebene für `@ { } [ ] \ |
-  ~`); sie enthält keine Commodore-Daten. `SetMap` und die KeyMap sind eigene
-  Programme unter GPL-2.0-or-later (Copyright (C) 2026 die A500-Lab-Autoren)
-  und werden von `tools/build-amos-adf.py` mit auf die Diskette gelegt.
+  deutsche QWERTZ-Belegung (inkl. ä/ö/ü/ß, Alt/AltGr-Ebene für
+  `@ { } [ ] \ | ~`); sie enthält keine Commodore-Daten.
 - **Zeilenenden:** `S/startup-sequence` benutzt nur LF (`\n`). Originales
   Kickstart 1.3 nimmt ein CR (`\r`) als Zeichen des Kommandos und meldet sonst
   `Unknown command`.
-- **Lizenz:** Die AMOS-Dateien stehen unter MIT – Copyright (c) 1992 Europress
+- **Lizenz:** Alle AMOS-Dateien stehen unter MIT – Copyright (c) 1992 Europress
   Software, Copyright (c) 2020 Francois Lionet; Lizenztext in
-  [`../licenses/AMOS-MIT.txt`](../licenses/AMOS-MIT.txt). Die beiden oben
-  genannten Zusatzprogramme stehen unter GPL-2.0-or-later; die Diskette als
-  Ganzes wird unter GPL-2.0-or-later weitergegeben (Details in
+  [`../licenses/AMOS-MIT.txt`](../licenses/AMOS-MIT.txt). Der 3-Byte-Patch im
+  AMOSPro-Launcher ist eine Änderung an einer MIT-lizenzierten Datei; der
+  Copyright-Hinweis bleibt erhalten. Die beiden oben genannten
+  Zusatzprogramme auf der Systemdiskette stehen unter GPL-2.0-or-later; die
+  Systemdiskette als Ganzes wird unter GPL-2.0-or-later weitergegeben. Die
+  übrigen AMOS-Disks enthalten nur MIT-Dateien (Details in
   [`../THIRD-PARTY.md`](../THIRD-PARTY.md)).
 - **Quelle AMOS:** <https://github.com/AOZ-Studio/AMOS-Professional-Official>,
   Commit `533b4b1f5acd604814513f78e02c7b4796cb0531`.
-- SHA-256: `000bac415f8f21831362fa0a2560a6e6bcefefe551d460adf8e764b4c8f01b67`
 - Neu bauen: `python tools/build-amos-adf.py --src <Upstream-Repo oder ZIP>`
-  (braucht `amitools`), danach `python tools/verify-embedded.py`.
+  (baut alle sieben ADFs und schreibt die JS-Einbettungen neu; braucht
+  `amitools`), danach `python tools/verify-embedded.py`. Einzelne Diskette:
+  `--disk accessories` (oder `system`, `tutorial`, `examples`, `productivity1`,
+  `productivity2`, `compiler`). Nur die JS-Dateien aus vorhandenen ADFs neu
+  schreiben: `--from-adf`.
 
-Die Diskette wird als Base64 in `js/disk-amospro.js` eingebettet, damit A500
-Lab auch per `file://` offline funktioniert. Sie ist die einzige ADF im
+Die Disketten werden als Base64 in `js/disk-amospro.js` sowie
+`js/disk-amospro-*.js` eingebettet, damit A500 Lab auch per `file://` offline
+funktioniert. Zusammen mit `hexlab.adf` sind sie die einzigen erlaubten ADFs im
 Repository; alle anderen ADFs bleiben per `.gitignore` und CI-Prüfung
 ausgeschlossen.

@@ -1189,3 +1189,88 @@ Haltepunkte nur an Instruktionsgrenzen (eine `STOP`-Warteschleife wird erst
 beim nächsten Instruktionsabruf erfasst); keine Register-/PC-Änderung, kein
 Step Over, keine Watchpoints. Die Testskripte und das Test-ROM liegen außerhalb
 des Repositories.
+
+## Bibliothek mit mitgelieferten Titeln, AROS und HexLab (29.12.2026)
+
+**Geprüft (Chrome headless, `http://127.0.0.1`):**
+
+- **Bibliothek:** Im Reiter „Bibliothek“ erscheinen zwei aufklappbare Karten
+  („HexLab 1.0“, „AMOS Professional 2.0“) mit Badge „Mitgeliefert“ und
+  Versions-Badge; aufgeklappt zeigen sie Erklärtext, Turbo-Option und Aktionen
+  (Starten, In DF0/DF1 einlegen, Export). Im Reiter „Laufwerke“ gibt es keine
+  AMOS-Karte mehr. Eigene Disketten bleiben darunter.
+- **Gebündelte Diskette:** Klick auf „Mit HexLab starten“ legt `HexLab.adf`
+  als Bibliothekseintrag mit `bundledKey` an, startet den Emulator und zeigt
+  die Karte mit „in DF0“; ohne Speichern auf die Diskette bleibt der Status
+  „Original“ (kein „Geändert“). Die AMOS-Karte startet entsprechend mit
+  `bundledKey: "amos"` in DF0.
+- **Löschschutz/Zurücksetzen (direkte API-Prüfung):** Gebündelter Eintrag
+  mit manipuliertem Inhalt wird von `deleteLibraryDisk` nicht gelöscht;
+  `resetBundledDisk("hexlab")` stellt den Original-CRC wieder her und behält
+  `bundledKey`; eigene Diskette bleibt unverändert in der Bibliothek.
+- **AROS:** „AROS verwenden (mitgeliefert)“ zeigt Namen, Version, SHA-256,
+  APL-1.1 und Extended-ROM; Start bootet bis zum AROS-Logo (12 s). Mit
+  eingelegter `hexlab.adf` startet HexLab unter AROS (eigener Screen,
+  Hilfe-Text im RAM sichtbar); die Darstellung war im Test um wenige Pixel
+  nach links verschoben (erste Zeichenspalte angeschnitten) – Feinschliff offen.
+- **HexLab unter KickSlopStart (aus der gebündelten Karte):** Titelreiter
+  F1–F5, Hex-Ansicht mit ASCII/Inspektor/Zeiger-Hervorhebung, Aufgabenliste
+  mit `shell`, Handlern, `HexLabDemo` und `intuition.input`.
+- **Scan-Ablauf mit `HexLabDemo` (finale ADF):** F2 zeigt Bereich
+  „Aufgabe: HexLabDemo“; `w` schaltet auf u32; `n` + Enter (unbekannter Wert)
+  liefert 1084 Treffer; nach Wartezeit `f` + `<` (Shift+Kommata) ergibt
+  „Filter (u32, kleiner als vorher): 3 Treffer“ (u. a. Health 93 → 73);
+  Enter springt in die Hex-Ansicht zu `$00C6CF10` mit Statuszeile und
+  Kandidatenhinweis; dort ist die Struktur `HLAB`, Health, Score, Ticks,
+  „HexLabDemo nnnn“ sichtbar.
+- **Muster:** F3 listet `DemoWerte`, `ExecMemHeader`, `MsgPortKopf` und das
+  Benutzermuster `DemoName` aus `patterns/user.hpat`; `s` findet `DemoWerte`
+  bei `$00C6CF50` (Anker `48 4C 41 42`) und dekodiert die Felder live
+  (`health = 77 (0x4D)`, `name = "HexLabDemo 0491"`); Enter springt in die
+  Hex-Ansicht mit farbigen Feldbereichen (magic rot, Zahlen blau/grau, name
+  grün) und Feldanzeige in Zeile 29.
+- **Prüfungen:** `python tools/verify-embedded.py` – alle Prüfungen bestanden
+  (inkl. AROS-ROMs, HexLab-ADF und Einbettung); `node --check` für alle
+  JS-Dateien und `python -m py_compile` für die Skripte ohne Fehler;
+  `tools/build-hexlab-adf.py --build` erzeugt `disks/hexlab.adf` (901.120
+  Bytes, OFS) und `js/disk-hexlab.js`.
+
+**Nicht bzw. nur eingeschränkt getestet:** Kickstart 1.3 mit eigenem ROM
+(HexLab nutzt ausschließlich V33-APIs, aber kein erneuter Lauf mit 1.3-ROM);
+Speichern/Laden von `.snap`-Dateien und Byte-Patches nur im Code vorhanden,
+nicht per Screenshot-Test; Mausklick-Steuerung in HexLab nicht automatisiert
+(im Test wurde die Tastatur verwendet; Mausereignisse sind über IDCMP
+angebunden). Die Emulationsgeschwindigkeit im Headless-Test war deutlich
+langsamer als Echtzeit, daher lange Wartezeiten in den Testskripten.
+
+### AMOS-Zusatzdisketten (Accessories, Tutorial, Examples, Productivity 1/2, Compiler)
+
+- **Bau/Pruefung:** `tools/build-amos-adf.py --src <Upstream>` baut alle sieben
+  OFS-Disketten (je 901.120 Bytes) und schreibt `js/disk-amospro*.js`;
+  `python tools/verify-embedded.py` bestaetigt Groesse/SHA-256 aller ADFs und
+  Base64-Einbettungen (System, Accessories, Tutorial, Examples, Productivity 1,
+  Productivity 2, Compiler) sowie HexLab/AROS/Samples. `node --check` und
+  `python -m py_compile` ohne Fehler.
+- **Volume-Namen/Inhalt:** `xdftool list` zeigt `AMOSPro` (Systemdiskette,
+  weiterhin mit `Accessories/` und den sieben bisherigen Accessoires) sowie
+  `AMOSPro_Accessories`, `AMOSPro_Tutorial`, `AMOSPro_Examples`,
+  `AMOSPro_Productivity1`, `AMOSPro_Productivity2`, `AMOSPro_Compiler`.
+  Im AMOSPro-Launcher ist nur der Auto-Assign-Name fuer den
+  `Accessories`-Ordner gepatcht (`AMOSPro_Accessories:` ->
+  `AMOSPro_AccessoryXX:`, 3 Bytes), damit er die Zubehoerdiskette nicht
+  ueberdeckt, aber das bisherige System-/Mausverhalten erhalten bleibt.
+- **Bibliothek (Headless-Chromium):** Die Karte „AMOS Professional 2.0“
+  enthaelt sieben Diskette-Zeilen (Systemdiskette, Accessories, Tutorial,
+  Examples, Productivity 1, Productivity 2, Compiler) mit je „In DF0/DF1
+  einlegen“ und „Export“; nur die Systemzeile hat „AMOS Professional starten“.
+  „Accessories -> In DF1 einlegen“ legt
+  `AMOS Professional - Accessories.adf` in DF1 und setzt das Badge
+  „Accessories in DF1“; keine JS-Fehler.
+- **Start:** Mit der Systemdiskette allein (DF0) und mit zusaetzlich in DF1
+  eingelegter Accessories-Diskette bootet AMOS Professional 2.00 unter
+  KickSlopStart bis zum Splash („5 extensions loaded.“); nach Klick + Enter
+  erscheint der leere Editor. Keine JS-Fehler, Phase `running`.
+- **Nicht automatisiert getestet:** das tatsaechliche Nachladen einer
+  Zusatzdiskette ueber den AMOS-Requester (z. B. Hilfe-Menue oder Disc Manager
+  antippen, ggf. „Retry“) sowie einzelne Programme der Tutorial-/Examples-/
+  Productivity-Disks.

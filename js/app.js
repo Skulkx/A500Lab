@@ -26,10 +26,10 @@
 		statusLabel: null,
 		paused: false,
 		fullscreen: false,
-		drives: [null, null],   /* je Laufwerk: { name, data, size, crc32, libraryId, dirty, pendingSaves, savedAt } */
+		drives: [null, null],   /* je Laufwerk: { name, data, size, crc32, libraryId, bundledKey, dirty, pendingSaves, savedAt } */
 		configDirty: false,     /* Eingabe geaendert, gilt erst nach Neustart */
 		restartPending: false,
-		floppyTurbo: false,     /* einmalig fuer den naechsten Start: Turbo-Diskettenzugriff (AMOS-Diskette) */
+		floppyTurbo: false,     /* einmalig fuer den naechsten Start: Turbo-Diskettenzugriff (mitgelieferte Disketten) */
 		lastError: null,
 		storageReady: false,
 		storageAvailable: false,
@@ -109,9 +109,50 @@
 		};
 	}
 
+	/* Mitgelieferte AROS-ROMs (js/rom-aros.js, AROS Public License 1.1). Die
+	   ROM-Daten werden erst beim ersten Bedarf aus Base64 dekodiert und dann
+	   wiederverwendet. */
+	var arosRomCache = null;
+
+	function makeBundledArosRom() {
+		if (typeof ROM_AROS === "undefined" || !ROM_AROS || !ROM_AROS.base64) return null;
+		if (!arosRomCache) {
+			try {
+				var main = base64ToBytes(ROM_AROS.base64);
+				var ext = base64ToBytes(ROM_AROS.ext.base64);
+				arosRomCache = {
+					main: main,
+					ext: {
+						name: ROM_AROS.ext.name,
+						data: ext,
+						size: ext.length,
+						crc32: (typeof ROM_AROS.ext.crc32 === "number") ? (ROM_AROS.ext.crc32 >>> 0) : crc32(ext)
+					}
+				};
+			} catch (e) {
+				return null;
+			}
+		}
+		return {
+			mode: "aros",
+			name: ROM_AROS.name,
+			title: ROM_AROS.title || "AROS (mitgeliefert)",
+			size: ROM_AROS.size,
+			data: arosRomCache.main,
+			crc32: (typeof ROM_AROS.crc32 === "number") ? (ROM_AROS.crc32 >>> 0) : crc32(arosRomCache.main),
+			version: ROM_AROS.version || "",
+			sha256: ROM_AROS.sha256 || "",
+			license: ROM_AROS.license || "",
+			source: ROM_AROS.source || "",
+			ext: arosRomCache.ext
+		};
+	}
+
 	function romSnapshotKey() {
 		var r = state.rom;
-		if (!r || r.mode !== "custom") return "embedded";
+		if (!r) return "embedded";
+		if (r.mode === "aros") return "aros|" + (r.version || "");
+		if (r.mode !== "custom") return "embedded";
 		return "custom|" + r.name + "|" + r.size + "|" + (r.crc32 >>> 0) + "|" +
 			(r.ext ? (r.ext.name + ":" + r.ext.size + ":" + (r.ext.crc32 >>> 0)) : "-");
 	}
@@ -123,12 +164,14 @@
 
 	function romDisplayName() {
 		var r = state.rom;
+		if (r.mode === "aros") return (r.title || "AROS") + " " + (r.version || "") + " + Extended-ROM";
 		if (r.mode !== "custom") return "KickSlopStart " + (r.version || "") + " (eingebettet)";
 		return r.name + (r.ext ? " + " + r.ext.name : "");
 	}
 
 	function romShortLabel() {
 		var r = state.rom;
+		if (r.mode === "aros") return "AROS (mitgeliefert)";
 		if (r.mode !== "custom") return "KickSlopStart · 256K";
 		var kb = Math.round(r.size / 1024);
 		var nm = r.name.replace(/\.(rom|bin)$/i, "");
@@ -214,7 +257,7 @@
 				gamepad0: state.settings.input.gamepad0,
 				gamepad1: state.settings.input.gamepad1
 			},
-			rom: (r.mode === "custom") ? {
+			rom: (r.mode === "custom" || r.mode === "aros") ? {
 				name: r.name,
 				data: r.data,
 				crc32: r.crc32,
@@ -346,15 +389,20 @@
 	function renderRomUI() {
 		var r = state.rom;
 		var custom = r.mode === "custom";
+		var aros = r.mode === "aros";
 		var nameEl = $("rom-name"), metaEl = $("rom-meta");
-		if (nameEl) nameEl.textContent = custom ? r.name : ("KickSlopStart " + (r.version || "") + " (eingebettet)");
+		if (nameEl) nameEl.textContent = custom ? r.name
+			: aros ? ((r.title || "AROS") + " " + (r.version || "") + " (mitgeliefert)")
+			: ("KickSlopStart " + (r.version || "") + " (eingebettet)");
 		if (metaEl) {
 			metaEl.textContent = custom
 				? (formatBytes(r.size) + " Bytes · CRC32 " + hex8(r.crc32) +
 					((state.storageAvailable && state.storageReady) ? " · lokal gespeichert" : " · nur diese Sitzung"))
-				: (formatBytes(r.size) + " Bytes · SHA-256 " + String(r.sha256 || "").slice(0, 16) + "… · MIT-Lizenz");
+				: aros
+					? (formatBytes(r.size) + " Bytes · SHA-256 " + String(r.sha256 || "").slice(0, 16) + "… · APL 1.1 · in A500 Lab enthalten")
+					: (formatBytes(r.size) + " Bytes · SHA-256 " + String(r.sha256 || "").slice(0, 16) + "… · MIT-Lizenz");
 		}
-		var ext = custom ? r.ext : null;
+		var ext = (custom || aros) ? r.ext : null;
 		var extName = $("rom-ext-name"), extMeta = $("rom-ext-meta");
 		if (extName) extName.textContent = ext ? ext.name : "kein Extended-ROM";
 		if (extMeta) extMeta.textContent = ext ? (formatBytes(ext.size) + " Bytes · CRC32 " + hex8(ext.crc32)) : "\u00a0";
@@ -367,15 +415,22 @@
 			extButton.title = custom ? "Extended-ROM für AROS (aros-amiga-m68k-ext.bin, 512 KiB)" : "Zuerst ein eigenes Kickstart-ROM wählen";
 		}
 		var extClear = $("rom-ext-clear");
-		if (extClear) extClear.disabled = !ext;
+		if (extClear) extClear.disabled = !(custom && ext);
 		var reset = $("rom-reset");
-		if (reset) reset.disabled = !custom;
+		if (reset) reset.disabled = !(custom || aros);
+		var arosBtn = $("rom-aros");
+		if (arosBtn) {
+			arosBtn.disabled = aros || !makeBundledArosRom();
+			arosBtn.textContent = aros ? "AROS ist gewählt" : "AROS verwenden";
+		}
 
 		var facts = $("board-rom-info");
 		if (facts) {
 			facts.textContent = custom
 				? (r.name + (ext ? " + " + ext.name : "") + " (" + Math.round(r.size / 1024) + " KiB)")
-				: ("KickSlopStart " + (r.version || "") + " (256 KiB)");
+				: aros
+					? ((r.title || "AROS") + " " + (r.version || "") + " + Extended (" + Math.round(r.size / 1024) + " KiB + " + Math.round(ext.size / 1024) + " KiB)")
+					: ("KickSlopStart " + (r.version || "") + " (256 KiB)");
 		}
 		if (window.A500Board && A500Board.setRomLabel) A500Board.setRomLabel(romShortLabel());
 	}
@@ -393,14 +448,52 @@
 				data: r.data,
 				ext: r.ext ? { name: r.ext.name, size: r.ext.size, crc32: r.ext.crc32, data: r.ext.data } : null
 			};
+		} else if (r.mode === "aros") {
+			payload = { mode: "aros" };
 		}
 		A500Storage.setSetting("rom", payload).catch(function(err) {
 			log("ROM-Auswahl konnte nicht gespeichert werden: " + ((err && err.message) || err), "warn");
 		});
 	}
 
+	function useBundledAros() {
+		var rom = makeBundledArosRom();
+		if (!rom) { showError("Die mitgelieferten AROS-ROMs sind nicht geladen."); return; }
+		state.rom = rom;
+		updateDirtyState();
+		renderRomUI();
+		refreshUI();
+		persistRom();
+		log("AROS " + (rom.version || "") + " (mitgeliefert, " + (rom.license || "APL") + ") gewählt – gilt ab dem nächsten Start", "info");
+	}
+
+	function resetRom() {
+		state.rom = makeEmbeddedRom();
+		updateDirtyState();
+		renderRomUI();
+		refreshUI();
+		persistRom();
+		log("Wieder eingebettetes KickSlopStart-ROM gewählt (gilt ab dem nächsten Start)", "info");
+	}
+
+	function clearRomExt() {
+		if (state.rom.mode !== "custom" || !state.rom.ext) return;
+		state.rom.ext = null;
+		updateDirtyState();
+		renderRomUI();
+		refreshUI();
+		persistRom();
+		log("Extended-ROM entfernt", "info");
+	}
+
 	function restoreRom(saved) {
 		try {
+			if (saved && saved.mode === "aros") {
+				var rom = makeBundledArosRom();
+				if (!rom) return false;
+				state.rom = rom;
+				return true;
+			}
 			if (!saved || saved.mode !== "custom" || !saved.data) return false;
 			var data = A500Storage.toBytes(saved.data);
 			if (ROM_SIZES_MAIN.indexOf(data.length) < 0) return false;
@@ -469,27 +562,10 @@
 		});
 	}
 
-	function resetRom() {
-		state.rom = makeEmbeddedRom();
-		updateDirtyState();
-		renderRomUI();
-		refreshUI();
-		persistRom();
-		log("Wieder eingebettetes KickSlopStart-ROM gewählt (gilt ab dem nächsten Start)", "info");
-	}
-
-	function clearRomExt() {
-		if (state.rom.mode !== "custom" || !state.rom.ext) return;
-		state.rom.ext = null;
-		updateDirtyState();
-		renderRomUI();
-		refreshUI();
-		persistRom();
-		log("Extended-ROM entfernt", "info");
-	}
-
 	function bindRomUi() {
 		var main = $("rom-main-file"), ext = $("rom-ext-file"), reset = $("rom-reset"), extClear = $("rom-ext-clear");
+		var aros = $("rom-aros");
+		if (aros) aros.addEventListener("click", useBundledAros);
 		if (main) main.addEventListener("change", function() {
 			var f = main.files && main.files[0];
 			main.value = "";
@@ -650,8 +726,10 @@
 		return null;
 	}
 
-	function makeDisk(name, bytes) {
-		return { name: name, data: bytes, size: bytes.length, crc32: crc32(bytes) };
+	function makeDisk(name, bytes, bundledKey) {
+		var d = { name: name, data: bytes, size: bytes.length, crc32: crc32(bytes) };
+		if (bundledKey) d.bundledKey = bundledKey;
+		return d;
 	}
 
 	function base64ToBytes(b64) {
@@ -663,6 +741,7 @@
 
 	function diskMeta(disk) {
 		var base = formatBytes(disk.size) + " Bytes · CRC32 " + hex8(disk.crc32);
+		if (disk.bundledKey) base += " · Mitgeliefert";
 		if (disk.libraryId) base += " · Bibliothek";
 		else if (state.storageReady) base += " · ohne Bibliothek";
 		return base;
@@ -713,6 +792,9 @@
 		}
 		return A500Storage.listDisks().then(function(list) {
 			state.library = list;
+			return adoptLegacyBundled();
+		}).then(function(list) {
+			state.library = list || state.library;
 			renderLibrary();
 		}).catch(function(err) {
 			log("Bibliothek konnte nicht gelesen werden: " + ((err && err.message) || err), "warn");
@@ -812,7 +894,8 @@
 				data: A500Storage.toBytes(rec.data),
 				size: rec.size,
 				crc32: rec.crc32 >>> 0,
-				libraryId: rec.id
+				libraryId: rec.id,
+				bundledKey: rec.bundledKey || null
 			};
 			var ok = insertDisk(unit, disk, { persist: opts.persist !== false });
 			if (ok) log("DF" + unit + ": „" + disk.name + "“ aus Bibliothek eingelegt (" + diskMeta(disk) + ")", "info");
@@ -824,103 +907,209 @@
 		});
 	}
 
-	/* CRC32 früherer mitgelieferter AMOS-Disketten (ohne deutsche KeyMap).
-	   Solche Kopien werden beim nächsten Start der AMOS-Karte automatisch
-	   durch den eingebetteten Stand ersetzt; vom Nutzer geänderte Kopien
-	   (andere CRC32, z. B. mit gespeicherten Programmen) bleiben erhalten. */
-	var OLD_BUNDLED_AMOS_CRCS = [0x5FD602F7];
+	/*---------------------------------------------------------------*/
+	/* Mitgelieferte Software (Katalog in js/bundled.js) */
 
-	/* Mitgelieferte AMOS-Professional-2.0-Diskette (js/disk-amospro.js): in DF0
-	   einlegen und optional sofort starten. Eine Kopie in der Bibliothek wird
-	   nur verwendet, wenn sie dem eingebetteten Stand entspricht oder vom
-	   Nutzer geändert wurde (z. B. mit gespeicherten AMOS-Programmen); eine
-	   veraltete unveränderte mitgelieferte Kopie wird aktualisiert.
-	   opts = { start: true|false, turbo: true|false }. Liefert ein Promise
-	   mit { ok, message? }. */
-	function insertBundledAmos(opts) {
+	function bundledCatalog() {
+		return (window.A500BUNDLED_CATALOG && window.A500BUNDLED_CATALOG.length) ? window.A500BUNDLED_CATALOG : [];
+	}
+
+	function bundledEntry(key) {
+		var cat = bundledCatalog();
+		for (var i = 0; i < cat.length; i++) if (cat[i].key === key) return cat[i];
+		return null;
+	}
+
+	var bundledInfoCache = {};
+
+	/* Liefert die dekodierten Daten eines Katalogeintrags (einmalig dekodiert). */
+	function bundledInfo(key) {
+		var entry = bundledEntry(key);
+		if (!entry) return null;
+		var img = window[entry.diskGlobal];
+		if (!img || !img.base64) return null;
+		var cached = bundledInfoCache[key];
+		if (cached && cached.sha256 === img.sha256 && cached.size === img.size) return cached;
+		var bytes;
+		try { bytes = base64ToBytes(img.base64); }
+		catch (e) { return null; }
+		cached = {
+			key: key,
+			name: img.name,
+			title: img.title || entry.title || img.name,
+			version: img.version || "",
+			license: img.license || "",
+			size: bytes.length,
+			sha256: img.sha256 || "",
+			bytes: bytes,
+			crc32: crc32(bytes) >>> 0
+		};
+		bundledInfoCache[key] = cached;
+		return cached;
+	}
+
+	function findBundledRecord(key) {
+		var lib = state.library || [];
+		for (var i = 0; i < lib.length; i++) if (lib[i].bundledKey === key) return lib[i];
+		return null;
+	}
+
+	/* Alte AMOS-Bibliothekseintraege (vor der Bibliotheks-Neustrukturierung)
+	   anhand bekannter Original-CRCs als mitgelieferten Titel kennzeichnen. */
+	function adoptLegacyBundled() {
+		if (!state.storageAvailable || !state.storageReady) return Promise.resolve(state.library);
+		var cat = bundledCatalog();
+		var jobs = [];
+		(state.library || []).forEach(function(meta) {
+			if (meta.bundledKey) return;
+			var crc = meta.crc32 >>> 0;
+			for (var i = 0; i < cat.length; i++) {
+				var info = bundledInfo(cat[i].key);
+				if (!info) continue;
+				var old = cat[i].oldCrcs || [];
+				if (crc === info.crc32 || old.indexOf(crc) >= 0) {
+					jobs.push(A500Storage.setDiskBundled(meta.id, cat[i].key));
+					break;
+				}
+			}
+		});
+		if (!jobs.length) return Promise.resolve(state.library);
+		return Promise.all(jobs).then(function() { return A500Storage.listDisks(); });
+	}
+
+	/* Mitgelieferte Diskette in ein Laufwerk legen und optional sofort starten.
+	   opts = { start: true|false, unit: 0|1, options: { turbo: true|false } }.
+	   Eine vorhandene Kopie in der Bibliothek wird verwendet: unveraendert,
+	   automatisch auf den aktuellen Originalstand gebracht (oldCrcs) oder als
+	   vom Nutzer geaenderte Kopie (z. B. mit gespeicherten Programmen) erhalten.
+	   Liefert ein Promise mit { ok, message? }. */
+	function insertBundled(key, opts) {
 		opts = opts || {};
-		var img = window.AMOS_PRO_DISK;
-		if (!img || !img.base64) {
-			return Promise.resolve({ ok: false, message: "Die mitgelieferte AMOS-Diskette ist nicht geladen." });
-		}
+		var entry = bundledEntry(key);
+		var info = entry ? bundledInfo(key) : null;
+		if (!info) return Promise.resolve({ ok: false, message: "Die mitgelieferte Diskette ist nicht geladen." });
 		if (state.phase === "starting" || state.phase === "stopping") {
 			return Promise.resolve({ ok: false, message: "Der Emulator startet oder stoppt gerade – bitte kurz warten." });
 		}
 		clearError();
-
-		var bytes;
-		try { bytes = base64ToBytes(img.base64); }
-		catch (e) { return Promise.resolve({ ok: false, message: "Die AMOS-Diskette konnte nicht dekodiert werden." }); }
-		var embeddedCrc = crc32(bytes) >>> 0;
+		var unit = (opts.unit === 1 && !opts.start) ? 1 : 0;
+		var optIn = opts.options || {};
+		var bytes = info.bytes;
+		var embeddedCrc = info.crc32;
 
 		function isOldBundled(crc) {
 			crc = crc >>> 0;
-			for (var i = 0; i < OLD_BUNDLED_AMOS_CRCS.length; i++) {
-				if (crc === OLD_BUNDLED_AMOS_CRCS[i]) return true;
-			}
+			var old = entry.oldCrcs || [];
+			for (var i = 0; i < old.length; i++) if (crc === (old[i] >>> 0)) return true;
 			return false;
 		}
 
 		function finish(ok) {
-			if (!ok) return { ok: false, message: "Die AMOS-Diskette konnte nicht in DF0 eingelegt werden." };
-			log("DF0: „" + img.name + "“ (mitgelieferte Diskette, " + img.license + "-Lizenz)", "info");
+			if (!ok) return { ok: false, message: "„" + info.title + "“ konnte nicht in DF" + unit + " eingelegt werden." };
+			log("DF" + unit + ": „" + info.name + "“ (mitgelieferte Diskette" +
+				(info.license ? ", " + info.license + "-Lizenz" : "") + ")", "info");
 			if (opts.start) {
-				state.floppyTurbo = opts.turbo !== false;
+				var hasTurbo = false;
+				(entry.options || []).forEach(function(o) { if (o.id === "turbo") hasTurbo = true; });
+				if (hasTurbo) state.floppyTurbo = optIn.turbo !== false;
 				if (runningish()) restart(); else start();
 			}
 			return { ok: true };
 		}
 
 		function insertFresh() {
-			var disk = makeDisk(img.name, bytes);
+			var disk = makeDisk(info.name, bytes.slice(0), key);
 			if (state.storageAvailable && state.storageReady) {
-				return A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32 }).then(function(rec) {
+				return A500Storage.addDisk({ name: disk.name, data: disk.data, crc32: disk.crc32, bundledKey: key }).then(function(rec) {
 					disk.libraryId = rec.id;
-					var ok = insertDisk(0, disk);
+					var ok = insertDisk(unit, disk);
 					if (ok) refreshLibrary();
 					return finish(ok);
 				}).catch(function(e) {
-					log("Übernahme der AMOS-Diskette in die Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
-					return finish(insertDisk(0, disk));
+					log("Übernahme von „" + info.name + "“ in die Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
+					return finish(insertDisk(unit, disk));
 				});
 			}
-			return Promise.resolve(finish(insertDisk(0, disk)));
+			return Promise.resolve(finish(insertDisk(unit, disk)));
 		}
 
-		var cur = state.drives[0];
-		if (cur && cur.name === img.name && (cur.crc32 >>> 0) !== embeddedCrc && !isOldBundled(cur.crc32)) {
-			return Promise.resolve(finish(true)); /* eigene/geänderte Kopie nicht anfassen */
-		}
+		var cur = state.drives[unit];
+		if (cur && cur.bundledKey === key) return Promise.resolve(finish(true));
+
 		if (state.storageAvailable && state.storageReady) {
-			var meta = null;
-			for (var i = 0; i < (state.library || []).length; i++) {
-				if (state.library[i].name === img.name) { meta = state.library[i]; break; }
-			}
-			if (meta && (meta.crc32 >>> 0) === embeddedCrc) {
-				return mountFromLibrary(0, meta.id, { quiet: true }).then(function(ok) {
-					return ok ? finish(true) : insertFresh();
-				});
-			}
-			if (meta && isOldBundled(meta.crc32)) {
-				/* alte unveränderte mitgelieferte Kopie in der Bibliothek aktualisieren */
-				return A500Storage.updateDiskData(meta.id, bytes, embeddedCrc).then(function() {
-					return mountFromLibrary(0, meta.id, { quiet: true });
-				}).then(function(ok) {
-					refreshLibrary();
-					return ok ? finish(true) : insertFresh();
-				}).catch(function(e) {
-					log("Aktualisierung der AMOS-Diskette in der Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
-					return insertFresh();
-				});
-			}
+			var meta = findBundledRecord(key);
 			if (meta) {
-				/* vom Nutzer geänderte Kopie (z. B. mit gespeicherten Programmen) verwenden */
-				return mountFromLibrary(0, meta.id, { quiet: true }).then(function(ok) {
+				if ((meta.crc32 >>> 0) === embeddedCrc) {
+					return mountFromLibrary(unit, meta.id, { quiet: true }).then(function(ok) {
+						return ok ? finish(true) : insertFresh();
+					});
+				}
+				if (isOldBundled(meta.crc32)) {
+					return A500Storage.updateDiskData(meta.id, bytes.slice(0), embeddedCrc).then(function() {
+						return mountFromLibrary(unit, meta.id, { quiet: true });
+					}).then(function(ok) {
+						refreshLibrary();
+						return ok ? finish(true) : insertFresh();
+					}).catch(function(e) {
+						log("Aktualisierung von „" + info.name + "“ in der Bibliothek fehlgeschlagen: " + ((e && e.message) || e), "warn");
+						return insertFresh();
+					});
+				}
+				/* vom Nutzer geänderte Kopie verwenden */
+				return mountFromLibrary(unit, meta.id, { quiet: true }).then(function(ok) {
 					return ok ? finish(true) : insertFresh();
 				});
 			}
 		}
 		return insertFresh();
+	}
+
+	/* Kompatibilitaets-Wrapper fuer aeltere Aufrufer/Tests: AMOS in DF0 einlegen. */
+	function insertBundledAmos(opts) {
+		opts = opts || {};
+		return insertBundled("amos", { start: !!opts.start, options: { turbo: opts.turbo !== false } });
+	}
+
+	/* Geaenderte Kopie eines mitgelieferten Titels durch den eingebetteten
+	   Originalstand ersetzen (gleicher Bibliothekseintrag, kein Loeschen). */
+	function resetBundledDisk(key) {
+		var entry = bundledEntry(key);
+		var info = bundledInfo(key);
+		if (!entry || !info) return Promise.resolve({ ok: false, message: "Die mitgelieferte Diskette ist nicht geladen." });
+		var meta = findBundledRecord(key);
+		if (!meta) return Promise.resolve({ ok: false, message: "Keine Kopie in der Bibliothek vorhanden." });
+		if ((meta.crc32 >>> 0) === info.crc32) return Promise.resolve({ ok: false, message: "Die Kopie entspricht bereits dem Originalstand." });
+		if (!state.storageAvailable || !state.storageReady) return Promise.resolve({ ok: false, message: "IndexedDB ist nicht verfügbar." });
+		for (var u = 0; u < 2; u++) {
+			var d = state.drives[u];
+			if (d && d.libraryId === meta.id) {
+				if (saveTimers[u]) { clearTimeout(saveTimers[u]); saveTimers[u] = null; }
+				emu.ejectDisk(u);
+				state.drives[u] = null;
+				renderDrive(u);
+				A500Drives.resetLed(u);
+			}
+		}
+		persistSettingsSoon();
+		return A500Storage.updateDiskData(meta.id, info.bytes.slice(0), info.crc32).then(function() {
+			log("Bibliothek: „" + info.name + "“ auf den mitgelieferten Originalstand zurückgesetzt", "info");
+			return refreshLibrary();
+		}).then(function() {
+			return { ok: true };
+		}).catch(function(err) {
+			showError("Zurücksetzen fehlgeschlagen: " + ((err && err.message) || err));
+			return { ok: false, message: (err && err.message) || String(err) };
+		});
+	}
+
+	/* Mitgelieferte Diskette exportieren (Bibliothekskopie, sonst eingebetteter Stand). */
+	function exportBundledDisk(key) {
+		var info = bundledInfo(key);
+		if (!info) { showError("Die mitgelieferte Diskette ist nicht geladen."); return; }
+		var meta = findBundledRecord(key);
+		if (meta) { exportLibraryDisk(meta.id); return; }
+		downloadBytes(info.name, info.bytes);
+		log("Bibliothek: „" + info.name + "“ (mitgeliefert) exportiert (" + formatBytes(info.bytes.length) + " Bytes)", "info");
 	}
 
 	/* Schreibzugriff: SAE hat den ersten Schreibzugriff auf die Diskette gemeldet. */
@@ -967,7 +1156,7 @@
 			if (disk.libraryId) {
 				p = A500Storage.updateDiskData(disk.libraryId, dataCopy, crc);
 			} else {
-				p = A500Storage.addDisk({ name: disk.name, data: dataCopy, crc32: crc }).then(function(rec) {
+				p = A500Storage.addDisk({ name: disk.name, data: dataCopy, crc32: crc, bundledKey: disk.bundledKey || null }).then(function(rec) {
 					disk.libraryId = rec.id;
 					return rec;
 				});
@@ -1072,6 +1261,14 @@
 		var meta = null;
 		for (var i = 0; i < state.library.length; i++)
 			if (state.library[i].id === id) meta = state.library[i];
+		if (meta && meta.bundledKey) {
+			var info = bundledInfo(meta.bundledKey);
+			var msg = "Mitgelieferte Disketten lassen sich nicht aus der Bibliothek löschen" +
+				(info ? " („" + info.title + "“)" : "") + ". Geänderte Kopien lassen sich in der Karte auf den Originalstand zurücksetzen.";
+			notify(msg);
+			log(msg, "warn");
+			return;
+		}
 		var name = meta ? meta.name : "Diskette";
 		var mountedIn = [];
 		for (var u = 0; u < 2; u++)
@@ -1108,8 +1305,12 @@
 			if (saved && typeof saved === "object") mergeSettings(saved);
 			return A500Storage.getSetting("rom", null);
 		}).then(function(savedRom) {
-			if (restoreRom(savedRom))
-				log("Eigenes Kickstart-ROM aus lokaler Ablage geladen: „" + state.rom.name + "“", "info");
+			if (restoreRom(savedRom)) {
+				if (state.rom.mode === "aros")
+					log("AROS " + (state.rom.version || "") + " (mitgeliefert) als ROM-Auswahl wiederhergestellt", "info");
+				else
+					log("Eigenes Kickstart-ROM aus lokaler Ablage geladen: „" + state.rom.name + "“", "info");
+			}
 			A500Controls.renderSettings(state.settings);
 			if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
 			renderRomUI();
@@ -1276,8 +1477,15 @@
 			clearError();
 			acceptDiskBytes(unit, name, bytes, null, 0, originNote || "");
 		},
-		/* Mitgelieferte AMOS-Diskette in DF0 einlegen (optional sofort starten). Liefert ein Promise. */
+		/* Mitgelieferte Software (Katalog js/bundled.js): einlegen/starten, zuruecksetzen, exportieren. */
+		insertBundled: insertBundled,
 		insertBundledAmos: insertBundledAmos,
+		resetBundledDisk: resetBundledDisk,
+		exportBundledDisk: exportBundledDisk,
+		bundledCatalog: bundledCatalog,
+		bundledEntry: bundledEntry,
+		bundledInfo: bundledInfo,
+		findBundledRecord: findBundledRecord,
 		ejectDisk: ejectDisk,
 		insertDisk: insertDisk,
 		mountFromLibrary: mountFromLibrary,
@@ -1291,6 +1499,7 @@
 		persistSettingsNow: persistSettingsNow,
 		updateSettings: updateSettings,
 		loadRomFile: loadRomFile,
+		useBundledAros: useBundledAros,
 		resetRom: resetRom,
 		clearRomExt: clearRomExt,
 		persistRom: persistRom,
@@ -1392,7 +1601,6 @@
 		bindKeyboardShortcuts();
 		A500Controls.init(app);
 		A500Drives.init(app);
-		if (window.A500Amos) A500Amos.init(app);
 		if (window.A500GreaseUI) A500GreaseUI.init(app);
 		A500Library.init(app);
 		A500Controls.renderSettings(state.settings);

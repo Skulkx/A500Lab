@@ -1,0 +1,196 @@
+/*-------------------------------------------------------------------------
+| A500 Lab - Katalog der mitgelieferten Software (Bibliothek)
+|
+| This program is free software; you can redistribute it and/or modify
+| it under the terms of the GNU General Public License as published by
+| the Free Software Foundation; either version 2 of the License, or
+| (at your option) any later version.
+|
+| Siehe LICENSE, licenses/GPL-2.0.txt und THIRD-PARTY.md.
+|
+| Jeder Eintrag beschreibt eine gebuendelte Diskette. Die Bilddaten selbst
+| stehen in den eingebetteten Disk-Dateien (js/disk-*.js, erzeugt von den
+| Build-Skripten in tools/). Neue mitgelieferte Software braucht nur einen
+| Disk-JS, einen Eintrag hier, Lizenz/Hash in THIRD-PARTY.md und die
+| Ausnahme in tools/verify-embedded.py; die Bibliothek zeigt sie dann
+| automatisch als aufklappbare Karte an.
+|
+| Felder:
+|   key              eindeutiger Schluessel (wird als bundledKey in IndexedDB gespeichert)
+|   diskGlobal       Name der globalen Disk-Variablen (z. B. "AMOS_PRO_DISK")
+|   title            Anzeigename der Karte bzw. Diskette
+|   summary          kurze Zeile in der eingeklappten Karte
+|   description      HTML-Erklaertext (nur statische, eigene Texte)
+|   startLabel       Beschriftung des Start-Knopfs (null = kein Start-Knopf)
+|   options          Startoptionen [{ id, label, default }]
+|   oldCrcs          fruehere Originalstaende (CRC32), werden automatisch aktualisiert
+|
+| Mehrere Disketten unter einer Karte:
+|   group            gemeinsamer Karten-Schluessel (z. B. "amos")
+|   groupTitle       Titel der Karte (nur am ersten Eintrag der Gruppe)
+|   groupSummary     kurze Zeile der Karte (nur am ersten Eintrag)
+|   groupDescription HTML-Erklaertext der Karte (nur am ersten Eintrag)
+|   diskLabel        Name der einzelnen Diskette innerhalb der Karte
+|   diskDescription  kurzer HTML-Text der einzelnen Diskette
+| Eintraege mit gleichem group-Wert werden als eine Karte mit mehreren
+| Diskette-Zeilen dargestellt; ohne group bleibt es eine Einzelkarte.
+--------------------------------------------------------------------------*/
+
+window.A500BUNDLED_CATALOG = [
+	{
+		key: "hexlab",
+		diskGlobal: "HEXLAB_DISK",
+		title: "HexLab 1.0",
+		summary: "Speicher-Snapshots, Wertsuche, Muster-Erkennung und Hex-Editor",
+		startLabel: "Mit HexLab starten",
+		options: [
+			{ id: "turbo", label: "Schneller Diskettenzugriff (Turbo) für diesen Start", "default": true }
+		],
+		oldCrcs: [],
+		description:
+			'<p><strong>HexLab</strong> ist ein eigener Speicher-Hexeditor mit Scan-Engine für den Amiga 500 (eigene Software der A500-Lab-Autoren, GPL-2.0-or-later). ' +
+			'Es startet mit der Diskette und legt das Demo-Ziel <code>HexLabDemo</code> als eigenen Prozess an, dessen Werte (Health, Score, Takt, Text) sich laufend ändern.</p>' +
+			'<p><strong>Snapshots &amp; Suche:</strong> Im Reiter „Scan“ (F2) einen Bereich wählen (Aufgabe, Fenster oder ganzes RAM), Werttyp und Bedingung angeben und den ersten Scan starten. ' +
+			'Danach das Ziel laufen lassen und mit Filtern wie <em>geändert</em>, <em>größer</em> oder <em>kleiner als vorher</em> die Treffer eingrenzen; Enter springt zur Adresse in die Hex-Ansicht. ' +
+			'Snapshots lassen sich als <code>DF0:Snapshots/Name.snap</code> speichern und wieder laden.</p>' +
+			'<p><strong>Muster &amp; Hervorhebung:</strong> Eingebaute Muster (u. a. <code>DemoWerte</code>) und eigene Muster in <code>DF0:patterns/user.hpat</code> suchen und färben Strukturfelder in der Hex-Ansicht; ' +
+			'ASCII-Bereiche, Nullbytes, RAM-Zeiger, Suchtreffer, Scan-Kandidaten und Baseline-Abweichungen werden automatisch hervorgehoben. Bytes im Live-RAM lassen sich patchen (mit Undo).</p>' +
+			'<p><strong>Steuerung:</strong> F1 Hex, F2 Scan, F3 Muster, F4 Aufgaben, F5 Hilfe; Cursor mit Pfeiltasten oder I/J/K/L (in A500 Lab sind die Pfeiltasten standardmäßig vom Joystick an Port 1 belegt). ' +
+			'Die vollständige Kurzanleitung steht auf der Diskette (<code>README</code>) und im Reiter „Hilfe“. Läuft unter KickSlopStart, Kickstart 1.3 und AROS.</p>'
+	},
+	{
+		key: "amos",
+		group: "amos",
+		groupTitle: "AMOS Professional 2.0",
+		groupSummary: "Systemdiskette und Zusatzdisketten: Accessories, Tutorial, Examples, Productivity 1/2, Compiler",
+		groupDescription:
+			'<p><strong>AMOS Professional 2.0</strong> (© 1992 EuroPress Software, Copyright © 2020 François Lionet, MIT-Lizenz) ' +
+			'besteht aus der startbaren Systemdiskette und mehreren Zusatzdisketten, die hier unter einer Karte zusammengefasst sind. ' +
+			'AMOS sucht Dateien über die Volume-Namen <code>AMOSPro_Accessories:</code>, <code>AMOSPro_Tutorial:</code>, <code>AMOSPro_Examples:</code>, ' +
+			'<code>AMOSPro_Productivity1:</code>, <code>AMOSPro_Productivity2:</code> und <code>AMOSPro_Compiler:</code>.</p>' +
+			'<p><strong>Wenn AMOS nach einer Diskette fragt:</strong> Die passende Diskette in <strong>DF1</strong> einlegen – am einfachsten im laufenden Betrieb über den Knopf ' +
+			'„In DF1 einlegen“ in der jeweiligen Zeile, danach im AMOS-Requester „Retry“ drücken. Alternativ die Diskette schon vor dem Start in DF1 legen. ' +
+			'Die Systemdiskette gehört immer in DF0. So bleiben zum Beispiel <em>Hilfe</em>, <em>Disc Manager</em>, die Editor-Accessoires, Tutorial, Beispiele und Productivity-Programme erreichbar.</p>' +
+			'<p><strong>Start:</strong> Der Start von der Systemdiskette dauert mit normaler Geschwindigkeit etwa eine Minute, mit Turbo rund 20–25 Sekunden. ' +
+			'Beim Start wird automatisch die deutsche Tastaturbelegung aktiviert (QWERTZ mit ä/ö/ü/ß). ' +
+			'In AMOS gespeicherte Programme landen wie bei jeder Diskette in dieser Bibliothek; die Karten bleiben als mitgelieferte Titel erhalten ' +
+			'und lassen sich nicht löschen. Über <em>„Auf Original zurücksetzen“</em> (erscheint bei geändertem Stand) wird der ausgelieferte Stand wiederhergestellt.</p>',
+		diskLabel: "Systemdiskette",
+		diskGlobal: "AMOS_PRO_DISK",
+		title: "AMOS Professional 2.0",
+		summary: "AMOS Basic – Editor, Interpreter, Compiler-Kern und deutsche Tastatur",
+		startLabel: "AMOS Professional starten",
+		options: [
+			{ id: "turbo", label: "Schneller Diskettenzugriff (Turbo) für diesen Start", "default": true }
+		],
+		oldCrcs: [0x5FD602F7, 0x0311181A, 0x80EF5601],
+		description:
+			'<p><strong>Systemdiskette</strong> (Volume <code>AMOSPro</code>): AMOS-Editor (<code>AMOSPro</code>, <code>APSystem/</code> mit Bibliotheken und ' +
+			'Compiler-Kern <code>APCmp</code>), Konfigurationen, <code>SetMap</code> und deutsche KeyMap sowie die sieben bisherigen Accessoires. ' +
+			'Startet AMOS Professional in DF0. Im AMOSPro-Launcher ist nur der Auto-Assign für den <code>Accessories</code>-Ordner auf einen ' +
+			'harmlosen Namen umgebogen, damit <code>AMOSPro_Accessories:</code> auf die Zubehördiskette aufgelöst wird; Hilfe, Disc Manager, ' +
+			'Tutorial, Beispiele, Productivity und Compiler-Shells liegen auf den Zusatzdisketten dieser Karte.</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro</code>: AMOS-Editor, Systembibliotheken, Compiler-Kern <code>APCmp</code>, Konfigurationen, deutsche Tastaturbelegung ' +
+			'und die sieben bisherigen Accessoires. Immer in <strong>DF0</strong> einlegen bzw. über „AMOS Professional starten“ booten.</p>'
+	},
+	{
+		key: "amos-accessories",
+		group: "amos",
+		diskLabel: "Accessories",
+		diskGlobal: "AMOS_PRO_ACCESSORIES_DISK",
+		title: "AMOS Professional 2.0 – Accessories",
+		summary: "Accessoires, AMOSPro-Hilfe und System-IFFs",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Zubehördiskette</strong> (Volume <code>AMOSPro_Accessories</code>): Disc Manager, Object Editor, Sample- und Resource-Bank-Maker, ' +
+			'AMAL-Editor, Font-, IFF- und Menu-Editor, die AMOSPro-Hilfe (<code>AMOSPro_Help/AMOSPro_Help.Txt</code>, <code>.Map</code>, <code>LatestNews</code>) ' +
+			'und die System-IFFs. Wird unter anderem für <em>Hilfe</em>, <em>Disc Manager</em> und die Editor-Accessoires verlangt.</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro_Accessories</code>: alle Accessoires, AMOSPro-Hilfe und System-IFFs. ' +
+			'Für Hilfe, Disc Manager und Editor-Accessoires in <strong>DF1</strong> einlegen, sobald AMOS danach fragt.</p>'
+	},
+	{
+		key: "amos-tutorial",
+		group: "amos",
+		diskLabel: "Tutorial",
+		diskGlobal: "AMOS_PRO_TUTORIAL_DISK",
+		title: "AMOS Professional 2.0 – Tutorial",
+		summary: "Tutorial-Dateien, Extra-Konfigurationen und ReTokenise",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Tutorial-Diskette</strong> (Volume <code>AMOSPro_Tutorial</code>): die Tutorial-Dateien samt Extra-Konfigurationen und ' +
+			'<code>ReTokenise.AMOS</code> (Eintrag im Editor-Menü).</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro_Tutorial</code>: Tutorial-Dateien, Extra-Konfigurationen und <code>ReTokenise.AMOS</code>. Bei Bedarf in <strong>DF1</strong> einlegen.</p>'
+	},
+	{
+		key: "amos-examples",
+		group: "amos",
+		diskLabel: "Examples",
+		diskGlobal: "AMOS_PRO_EXAMPLES_DISK",
+		title: "AMOS Professional 2.0 – Examples",
+		summary: "Beispielprogramme, Grafiken, Objects, Samples und Musik",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Examples-Diskette</strong> (Volume <code>AMOSPro_Examples</code>): die Beispielprogramme samt Grafiken, Objects, Samples und Musik.</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro_Examples</code>: Beispielprogramme, Grafiken, Objects, Samples und Musik. Bei Bedarf in <strong>DF1</strong> einlegen.</p>'
+	},
+	{
+		key: "amos-productivity1",
+		group: "amos",
+		diskLabel: "Productivity 1",
+		diskGlobal: "AMOS_PRO_PRODUCTIVITY1_DISK",
+		title: "AMOS Professional 2.0 – Productivity 1",
+		summary: "Equates, Fileo'fax, Quatro, SuperBlockout, Menu-Editor und Planet Zybex",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Productivity-1-Diskette</strong> (Volume <code>AMOSPro_Productivity1</code>): Equates (u. a. <code>AMOSPro_System_Equates</code>) ' +
+			'und die Programme <code>Fileo\'fax.AMOS</code>, <code>Quatro.AMOS</code>, <code>SuperBlockout.AMOS</code>, <code>Menu_Editor.AMOS</code> und <code>Planet_Zybex</code>.</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro_Productivity1</code>: Equates, Fileo\'fax, Quatro, SuperBlockout, Menu-Editor und Planet Zybex. Bei Bedarf in <strong>DF1</strong> einlegen.</p>'
+	},
+	{
+		key: "amos-productivity2",
+		group: "amos",
+		diskLabel: "Productivity 2",
+		diskGlobal: "AMOS_PRO_PRODUCTIVITY2_DISK",
+		title: "AMOS Professional 2.0 – Productivity 2",
+		summary: "Procedures, Wonderland, Font8x8_Editor und IFF_Compactor",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Productivity-2-Diskette</strong> (Volume <code>AMOSPro_Productivity2</code>): Procedures (u. a. AMAL, Bobs, Audio) ' +
+			'und <code>Wonderland</code>, <code>Font8x8_Editor.AMOS</code> und <code>IFF_Compactor.AMOS</code>.</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro_Productivity2</code>: Procedures, Wonderland, Font8x8_Editor und IFF_Compactor. Bei Bedarf in <strong>DF1</strong> einlegen.</p>'
+	},
+	{
+		key: "amos-compiler",
+		group: "amos",
+		diskLabel: "Compiler",
+		diskGlobal: "AMOS_PRO_COMPILER_DISK",
+		title: "AMOS Professional 2.0 – Compiler",
+		summary: "Compiler-Shells, Compiler_Shell-Binary und Compiler-Hilfe",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Compiler-Diskette</strong> (Volume <code>AMOSPro_Compiler</code>): <code>Compiler_Shell.AMOS</code>, <code>Tiny_Shell.AMOS</code>, ' +
+			'das Binary <code>Compiler_Shell</code> (mit <code>.info</code>) und die Compiler-Hilfedateien. ' +
+			'Der Compiler-Kern <code>APCmp</code> liegt auf der Systemdiskette.</p>',
+		diskDescription:
+			'<p>Volume <code>AMOSPro_Compiler</code>: Compiler_Shell.AMOS, Tiny_Shell.AMOS, Compiler_Shell (Binary) und Compiler-Hilfe. ' +
+			'Der Compiler-Kern <code>APCmp</code> bleibt auf der Systemdiskette in DF0. Bei Bedarf in <strong>DF1</strong> einlegen.</p>'
+	}
+];

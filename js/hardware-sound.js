@@ -40,6 +40,8 @@ var A500Sound = (function() {
 	var LOOP_FADE_SEC = 0.010;    /* Ueberblendung an der Loop-Naht der Spin-Samples */
 	var MOTOR_STOP_FADE = 0.018;  /* Ausblendzeitkonstante beim Motorhalt */
 	var MOTOR_START_DELAY = 20;   /* ms; kuerzere LED-Impulse (Laufwerksabfrage) starten keinen Motor */
+	var MOTOR_IDLE_MS = 1800;     /* ms ohne Spurwechsel/Schreibzugriff: Leerlauf-Schleife ausblenden,
+	                                 auch wenn das Laufwerkssignal (Motor-LED) eingeschaltet bleibt */
 	var MOTOR_GAIN = 0.9;         /* Pegel der Motor-/Kopf-Samples (snatch, startup, spin) */
 	var CLICK_GAIN = 0.55;        /* Pegel der Spurwechsel-Klicks (bis zu 3 Stimmen) */
 	var MASTER_SCALE = 0.6;       /* Grundpegel gegenueber Paula-Audio */
@@ -234,8 +236,12 @@ var A500Sound = (function() {
 			unit: unit,
 			out: ctx.createGain(), /* Summe des Laufwerks (Klicks + Motor) */
 			prevCyl: 0,
+			ledCyl: 0,
+			ledCylKnown: false,
 			spinning: false,
 			starting: false,
+			idleFaded: false,
+			idleTimer: null,
 			hasDisk: false,
 			hasSpun: false,
 			diskRef: null,
@@ -341,11 +347,83 @@ var A500Sound = (function() {
 		d.clicks.length = 0;
 	}
 
+	function clearIdle(unit) {
+		var d = drives[unit];
+		if (d && d.idleTimer !== null) { clearTimeout(d.idleTimer); d.idleTimer = null; }
+	}
+
+	/* Blendet die Endlos-Schleife bei fehlender Aktivitaet aus, ohne den Motor-Zustand
+	   zu beenden. Manche ROMs lassen das Laufwerkssignal nach dem Laden dauerhaft
+	   eingeschaltet; ohne diesen Schritt liefe die Spin-Schleife endlos weiter. */
+	function fadeIdleLoop(unit) {
+		var d = drives[unit];
+		if (!d || !d.spinning || d.idleFaded) return;
+		d.idleFaded = true;
+		var node = d.motorNode, pre = d.preSrc, spin = d.spinSrc;
+		var preAt = d.preAt, spinAt = d.spinAt;
+		d.motorNode = null; d.preSrc = null; d.preKind = null;
+		d.spinSrc = null; d.preAt = 0; d.spinAt = 0;
+		d.starting = false;
+		if (!ctx || (!node && !pre && !spin)) return;
+		var t = ctx.currentTime;
+		var when = t + MOTOR_STOP_FADE * 4;
+		if (node) setParam(node.gain, 0, MOTOR_STOP_FADE);
+		if (pre) stopSource(pre, Math.max(when, preAt));
+		if (spin) stopSource(spin, Math.max(when, spinAt));
+		if (node) {
+			setTimeout(function() {
+				try { node.disconnect(); } catch (e) {}
+			}, Math.ceil((MOTOR_STOP_FADE * 4 + 0.12) * 1000));
+		}
+	}
+
+	function armIdle(unit) {
+		var d = drives[unit];
+		if (!d) return;
+		clearIdle(unit);
+		if (!d.spinning) return;
+		d.idleTimer = setTimeout(function() {
+			d.idleTimer = null;
+			if (!d.spinning || !running || paused) return;
+			if (d.starting) { armIdle(unit); return; }
+			fadeIdleLoop(unit);
+		}, MOTOR_IDLE_MS);
+	}
+
+	/* Setzt die Leerlaufuhr nach echter Aktivitaet (Spurwechsel, Schreibzugriff,
+	   neuer Motorstart) zurueck und nimmt eine ausgeblendete Schleife wieder auf. */
+	function noteActivity(unit) {
+		var d = drives[unit];
+		if (!d || !d.spinning || !ctx || !bufs) return;
+		if (d.idleFaded) {
+			d.idleFaded = false;
+			var node = ctx.createGain();
+			node.gain.value = MOTOR_GAIN;
+			node.connect(d.out);
+			d.motorNode = node;
+			var loop = ctx.createBufferSource();
+			loop.buffer = d.hasDisk ? bufs.spin : bufs.spinnd;
+			loop.loop = true;
+			loop.connect(node);
+			d.spinSrc = loop;
+			d.spinAt = ctx.currentTime + 0.01;
+			try { loop.start(d.spinAt); } catch (e) { d.spinSrc = null; }
+		}
+		armIdle(unit);
+	}
+
 	function motorOn(unit) {
 		var d = drives[unit];
 		if (!d || d.spinning) return;
 		d.spinning = true;
+		d.idleFaded = false;
 		syncDisk(unit);
+		/* Erst mit laufendem Motor gibt es echte Schrittgeraeusche: Position, die
+		   waehrend der kurzen Motorimpulse gemeldet wurde, hier nachziehen. */
+		if (d.hasDisk && d.ledCylKnown && d.ledCyl !== d.prevCyl) {
+			scheduleSeek(unit, d.prevCyl, d.ledCyl);
+			d.prevCyl = d.ledCyl;
+		}
 		if (!ctx || !bufs) { d.starting = false; return; }
 		var t0 = ctx.currentTime + 0.008;
 		var node = ctx.createGain();
@@ -404,11 +482,15 @@ var A500Sound = (function() {
 			d.spinSrc = null;
 		}
 		stats.motorStarts++;
+		armIdle(unit);
 	}
 
 	function motorOff(unit) {
 		var d = drives[unit];
-		if (!d || !d.spinning) return;
+		if (!d) return;
+		clearIdle(unit);
+		d.idleFaded = false;
+		if (!d.spinning) return;
 		d.spinning = false;
 		d.starting = false;
 		var node = d.motorNode, pre = d.preSrc, spin = d.spinSrc;
@@ -484,8 +566,9 @@ var A500Sound = (function() {
 			var d = drives[u];
 			cancelStart(u);
 			stopClicks(u);
-			if (d.spinning) motorOff(u);
+			motorOff(u);
 			d.prevCyl = 0;
+			d.ledCylKnown = false;
 			d.hasDisk = false;
 			d.hasSpun = false;
 			d.diskRef = null;
@@ -659,8 +742,14 @@ var A500Sound = (function() {
 		cylinder = cylinder | 0;
 		if (rw) {
 			/* Kickstart fragt Laufwerke mit sehr kurzen Motorimpulsen ab (LED
-			   aus/ein im Millisekundenabstand). Erst wenn der Motor laenger als
-			   MOTOR_START_DELAY laeuft, dreht er wirklich hoch. */
+			   aus/ein im Millisekundenabstand, z. B. jede Sekunde an DF1 mit
+			   wechselnder Spurnummer). Erst wenn der Motor laenger als
+			   MOTOR_START_DELAY laeuft, dreht er wirklich hoch; erst dann
+			   duerfen Spurnummern Schrittmotor-Klicks ausloesen. */
+			var wasOn = d.wantOn;
+			var cylChanged = d.spinning && cylinder !== d.prevCyl;
+			d.ledCyl = cylinder;
+			d.ledCylKnown = true;
 			d.wantOn = true;
 			if (!d.spinning && d.startTimer === null) {
 				d.startTimer = setTimeout(function() {
@@ -668,13 +757,16 @@ var A500Sound = (function() {
 					if (d.wantOn && running && !paused) motorOn(unit);
 				}, MOTOR_START_DELAY);
 			}
-			if (cylinder !== d.prevCyl) {
+			if (cylChanged) {
 				scheduleSeek(unit, d.prevCyl, cylinder);
 				d.prevCyl = cylinder;
 			}
+			/* Echte Aktivitaet nur bei laufendem Motor: neuer Start, Spurwechsel
+			   oder Schreibzugriff. Kurze Abfrageimpulse zaehlen nicht. */
+			if (d.spinning && (cylChanged || !wasOn || rw === 2)) noteActivity(unit);
 		} else {
 			cancelStart(unit);
-			if (d.spinning) motorOff(unit);
+			motorOff(unit);
 		}
 		/* prevCyl bleibt beim Motorhalt erhalten: der Kopf bleibt auf der Spur. */
 	}
@@ -724,6 +816,7 @@ var A500Sound = (function() {
 			motorStarts: stats.motorStarts,
 			snatches: stats.snatches,
 			motorOn: drives.map(function(d) { return d.spinning; }),
+			idle: drives.map(function(d) { return !!d.idleFaded; }),
 			starting: drives.map(function(d) { return d.starting; }),
 			hasDisk: drives.map(function(d) { return d.hasDisk; }),
 			hasSpun: drives.map(function(d) { return d.hasSpun; }),

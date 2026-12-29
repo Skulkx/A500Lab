@@ -51,7 +51,16 @@
 	<!-- A500 Lab -->
 	<script src="js/crc32.js"></script>
 	<script src="js/rom-kickslop.js"></script>
+	<script src="js/rom-aros.js"></script>
 	<script src="js/disk-amospro.js"></script>
+	<script src="js/disk-amospro-accessories.js"></script>
+	<script src="js/disk-amospro-tutorial.js"></script>
+	<script src="js/disk-amospro-examples.js"></script>
+	<script src="js/disk-amospro-productivity1.js"></script>
+	<script src="js/disk-amospro-productivity2.js"></script>
+	<script src="js/disk-amospro-compiler.js"></script>
+	<script src="js/disk-hexlab.js"></script>
+	<script src="js/bundled.js"></script>
 	<script src="js/emulator.js"></script>
 	<script src="js/storage.js"></script>
 	<script src="js/zip.js"></script>
@@ -61,7 +70,6 @@
 	<script src="js/hardware-sound.js"></script>
 	<script src="js/ui/monitor.js"></script>
 	<script src="js/ui/drives.js"></script>
-	<script src="js/ui/amos.js"></script>
 	<script src="js/ui/greaseweazle.js"></script>
 	<script src="js/ui/library.js"></script>
 	<script src="js/ui/board.js"></script>
@@ -226,22 +234,7 @@
 					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
 				</div>
 
-				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek.</p>
-
-				<div class="drive-card amos-card" id="amos-card">
-					<div class="drive-head">
-						<div class="drive-title"><span class="drive-num">AMOS</span><span class="drive-role">Mitgelieferte Diskette: AMOS Professional 2.0 (AMOS Basic)</span></div>
-					</div>
-					<p class="hint gw-intro">AMOS Professional 2.0 (© 1992 EuroPress Software, MIT-Lizenz) liegt als startbare Diskette bei: AMOS-Editor, Systembibliotheken, Compiler-Kern, Konfigurationen und einige Accessoires. Der Start lädt von Diskette und dauert mit normaler Geschwindigkeit etwa eine Minute, mit Turbo rund 20–25 Sekunden. Beim Start aktiviert die Diskette automatisch die deutsche Tastaturbelegung (QWERTZ mit ä/ö/ü/ß); eine ältere unveränderte Kopie in der Bibliothek wird dabei automatisch aktualisiert. Gespeicherte Programme landen wie bei jeder Diskette in der Bibliothek. Nicht auf der Diskette (kein Platz): Tutorial, Beispiele, Productivity-Disketten und Hilfedateien.</p>
-					<div class="gw-row gw-checks">
-						<label class="console-check"><input type="checkbox" id="amos-turbo" checked /> Schneller Diskettenzugriff (Turbo) für diesen Start</label>
-					</div>
-					<div class="gw-row">
-						<button type="button" id="amos-start" class="btn btn-small" title="AMOS-Diskette in DF0 einlegen und den Emulator damit (neu) starten">AMOS Professional starten</button>
-						<button type="button" id="amos-insert" class="btn btn-small" title="AMOS-Diskette nur in DF0 einlegen">Nur in DF0 einlegen</button>
-					</div>
-					<div class="gw-result" id="amos-result" aria-live="polite"></div>
-				</div>
+				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek. Mitgelieferte Software (z. B. AMOS mit Zusatzdisketten, HexLab) findest du im Reiter „Bibliothek“.</p>
 
 				<div class="drive-card hw-drive" id="greaseweazle-card">
 					<div class="drive-head">
@@ -288,9 +281,15 @@
 			</section>
 
 			<section class="panel tab-panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
-				<h2>ADF-Bibliothek</h2>
+				<h2>Bibliothek</h2>
 				<div class="notice notice-warn" id="library-notice" hidden></div>
-				<p class="hint" id="library-empty">Noch keine Disketten in der Bibliothek. Lade eine ADF auf ein Laufwerk – sie wird automatisch hier abgelegt.</p>
+
+				<h3 class="lib-section-title">Mitgelieferte Software</h3>
+				<p class="hint lib-section-hint">Diese Programme liegen A500 Lab bei. Zum Starten und Lesen der Beschreibung die Karte aufklappen.</p>
+				<div class="bundled-list" id="bundled-list"></div>
+
+				<h3 class="lib-section-title">Eigene Disketten</h3>
+				<p class="hint" id="library-empty">Noch keine eigenen Disketten in der Bibliothek. Lade eine ADF auf ein Laufwerk – sie wird automatisch hier abgelegt.</p>
 				<ul class="library-list" id="library-list"></ul>
 				<p class="hint" id="library-hint">Geänderte Disketten werden automatisch in der Bibliothek (IndexedDB) gespeichert. „Export“ lädt den aktuellen Inhalt als ADF-Datei herunter.</p>
 			</section>
@@ -429,9 +428,10 @@
 							Extended-ROM wählen …
 						</label>
 						<button type="button" class="btn btn-small" id="rom-ext-clear" disabled title="Extended-ROM entfernen">Extended entfernen</button>
+						<button type="button" class="btn btn-small" id="rom-aros" title="Die mitgelieferten AROS-ROMs (Haupt- und Extended-ROM) verwenden">AROS verwenden</button>
 						<button type="button" class="btn btn-small" id="rom-reset" disabled title="Wieder das eingebettete KickSlopStart-ROM verwenden">KickSlopStart verwenden</button>
 					</div>
-					<p class="hint" id="rom-hint">Standard ist das eingebettete KickSlopStart-ROM. Eigene ROMs (z. B. originales Kickstart 1.3 mit 256 KiB oder AROS) werden nur lokal im Browser gespeichert und nie hochgeladen. Für AROS zusätzlich das Extended-ROM (<code>aros-amiga-m68k-ext.bin</code>) wählen; der Dateiname des Haupt-ROMs muss „aros“ enthalten. Der Wechsel gilt nach einem Neustart des Emulators.</p>
+					<p class="hint" id="rom-hint">Standard ist das eingebettete KickSlopStart-ROM. <strong>AROS</strong> (Nightly-Build, AROS Public License 1.1) liegt als Haupt- und Extended-ROM bei und lässt sich hier auswählen; die Quellen- und Lizenzhinweise stehen in <code>THIRD-PARTY.md</code>. Eigene ROMs (z. B. originales Kickstart 1.3 mit 256 KiB) werden nur lokal im Browser gespeichert und nie hochgeladen. Der Wechsel gilt nach einem Neustart des Emulators; AROS gilt bis zum Nachweis mit eigener Software als experimentell.</p>
 				</div>
 			</section>
 
