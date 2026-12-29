@@ -1,5 +1,6 @@
 /*-------------------------------------------------------------------------
-| A500 Lab - Monitorbereich (Statusanzeigen, Overlays, CRT-Effekte, Vollbild)
+| A500 Lab - Monitorbereich (Gehaeuse-Looks, Statusanzeigen, Overlays,
+| CRT-Effekte, Vollbild)
 |
 | This program is free software; you can redistribute it and/or modify
 | it under the terms of the GNU General Public License as published by
@@ -8,23 +9,37 @@
 |
 | Siehe LICENSE, licenses/GPL-2.0.txt und THIRD-PARTY.md.
 |
-| Vollbild: Der Vollbildmodus wird ueber die Fullscreen-API auf die
-| Bildschirmflaeche (#crt-bezel, enthaelt Canvas + Overlays + CRT-Ebenen)
-| angefordert - nicht auf den Canvas allein. So bleiben Scanlines, Vignette,
-| Leuchtkraft und Flimmern auch im Vollbild sichtbar.
+| Vollbild: Der Vollbildmodus wird ueber die Fullscreen-API auf dem
+| aeusseren Rahmen (#crt) angefordert. Darin liegen Canvas, Overlays,
+| CRT-Ebenen und das Gehaeuse. Je nach Einstellung zeigt der Vollbild-
+| modus nur die Bildflaeche oder das vollstaendige gewaehlte Gehaeuse.
+| Fuer Letzteres wird das Gehaeuse in fester Entwurfsbreite gelayoutet
+| und proportional in den Viewport skaliert.
 -------------------------------------------------------------------------*/
 
 var A500Monitor = (function() {
 	"use strict";
 
+	var LOOK_LABELS = {
+		standard: "Standard",
+		beige: "Beige Klassiker",
+		anthracite: "Anthrazit",
+		grey: "Hellgrau"
+	};
+	var FS_MARGIN = 0.97; /* kleiner schwarzer Rand um das Gehaeuse */
+
 	var appRef = null;
 	var els = {};
 	var last = { power: false, fps: null, cpu: null, driveLed: [0, 0] };
 	var lastFullscreen = false;
+	var monitor = { look: "standard", fullscreenCase: false };
+	var fitFrame = 0;
 
 	function init(app) {
 		appRef = app || null;
 		els.crt = document.getElementById("crt");
+		els.drives = document.getElementById("panel-drives");
+		els.body = document.getElementById("monitor-body");
 		els.bezel = document.getElementById("crt-bezel");
 		els.wrap = document.getElementById("screen-wrap");
 		els.idle = document.getElementById("screen-idle");
@@ -41,6 +56,24 @@ var A500Monitor = (function() {
 		};
 		document.addEventListener("fullscreenchange", onFullscreenChange);
 		document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+		window.addEventListener("resize", scheduleFullscreenFit);
+		window.addEventListener("orientationchange", scheduleFullscreenFit);
+	}
+
+	/* Gehaeuse-Look und Vollbild-Option: reine Oberflaeche, kein Emulator-Neustart.
+	   monitor = { look: "standard"|"beige"|"anthracite"|"grey", fullscreenCase: boolean } */
+	function applyMonitor(next) {
+		next = next || {};
+		var look = Object.prototype.hasOwnProperty.call(LOOK_LABELS, next.look) ? next.look : "standard";
+		monitor.look = look;
+		monitor.fullscreenCase = !!next.fullscreenCase;
+		if (els.crt) {
+			els.crt.setAttribute("data-monitor", look);
+			els.crt.classList.toggle("fs-case", monitor.fullscreenCase);
+		}
+		/* Die Laufwerksfronten im Seitenbereich tragen denselben Look. */
+		if (els.drives) els.drives.setAttribute("data-monitor", look);
+		if (isFullscreen()) scheduleFullscreenFit();
 	}
 
 	/* CRT-Effekte: reine CSS-Ebenen ueber dem Canvas, einzeln abschaltbar.
@@ -64,23 +97,60 @@ var A500Monitor = (function() {
 	}
 
 	function isFullscreen() {
-		return !!els.bezel && fullscreenElement() === els.bezel;
+		return !!els.crt && fullscreenElement() === els.crt;
+	}
+
+	/* Das Gehaeuse wird bei fester Entwurfsbreite (CSS) gemessen und so skaliert,
+	   dass es samt Rahmen und Bedienleiste vollstaendig in den Viewport passt. */
+	function fitFullscreenCase() {
+		if (!els.crt || !els.body) return;
+		if (!isFullscreen() || !monitor.fullscreenCase) {
+			els.crt.style.removeProperty("--fs-scale");
+			return;
+		}
+		var availW = els.crt.clientWidth || window.innerWidth;
+		var availH = els.crt.clientHeight || window.innerHeight;
+		var bodyW = els.body.offsetWidth;
+		var bodyH = els.body.offsetHeight;
+		if (!availW || !availH || !bodyW || !bodyH) return;
+		var scale = Math.min((availW * FS_MARGIN) / bodyW, (availH * FS_MARGIN) / bodyH);
+		els.crt.style.setProperty("--fs-scale", String(Math.max(0.05, scale)));
+	}
+
+	function scheduleFullscreenFit() {
+		if (fitFrame) cancelAnimationFrame(fitFrame);
+		fitFrame = requestAnimationFrame(function() {
+			fitFrame = 0;
+			fitFullscreenCase();
+			/* Nach dem Vollbild-Uebergang kann sich die Viewportgroesse noch setzen. */
+			fitFrame = requestAnimationFrame(function() {
+				fitFrame = 0;
+				fitFullscreenCase();
+			});
+		});
 	}
 
 	function onFullscreenChange() {
 		var active = isFullscreen();
 		if (active === lastFullscreen) return;
 		lastFullscreen = active;
+		if (!active && els.crt) els.crt.style.removeProperty("--fs-scale");
 		if (appRef) {
 			appRef.state.fullscreen = active;
-			appRef.log(active ? "Vollbild ein (mit CRT-Effekten)" : "Vollbild aus", "info");
+			var message;
+			if (!active) message = "Vollbild aus";
+			else if (monitor.fullscreenCase) message = "Vollbild ein (Gehäuse: " + LOOK_LABELS[monitor.look] + ")";
+			else message = "Vollbild ein (nur Bildfläche)";
+			appRef.log(message, "info");
 			if (appRef.refreshUI) appRef.refreshUI();
 		}
+		scheduleFullscreenFit();
+		if (active) setTimeout(scheduleFullscreenFit, 150);
 	}
 
 	function enterFullscreen() {
-		var el = els.bezel;
-		if (!el) return Promise.reject(new Error("Bildschirmfläche nicht gefunden."));
+		var el = els.crt;
+		if (!el) return Promise.reject(new Error("Monitor nicht gefunden."));
 		var req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
 		if (!req) return Promise.reject(new Error("Dieser Browser unterstützt das Vollbild nicht."));
 		try {
@@ -150,6 +220,7 @@ var A500Monitor = (function() {
 
 	return {
 		init: init,
+		applyMonitor: applyMonitor,
 		applyCrt: applyCrt,
 		isFullscreen: isFullscreen,
 		enterFullscreen: enterFullscreen,

@@ -1853,4 +1853,76 @@ function SAEO_Audio() {
 		this.update();
 		audio_channel[nr].vol = v;
 	}
+
+	/* A500 Lab, Patch P4: Paula-Audiozustand. Die Host-Ausgabepuffer
+	   (AudioContext/Worklet/ScriptProcessor) sind nicht Teil des Zustands. */
+	var SNAP_CHANNEL_FIELDS = [
+		"enabled", "evtime", "dmaenstore", "intreq2", "dr", "dsr", "pbufldl", "drhpos",
+		"dat_written", "lc", "pt", "current_sample", "last_sample", "state", "per", "vol",
+		"len", "wlen", "dat", "dat2", "sample_accum", "sample_accum_time",
+		"ptx", "ptx_written", "ptx_tofetch", "dmaofftime_active"
+	];
+	this.getSnapshotState = function() {
+		var ch = [], i, j;
+		for (i = 0; i < audio_channel.length; i++) {
+			var c = {}, src = audio_channel[i];
+			for (j = 0; j < SNAP_CHANNEL_FIELDS.length; j++) c[SNAP_CHANNEL_FIELDS[j]] = src[SNAP_CHANNEL_FIELDS[j]];
+			ch.push(c);
+		}
+		var fs = [];
+		for (i = 0; i < sound_filter_state.length; i++) {
+			var f = sound_filter_state[i];
+			fs.push([f.rc1, f.rc2, f.rc3, f.rc4, f.rc5]);
+		}
+		return {
+			channels: ch,
+			last_cycles: last_cycles,
+			next_sample_evtime: next_sample_evtime,
+			sample_evtime: sample_evtime,
+			audio_work_to_do: audio_work_to_do,
+			scaled_sample_evtime_orig: scaled_sample_evtime_orig,
+			scaled_sample_evtime: scaled_sample_evtime,
+			saved_ptr: saved_ptr,
+			mixed_on: mixed_on, mixed_stereo_size: mixed_stereo_size,
+			mixed_mul1: mixed_mul1, mixed_mul2: mixed_mul2,
+			left_word_saved: Array.prototype.slice.call(left_word_saved),
+			right_word_saved: Array.prototype.slice.call(right_word_saved),
+			datas: Array.prototype.slice.call(datas),
+			filters: fs,
+			a500e_filter1_a0: a500e_filter1_a0, a500e_filter2_a0: a500e_filter2_a0, filter_a0: filter_a0,
+			led_filter_on: led_filter_on, prevcon: prevcon
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || st.channels.length !== audio_channel.length)
+			throw new Error("Audiozustand im Snapshot ist ungueltig.");
+		var i, j;
+		for (i = 0; i < audio_channel.length; i++) {
+			var c = audio_channel[i], src = st.channels[i];
+			for (j = 0; j < SNAP_CHANNEL_FIELDS.length; j++) c[SNAP_CHANNEL_FIELDS[j]] = src[SNAP_CHANNEL_FIELDS[j]];
+		}
+		last_cycles = st.last_cycles;
+		next_sample_evtime = st.next_sample_evtime;
+		sample_evtime = st.sample_evtime;
+		audio_work_to_do = st.audio_work_to_do;
+		scaled_sample_evtime_orig = st.scaled_sample_evtime_orig;
+		scaled_sample_evtime = st.scaled_sample_evtime;
+		saved_ptr = st.saved_ptr;
+		mixed_on = st.mixed_on; mixed_stereo_size = st.mixed_stereo_size;
+		mixed_mul1 = st.mixed_mul1; mixed_mul2 = st.mixed_mul2;
+		for (i = 0; i < left_word_saved.length; i++) {
+			left_word_saved[i] = st.left_word_saved[i];
+			right_word_saved[i] = st.right_word_saved[i];
+		}
+		for (i = 0; i < datas.length; i++) datas[i] = st.datas[i];
+		for (i = 0; i < sound_filter_state.length; i++) {
+			var f = sound_filter_state[i], a = st.filters[i] || [0, 0, 0, 0, 0];
+			f.rc1 = a[0]; f.rc2 = a[1]; f.rc3 = a[2]; f.rc4 = a[3]; f.rc5 = a[4];
+		}
+		a500e_filter1_a0 = st.a500e_filter1_a0;
+		a500e_filter2_a0 = st.a500e_filter2_a0;
+		filter_a0 = st.filter_a0;
+		led_filter_on = st.led_filter_on;
+		prevcon = st.prevcon;
+	};
 }

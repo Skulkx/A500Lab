@@ -1740,4 +1740,65 @@ function SAEO_CIA() {
 		//SAEC_Memory_addrbank_flag_IO | SAEC_Memory_addrbank_flag_CIA, S_READ, S_WRITE, null, 0x3f01, 0xbfc000
 		SAEC_Memory_addrbank_flag_IO | SAEC_Memory_addrbank_flag_CIA, null, 0x3f01, 0xbfc000
 	);
+
+	/* A500 Lab, Patch P4: CIA-Zustand fuer Snapshots. */
+	this.getSnapshotState = function() {
+		return {
+			icr: [ciaaicr, ciabicr], imask: [ciaaimask, ciabimask],
+			cra: [ciaacra, ciabcra], crb: [ciaacrb, ciabcrb],
+			starta: [ciaastarta, ciabstarta], startb: [ciaastartb, ciabstartb],
+			ta: [ciaata, ciabta], tb: [ciaatb, ciabtb],
+			ta_passed: [ciaata_passed, ciabta_passed], tb_passed: [ciaatb_passed, ciabtb_passed],
+			tod: [ciaatod, ciabtod], tol: [ciaatol, ciabtol], alarm: [ciaaalarm, ciabalarm],
+			tlatch: [ciaatlatch, ciabtlatch],
+			oldovl: oldovl, led: led, led_brightness: led_old_brightness,
+			led_on: led_cycles_on, led_off: led_cycles_off, led_cycle: led_cycle,
+			bpra: ciabpra, la: [ciaala, ciabla], lb: [ciaalb, ciablb],
+			todon: [ciaatodon, ciabtodon],
+			pra: ciaapra, prb: ciaaprb, dra: ciaadra, drb: ciaadrb,
+			sdrA: ciaasdr, sdrAcnt: ciaasdr_cnt,
+			bprb: ciabprb, bdra: ciabdra, bdrb: ciabdrb,
+			sdrB: ciabsdr, sdrBcnt: ciabsdr_cnt,
+			div10: div10, kbstate: kbstate, kblostsynccnt: kblostsynccnt, kbcode: kbcode,
+			serbits: serbits, warned: warned,
+			tod_hack_tv: tod_hack_tv, tod_hack_tod: tod_hack_tod, tod_hack_tod_last: tod_hack_tod_last,
+			tod_hack_enabled: tod_hack_enabled, tod_hack_delay: tod_hack_delay, tod_diff_cnt: tod_diff_cnt,
+			heartbeat_cnt: heartbeat_cnt, oldrate: oldrate,
+			ciab_tod_hoffset: ciab_tod_hoffset, ciab_tod_event_state: ciab_tod_event_state,
+			tod_prescale: [tod_prescale[0], tod_prescale[1]]
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st) throw new Error("CIA-Zustand im Snapshot fehlt.");
+		ciaaicr = st.icr[0]; ciabicr = st.icr[1]; ciaaimask = st.imask[0]; ciabimask = st.imask[1];
+		ciaacra = st.cra[0]; ciabcra = st.cra[1]; ciaacrb = st.crb[0]; ciabcrb = st.crb[1];
+		ciaastarta = st.starta[0]; ciabstarta = st.starta[1]; ciaastartb = st.startb[0]; ciabstartb = st.startb[1];
+		ciaata = st.ta[0]; ciabta = st.ta[1]; ciaatb = st.tb[0]; ciabtb = st.tb[1];
+		ciaata_passed = st.ta_passed[0]; ciabta_passed = st.ta_passed[1];
+		ciaatb_passed = st.tb_passed[0]; ciabtb_passed = st.tb_passed[1];
+		ciaatod = st.tod[0]; ciabtod = st.tod[1]; ciaatol = st.tol[0]; ciabtol = st.tol[1];
+		ciaaalarm = st.alarm[0]; ciabalarm = st.alarm[1]; ciaatlatch = st.tlatch[0]; ciabtlatch = st.tlatch[1];
+		oldovl = !!st.oldovl; led = !!st.led; led_old_brightness = st.led_brightness;
+		led_cycles_on = st.led_on; led_cycles_off = st.led_off; led_cycle = st.led_cycle;
+		ciabpra = st.bpra; ciaala = st.la[0]; ciabla = st.la[1]; ciaalb = st.lb[0]; ciablb = st.lb[1];
+		ciaatodon = st.todon[0]; ciabtodon = st.todon[1];
+		ciaapra = st.pra; ciaaprb = st.prb; ciaadra = st.dra; ciaadrb = st.drb;
+		ciaasdr = st.sdrA; ciaasdr_cnt = st.sdrAcnt;
+		ciabprb = st.bprb; ciabdra = st.bdra; ciabdrb = st.bdrb;
+		ciabsdr = st.sdrB; ciabsdr_cnt = st.sdrBcnt;
+		div10 = st.div10; kbstate = st.kbstate; kblostsynccnt = st.kblostsynccnt; kbcode = st.kbcode;
+		serbits = st.serbits; warned = st.warned;
+		tod_hack_tv = st.tod_hack_tv; tod_hack_tod = st.tod_hack_tod; tod_hack_tod_last = st.tod_hack_tod_last;
+		tod_hack_enabled = st.tod_hack_enabled; tod_hack_delay = st.tod_hack_delay; tod_diff_cnt = st.tod_diff_cnt;
+		heartbeat_cnt = st.heartbeat_cnt; oldrate = st.oldrate;
+		ciab_tod_hoffset = st.ciab_tod_hoffset; ciab_tod_event_state = st.ciab_tod_event_state;
+		tod_prescale[0] = st.tod_prescale[0]; tod_prescale[1] = st.tod_prescale[1];
+	};
+	CIAB_tod_inc_event.__snapshotKind = "cia_b_tod";
+	CIAA_tod_handler.__snapshotKind = "cia_a_tod";
+	this.getSnapshotHandler = function(kind) {
+		if (kind === "cia_b_tod") return CIAB_tod_inc_event;
+		if (kind === "cia_a_tod") return CIAA_tod_handler;
+		return null;
+	};
 }

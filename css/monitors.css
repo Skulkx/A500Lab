@@ -1,0 +1,770 @@
+/*-------------------------------------------------------------------------
+| A500 Lab - Monitor: Gehaeuse-Looks, Monitor-Panel und Vollbild
+| Copyright (C) 2026 die A500-Lab-Autoren
+| License: GPL-2.0-or-later (see LICENSE, licenses/GPL-2.0.txt,
+| THIRD-PARTY.md). Keine externen Schriften oder Bilder.
+
+| Der Standard-Look nutzt unveraendert die Regeln aus app.css. Die drei
+| alternativen Gehaeuse sind reine CSS-Illustrationen auf .monitor-body;
+| Bildflaeche, Canvas, CRT-Ebenen und die echten Status-LEDs bleiben
+| dieselben. Dekorative Knoepfe und Lautsprecher sind nicht interaktiv.
+-------------------------------------------------------------------------*/
+
+/*--------------------------------------------------------------- Monitor-Panel */
+
+.monitor-panel {
+	top: auto;
+	bottom: calc(100% + 8px);
+	width: 340px;
+	max-width: calc(100vw - 28px);
+	max-height: min(82vh, 680px);
+	overflow-y: auto;
+	gap: 12px;
+}
+.monitor-group { display: flex; flex-direction: column; gap: 7px; }
+.monitor-close { display: none; }
+.monitor-group + .monitor-group { padding-top: 11px; border-top: 1px solid var(--line); }
+.monitor-group-title {
+	font-family: var(--mono);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--amber);
+}
+.monitor-group .crt-note { margin-top: 0; }
+.monitor-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.monitor-option {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 7px 7px 6px;
+	border: 1px solid var(--line);
+	border-radius: 7px;
+	background: var(--bg-panel-2);
+	cursor: pointer;
+	transition: border-color 0.12s, background 0.12s;
+}
+.monitor-option:hover { border-color: var(--line-strong); background: #111923; }
+.monitor-option:has(.monitor-radio:checked) {
+	border-color: var(--amber);
+	background: rgba(255, 180, 84, 0.08);
+}
+.monitor-radio {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+.monitor-radio:focus-visible + .monitor-swatch { outline: 2px solid var(--amber); outline-offset: 3px; }
+.monitor-radio:checked + .monitor-swatch { box-shadow: 0 0 0 1px var(--amber), 0 4px 10px rgba(0, 0, 0, 0.55); }
+.monitor-radio:checked ~ .monitor-option-name { color: #fff3dc; }
+.monitor-option-name {
+	font-size: 11.5px;
+	line-height: 1.25;
+	text-align: center;
+	color: var(--muted);
+}
+.monitor-swatch {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 58px;
+	flex: none;
+	overflow: hidden;
+	border-radius: 8px 8px 5px 5px;
+}
+.monitor-swatch::before,
+.monitor-swatch::after { content: ""; position: absolute; pointer-events: none; }
+
+/* Standard: beiger Rahmen, dunkler Bildschirmrahmen, LED-Zeile */
+.swatch-standard {
+	background: linear-gradient(160deg, #d5cdb8 0%, #b8b09c 38%, #928a76 100%);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 8px rgba(0, 0, 0, 0.45);
+}
+.swatch-standard::before {
+	inset: 7px 10px 20px;
+	border-radius: 4px;
+	background: radial-gradient(ellipse at 50% 40%, #1b2b38 0%, #05090d 72%);
+	box-shadow: 0 0 0 4px #191919, 0 0 0 5px rgba(0, 0, 0, 0.55);
+}
+.swatch-standard::after {
+	left: 10px;
+	right: 10px;
+	bottom: 8px;
+	height: 4px;
+	background:
+		radial-gradient(circle at 58% 50%, #8be5a6 0 1.2px, transparent 1.7px),
+		radial-gradient(circle at 66% 50%, #736c5d 0 1.2px, transparent 1.7px),
+		radial-gradient(circle at 74% 50%, #736c5d 0 1.2px, transparent 1.7px),
+		linear-gradient(90deg, #6c6453 0 30%, transparent 30%);
+	background-repeat: no-repeat;
+}
+
+/* Beige Klassiker: seitliche Lautsprecherfelder, dunkle Röhrenmaske */
+.swatch-beige {
+	border-radius: 6px 6px 3px 3px;
+	background:
+		repeating-linear-gradient(180deg, rgba(58, 46, 28, 0.6) 0 1px, transparent 1px 4px) 5px 12px / 6px 30px no-repeat,
+		repeating-linear-gradient(180deg, rgba(58, 46, 28, 0.6) 0 1px, transparent 1px 4px) calc(100% - 5px) 12px / 6px 30px no-repeat,
+		linear-gradient(160deg, #dfd1b3 0%, #c8b795 42%, #a89471 100%);
+	box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.65), 0 4px 8px rgba(0, 0, 0, 0.45);
+}
+.swatch-beige::before {
+	inset: 10px 21px 17px;
+	border-radius: 7px;
+	background: radial-gradient(ellipse at 50% 42%, #1a2935 0%, #05090d 72%);
+	box-shadow: 0 0 0 5px #332e28, 0 0 0 6px #1b1814, 0 3px 6px rgba(35, 24, 10, 0.5);
+}
+.swatch-beige::after {
+	left: 12px;
+	right: 12px;
+	bottom: 6px;
+	height: 5px;
+	background:
+		radial-gradient(circle at 92% 50%, #8f3a31 0 1.4px, transparent 1.9px),
+		radial-gradient(circle at 74% 50%, #3b3123 0 1.7px, transparent 2.1px),
+		radial-gradient(circle at 66% 50%, #3b3123 0 1.7px, transparent 2.1px),
+		radial-gradient(circle at 58% 50%, #3b3123 0 1.7px, transparent 2.1px),
+		linear-gradient(90deg, transparent 0 74%, rgba(61, 48, 30, 0.75) 74% 84%, transparent 84% 88%, rgba(61, 48, 30, 0.55) 88% 95%, transparent 95%);
+	background-repeat: no-repeat;
+}
+
+/* Anthrazit: mattes Schwarz, schmale Lautsprecherleisten */
+.swatch-anthracite {
+	border-radius: 5px 5px 3px 3px;
+	background:
+		repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0 2px, rgba(255, 255, 255, 0.07) 2px 3px, transparent 3px 5px) 5px 11px / 8px 32px no-repeat,
+		repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0 2px, rgba(255, 255, 255, 0.07) 2px 3px, transparent 3px 5px) calc(100% - 5px) 11px / 8px 32px no-repeat,
+		linear-gradient(165deg, #363b41 0%, #22262a 38%, #111315 100%);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 8px rgba(0, 0, 0, 0.55);
+}
+.swatch-anthracite::before {
+	inset: 8px 19px 16px;
+	border-radius: 4px;
+	background: radial-gradient(ellipse at 50% 42%, #17222c 0%, #030608 74%);
+	box-shadow: 0 0 0 4px #0a0c0e, 0 0 0 5px #41474e, 0 3px 7px rgba(0, 0, 0, 0.6);
+}
+.swatch-anthracite::after {
+	left: 12px;
+	right: 12px;
+	bottom: 6px;
+	height: 4px;
+	background:
+		radial-gradient(circle at 92% 50%, #69d68e 0 1.3px, transparent 1.8px),
+		linear-gradient(90deg, transparent 0 56%, rgba(145, 155, 165, 0.45) 56% 60%, transparent 60% 63%, rgba(145, 155, 165, 0.45) 63% 67%, transparent 67% 70%, rgba(145, 155, 165, 0.45) 70% 74%, transparent 74% 77%, rgba(145, 155, 165, 0.5) 77% 83%, transparent 83%);
+	background-repeat: no-repeat;
+}
+
+/* Hellgrau: weiche Form, helle Maske, Bedienleiste mit Farbakzent */
+.swatch-grey {
+	border-radius: 12px 12px 8px 8px;
+	background: linear-gradient(165deg, #e5e7e3 0%, #d3d6d1 42%, #b6bbb5 100%);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+.swatch-grey::before {
+	inset: 8px 12px 19px;
+	border-radius: 10px;
+	background: radial-gradient(ellipse at 50% 42%, #1a2833 0%, #05090d 74%);
+	box-shadow: 0 0 0 5px #9da29c, 0 0 0 6px #6f756f, 0 3px 6px rgba(40, 46, 40, 0.45);
+}
+.swatch-grey::after {
+	left: 12px;
+	right: 12px;
+	bottom: 7px;
+	height: 6px;
+	border-radius: 3px;
+	background:
+		linear-gradient(90deg, #3d9895 0 3px, transparent 3px 5px, #dfb03e 5px 8px, transparent 8px 10px, #d26652 10px 13px, transparent 13px),
+		linear-gradient(90deg, transparent 0 58%, rgba(76, 84, 78, 0.5) 58% 68%, transparent 68% 71%, rgba(76, 84, 78, 0.5) 71% 77%, transparent 77% 80%, rgba(76, 84, 78, 0.45) 80% 91%, transparent 91%);
+	background-repeat: no-repeat;
+}
+
+.monitor-crt { display: flex; flex-direction: column; gap: 8px; }
+.monitor-crt .crt-check-master { padding-bottom: 7px; }
+.crt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+
+@media (max-width: 640px) {
+	/* Auf schmalen Fenstern als Panel ueber die volle Breite, damit nichts
+	   seitlich aus dem Viewport ragt. */
+	.monitor-panel {
+		position: fixed;
+		left: 10px;
+		right: 10px;
+		bottom: 10px;
+		top: auto;
+		width: auto;
+		max-width: none;
+		max-height: 78vh;
+		z-index: 80;
+		box-shadow: 0 0 0 100vmax rgba(4, 7, 10, 0.72), 0 14px 34px rgba(0, 0, 0, 0.55);
+	}
+	/* Im festen Panel muss ein eigener Schliessen-Knopf erreichbar sein; er bleibt
+	   beim Scrollen oben stehen. */
+	.monitor-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		position: sticky;
+		top: 0;
+		align-self: flex-end;
+		z-index: 2;
+		width: 28px;
+		height: 28px;
+		margin: -2px -2px -30px 0;
+		padding: 0;
+		border: 1px solid var(--line-strong);
+		border-radius: 6px;
+		background: #16202b;
+		color: var(--text);
+		font-size: 18px;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.monitor-close:hover { border-color: var(--amber); color: var(--amber); }
+	.monitor-close:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+}
+
+/*--------------------------------------------------------------- Vollbild */
+
+/* Der Vollbild-Rahmen ist immer #crt. Standardmaessig (ohne .fs-case) bleibt
+   nur die Bildflaeche wie bisher; mit .fs-case erscheint das gewaehlte
+   Gehaeuse, skaliert ueber --fs-scale (Fit-Berechnung in js/ui/monitor.js). */
+.crt:fullscreen,
+.crt:-webkit-full-screen {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100vw;
+	height: 100vh;
+	margin: 0;
+	padding: 0;
+	border-radius: 0;
+	background: #000;
+	overflow: hidden;
+}
+.crt::backdrop { background: #000; }
+
+/* Nur Bildflaeche: entspricht dem bisherigen Vollbild. */
+.crt:fullscreen:not(.fs-case) .monitor-body,
+.crt:-webkit-full-screen:not(.fs-case) .monitor-body {
+	flex: none;
+	width: min(100vw, calc(100vh * 720 / 568));
+	aspect-ratio: 720 / 568;
+	margin: 0;
+	padding: 0;
+	border-radius: 0;
+	background: #000;
+	box-shadow: none;
+}
+.crt:fullscreen:not(.fs-case) .crt-bezel,
+.crt:-webkit-full-screen:not(.fs-case) .crt-bezel {
+	padding: 0;
+	border-radius: 0;
+	background: #000;
+	box-shadow: none;
+}
+.crt:fullscreen:not(.fs-case) .screen-wrap,
+.crt:-webkit-full-screen:not(.fs-case) .screen-wrap { border-radius: 0; }
+.crt:fullscreen:not(.fs-case) .crt-chin,
+.crt:-webkit-full-screen:not(.fs-case) .crt-chin,
+.crt:fullscreen:not(.fs-case) .monitor-decor,
+.crt:-webkit-full-screen:not(.fs-case) .monitor-decor,
+.crt:fullscreen:not(.fs-case) .meter,
+.crt:-webkit-full-screen:not(.fs-case) .meter { display: none !important; }
+
+/* Ganzes Gehaeuse: feste Entwurfsbreite, proportional in den Viewport skaliert. */
+.crt.fs-case:fullscreen .monitor-body,
+.crt.fs-case:-webkit-full-screen .monitor-body {
+	flex: none;
+	width: 1120px;
+	margin: 0;
+	transform: scale(var(--fs-scale, 0.5));
+	transform-origin: center center;
+}
+.crt:fullscreen .meter,
+.crt:-webkit-full-screen .meter { display: none; }
+
+/*--------------------------------------------------------------- Gemeinsame Gehaeuse-Dekoration */
+
+.monitor-decor {
+	display: none;
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.monitor-decor > * { display: none; position: absolute; }
+.deco-controls { align-items: center; }
+.deco-controls i { display: block; flex: none; position: relative; font-style: normal; }
+
+/* Status-LEDs bleiben in allen Looks dieselben echten Anzeigen. */
+
+/*--------------------------------------------------------------- Look: Beige Klassiker
+   Frei nachempfunden einem 1084S-D1: warmes, leicht vergilbtes Gehaeuse,
+   dunkle abgerundete Roehrenmaske, Lautsprecherfelder links und rechts,
+   Knoepfe und Drucktasten in der unteren Leiste. */
+
+.crt[data-monitor="beige"] .monitor-body {
+	margin-bottom: 32px;
+	padding: 24px 94px 0;
+	border-radius: 20px 20px 14px 14px;
+	container-type: inline-size;
+	container-name: monitor;
+	background:
+		linear-gradient(90deg, rgba(255, 251, 238, 0.18) 0%, transparent 9%, transparent 91%, rgba(60, 43, 20, 0.15) 100%),
+		linear-gradient(180deg, #dacdb3 0%, #d0c1a3 36%, #c0af8f 76%, #ad9a79 100%);
+	box-shadow:
+		inset 0 2px 0 rgba(255, 250, 235, 0.6),
+		inset 2px 0 0 rgba(255, 255, 255, 0.16),
+		inset -2px 0 0 rgba(60, 45, 25, 0.16),
+		inset 0 -4px 0 rgba(83, 66, 40, 0.32),
+		0 20px 42px rgba(0, 0, 0, 0.55);
+}
+.crt[data-monitor="beige"] .crt-bezel {
+	padding: 21px;
+	border-radius: 27px;
+	background:
+		linear-gradient(155deg, #443e36 0%, #2b2824 36%, #191715 72%, #121110 100%);
+	box-shadow:
+		0 0 0 2px rgba(90, 75, 52, 0.55),
+		0 2px 0 rgba(255, 246, 225, 0.38),
+		inset 0 0 0 1px rgba(0, 0, 0, 0.78),
+		inset 0 9px 18px rgba(0, 0, 0, 0.52),
+		0 8px 16px rgba(30, 20, 8, 0.26);
+}
+.crt[data-monitor="beige"] .screen-wrap {
+	border-radius: 19px;
+	box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9), 0 0 0 1px #000;
+}
+.crt[data-monitor="beige"] .monitor-decor { display: block; }
+.crt[data-monitor="beige"] .deco-grille {
+	display: block;
+	top: 51px;
+	bottom: 106px;
+	width: 48px;
+	border-radius: 9px;
+	background:
+		repeating-linear-gradient(180deg,
+			rgba(54, 41, 23, 0.62) 0, rgba(54, 41, 23, 0.62) 3px,
+			transparent 3px, transparent 6px,
+			rgba(255, 247, 228, 0.26) 6px, rgba(255, 247, 228, 0.26) 7px,
+			transparent 7px, transparent 11px),
+		linear-gradient(90deg, #b4a17e 0%, #d6c6a7 22%, #cbb996 55%, #b09c79 100%);
+	box-shadow:
+		inset 0 2px 5px rgba(65, 48, 25, 0.5),
+		inset 0 -1px 0 rgba(255, 248, 230, 0.35),
+		0 1px 0 rgba(255, 248, 230, 0.42);
+}
+.crt[data-monitor="beige"] .deco-grille-l { left: 29px; }
+.crt[data-monitor="beige"] .deco-grille-r { right: 29px; }
+
+.crt[data-monitor="beige"] .crt-chin {
+	position: relative;
+	min-height: 55px;
+	margin: 0 -70px;
+	padding: 12px 28px;
+	color: #3b2f1f;
+	font-size: 10.5px;
+	letter-spacing: 0.14em;
+}
+.crt[data-monitor="beige"] .crt-brand {
+	color: #3a2e1e;
+	text-shadow: 0 1px 0 rgba(255, 248, 230, 0.5);
+}
+.crt[data-monitor="beige"] .led-group {
+	position: absolute;
+	right: 28px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: #3b2f1f;
+	font-size: 10px;
+}
+.crt[data-monitor="beige"] .led {
+	box-shadow: 0 0 0 1px rgba(38, 27, 12, 0.55) inset, 0 0 0 1px rgba(255, 250, 238, 0.38);
+}
+.crt[data-monitor="beige"] .deco-badge {
+	display: block;
+	left: 118px;
+	bottom: 60px;
+	font-family: var(--sans);
+	font-size: 8px;
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	color: #cdbb98;
+	opacity: 0.82;
+}
+.crt[data-monitor="beige"] .deco-badge::before { content: "COLOR 14"; }
+.crt[data-monitor="beige"] .deco-controls {
+	display: flex;
+	right: 208px;
+	bottom: 18px;
+	gap: 8px;
+	height: 22px;
+}
+.crt[data-monitor="beige"] .deco-controls i:nth-child(-n+3) {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background:
+		linear-gradient(135deg, transparent 0 45%, rgba(255, 244, 220, 0.65) 46% 51%, transparent 52%),
+		radial-gradient(circle at 34% 28%, #746958 0%, #443b30 45%, #201b16 80%);
+	box-shadow: 0 1px 0 rgba(255, 246, 224, 0.6), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+}
+.crt[data-monitor="beige"] .deco-controls i:nth-child(n+4) {
+	width: 24px;
+	height: 12px;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #675c4b 0%, #3a3127 48%, #2a231b 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 246, 224, 0.32),
+		0 1px 0 rgba(255, 246, 224, 0.62),
+		0 2px 2px rgba(45, 31, 12, 0.35);
+}
+.crt[data-monitor="beige"] .deco-jack {
+	display: block;
+	right: 344px;
+	bottom: 24px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: radial-gradient(circle, #0c0a08 0 34%, #5d5140 38% 58%, #cbb895 62% 76%, #8f7d63 82%);
+	box-shadow: 0 1px 0 rgba(255, 246, 224, 0.42);
+}
+.crt[data-monitor="beige"] .meter {
+	position: absolute;
+	top: calc(100% + 7px);
+	right: 4px;
+	color: var(--muted);
+	font-size: 10.5px;
+}
+
+/*--------------------------------------------------------------- Look: Anthrazit
+   Frei nachempfunden einem 1084S-P / Studio-Monitor: mattes Schwarz,
+   geradliniger Rahmen, schmale Lautsprecherleisten, helle Beschriftung. */
+
+.crt[data-monitor="anthracite"] .monitor-body {
+	margin-bottom: 32px;
+	padding: 20px 76px 0;
+	border-radius: 14px 14px 10px 10px;
+	container-type: inline-size;
+	container-name: monitor;
+	background:
+		linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, transparent 7%, transparent 93%, rgba(0, 0, 0, 0.3) 100%),
+		linear-gradient(180deg, #383d43 0%, #292d32 11%, #1b1e22 52%, #121417 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.2),
+		inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+		inset 2px 0 0 rgba(255, 255, 255, 0.05),
+		0 22px 44px rgba(0, 0, 0, 0.68);
+}
+.crt[data-monitor="anthracite"] .crt-bezel {
+	padding: 17px;
+	border-radius: 9px;
+	background: linear-gradient(160deg, #1b1e21 0%, #0c0e10 42%, #08090a 100%);
+	box-shadow:
+		0 0 0 1px rgba(150, 160, 170, 0.3),
+		0 2px 0 rgba(255, 255, 255, 0.08),
+		inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+		inset 0 7px 15px rgba(0, 0, 0, 0.62),
+		0 7px 16px rgba(0, 0, 0, 0.45);
+}
+.crt[data-monitor="anthracite"] .screen-wrap {
+	border-radius: 11px;
+	box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.92), 0 0 0 1px #000;
+}
+.crt[data-monitor="anthracite"] .monitor-decor { display: block; }
+.crt[data-monitor="anthracite"] .deco-grille {
+	display: block;
+	top: 47px;
+	bottom: 101px;
+	width: 34px;
+	border-radius: 4px;
+	background:
+		repeating-linear-gradient(180deg,
+			#050607 0, #050607 3px,
+			#292e33 3px, #292e33 4px,
+			#15181b 4px, #15181b 7px),
+		linear-gradient(180deg, #1d2024, #0d0f11);
+	box-shadow:
+		inset 0 0 0 1px #050607,
+		inset 0 4px 8px rgba(0, 0, 0, 0.7),
+		0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.crt[data-monitor="anthracite"] .deco-grille-l { left: 21px; }
+.crt[data-monitor="anthracite"] .deco-grille-r { right: 21px; }
+
+.crt[data-monitor="anthracite"] .crt-chin {
+	position: relative;
+	min-height: 50px;
+	margin: 0 -56px;
+	padding: 11px 24px;
+	color: #aeb6be;
+	font-size: 10px;
+	letter-spacing: 0.14em;
+}
+.crt[data-monitor="anthracite"] .crt-brand {
+	color: #c3cad1;
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+.crt[data-monitor="anthracite"] .led-group {
+	position: absolute;
+	right: 24px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: #b3bbc3;
+	font-size: 10px;
+}
+.crt[data-monitor="anthracite"] .led {
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8) inset, 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.crt[data-monitor="anthracite"] .deco-badge {
+	display: block;
+	left: 95px;
+	bottom: 55px;
+	font-family: var(--sans);
+	font-size: 7.5px;
+	font-weight: 700;
+	letter-spacing: 0.22em;
+	color: #99a3ac;
+	opacity: 0.78;
+}
+.crt[data-monitor="anthracite"] .deco-badge::before { content: "PRO 14"; }
+.crt[data-monitor="anthracite"] .deco-controls {
+	display: flex;
+	right: 200px;
+	bottom: 17px;
+	gap: 6px;
+	height: 20px;
+}
+.crt[data-monitor="anthracite"] .deco-controls i {
+	width: 23px;
+	height: 12px;
+	border-radius: 2px;
+	background: linear-gradient(180deg, #3d434a 0%, #1b1e22 45%, #111316 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.22),
+		0 1px 0 rgba(255, 255, 255, 0.1),
+		0 2px 2px rgba(0, 0, 0, 0.65);
+}
+.crt[data-monitor="anthracite"] .deco-controls i:nth-child(5) {
+	width: 18px;
+	height: 18px;
+	margin-left: 2px;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #4a5057 0%, #202328 48%, #121417 100%);
+}
+.crt[data-monitor="anthracite"] .deco-controls i:nth-child(5)::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 5px;
+	height: 5px;
+	margin: -2.5px 0 0 -2.5px;
+	border-radius: 50%;
+	background: #14171a;
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.crt[data-monitor="anthracite"] .deco-jack {
+	display: block;
+	right: 344px;
+	bottom: 23px;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: radial-gradient(circle, #020303 0 35%, #33383d 40% 62%, #7c848c 67% 78%, #30353a 84%);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.crt[data-monitor="anthracite"] .meter {
+	position: absolute;
+	top: calc(100% + 7px);
+	right: 4px;
+	color: var(--muted);
+	font-size: 10.5px;
+}
+
+/*--------------------------------------------------------------- Look: Hellgrau
+   Frei nachempfunden einem CM 8833: helles, weich gerundetes Gehaeuse,
+   helle Maske, vorgesetzte Bedienleiste mit kleinem Farbakzent. */
+
+.crt[data-monitor="grey"] .monitor-body {
+	margin-bottom: 32px;
+	padding: 24px 34px 0;
+	border-radius: 32px 32px 22px 22px;
+	container-type: inline-size;
+	container-name: monitor;
+	background:
+		linear-gradient(90deg, rgba(255, 255, 255, 0.34) 0%, transparent 9%, transparent 91%, rgba(70, 80, 72, 0.14) 100%),
+		linear-gradient(180deg, #e4e6e2 0%, #d7dad5 34%, #c6cac5 74%, #b4b9b3 100%);
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.88),
+		inset 2px 0 0 rgba(255, 255, 255, 0.3),
+		inset -2px 0 0 rgba(70, 80, 72, 0.12),
+		inset 0 -4px 0 rgba(84, 92, 84, 0.26),
+		0 20px 42px rgba(0, 0, 0, 0.5);
+}
+.crt[data-monitor="grey"] .crt-bezel {
+	padding: 20px;
+	border-radius: 31px;
+	background: linear-gradient(155deg, #b6bab4 0%, #a3a8a2 42%, #858b85 100%);
+	box-shadow:
+		0 0 0 1px rgba(62, 69, 63, 0.35),
+		0 2px 0 rgba(255, 255, 255, 0.78),
+		inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+		inset 0 9px 17px rgba(40, 46, 40, 0.36),
+		0 8px 18px rgba(60, 66, 60, 0.25);
+}
+.crt[data-monitor="grey"] .screen-wrap {
+	border-radius: 22px;
+	box-shadow:
+		0 0 0 2px rgba(45, 51, 45, 0.55),
+		inset 0 0 20px rgba(0, 0, 0, 0.9);
+}
+.crt[data-monitor="grey"] .monitor-decor { display: block; }
+
+.crt[data-monitor="grey"] .crt-chin {
+	position: relative;
+	min-height: 52px;
+	margin: 13px -15px 12px;
+	padding: 10px 22px 10px 31px;
+	border-radius: 13px;
+	color: #39413d;
+	font-size: 10.5px;
+	letter-spacing: 0.13em;
+	background: linear-gradient(180deg, #c2c6c0 0%, #b0b5af 50%, #9fa49e 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.7),
+		inset 0 -2px 0 rgba(70, 78, 70, 0.24),
+		0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.crt[data-monitor="grey"] .crt-chin::before {
+	content: "";
+	position: absolute;
+	left: 12px;
+	top: 12px;
+	bottom: 12px;
+	width: 5px;
+	border-radius: 3px;
+	background: linear-gradient(180deg,
+		#3b9995 0, #3b9995 31%,
+		#dfb13f 31%, #dfb13f 64%,
+		#d16652 64%, #d16652 100%);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.crt[data-monitor="grey"] .crt-brand {
+	color: #333b37;
+	text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.crt[data-monitor="grey"] .led-group {
+	position: absolute;
+	right: 22px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: #37403b;
+	font-size: 10px;
+}
+.crt[data-monitor="grey"] .led {
+	box-shadow: 0 0 0 1px rgba(35, 42, 36, 0.55) inset, 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.crt[data-monitor="grey"] .deco-badge {
+	display: block;
+	right: 58px;
+	bottom: 84px;
+	font-family: var(--sans);
+	font-size: 8px;
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	color: #4d5652;
+	opacity: 0.78;
+}
+.crt[data-monitor="grey"] .deco-badge::before { content: "COLOR 14"; }
+.crt[data-monitor="grey"] .deco-controls {
+	display: flex;
+	right: 196px;
+	bottom: 21px;
+	gap: 7px;
+	height: 22px;
+}
+.crt[data-monitor="grey"] .deco-controls i:nth-child(-n+2) {
+	width: 17px;
+	height: 17px;
+	border-radius: 50%;
+	background:
+		linear-gradient(135deg, transparent 0 45%, rgba(245, 248, 243, 0.75) 46% 51%, transparent 52%),
+		radial-gradient(circle at 34% 28%, #8f9690 0%, #5a625d 46%, #2e3532 82%);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65), inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+}
+.crt[data-monitor="grey"] .deco-controls i:nth-child(n+3) {
+	width: 20px;
+	height: 13px;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #7d847f 0%, #555d58 48%, #404743 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.32),
+		0 1px 0 rgba(255, 255, 255, 0.62),
+		0 2px 2px rgba(40, 48, 42, 0.3);
+}
+.crt[data-monitor="grey"] .deco-jack {
+	display: block;
+	right: 326px;
+	bottom: 27px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: radial-gradient(circle, #1d2220 0 35%, #5d6661 40% 60%, #c8cdc7 65% 78%, #8d958f 84%);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.crt[data-monitor="grey"] .meter {
+	position: absolute;
+	top: calc(100% + 19px);
+	right: 4px;
+	color: var(--muted);
+	font-size: 10.5px;
+}
+
+/*--------------------------------------------------------------- Schmale Fenster
+   Die Container Query misst das Gehaeuse selbst. Im Vollbild bleibt die
+   Entwurfsbreite (1120px) erhalten, deshalb bleiben dort alle Details sichtbar. */
+
+@container monitor (max-width: 640px) {
+	.crt[data-monitor="beige"] .monitor-body { padding: 16px 22px 0; }
+	.crt[data-monitor="beige"] .crt-bezel { padding: 13px; border-radius: 20px; }
+	.crt[data-monitor="beige"] .crt-chin { margin: 0 -10px; padding: 10px 18px; min-height: 46px; }
+	.crt[data-monitor="beige"] .led-group { right: 18px; }
+	.crt[data-monitor="beige"] .deco-grille,
+	.crt[data-monitor="beige"] .deco-badge,
+	.crt[data-monitor="beige"] .deco-controls,
+	.crt[data-monitor="beige"] .deco-jack { display: none; }
+
+	.crt[data-monitor="anthracite"] .monitor-body { padding: 14px 20px 0; }
+	.crt[data-monitor="anthracite"] .crt-bezel { padding: 11px; }
+	.crt[data-monitor="anthracite"] .crt-chin { margin: 0 -10px; padding: 9px 18px; min-height: 44px; }
+	.crt[data-monitor="anthracite"] .led-group { right: 18px; }
+	.crt[data-monitor="anthracite"] .deco-grille,
+	.crt[data-monitor="anthracite"] .deco-badge,
+	.crt[data-monitor="anthracite"] .deco-controls,
+	.crt[data-monitor="anthracite"] .deco-jack { display: none; }
+
+	.crt[data-monitor="grey"] .monitor-body { padding: 18px 16px 0; border-radius: 24px 24px 17px 17px; }
+	.crt[data-monitor="grey"] .crt-bezel { padding: 12px; border-radius: 23px; }
+	.crt[data-monitor="grey"] .screen-wrap { border-radius: 15px; }
+	.crt[data-monitor="grey"] .crt-chin { margin: 10px -6px 10px; padding: 9px 16px 9px 27px; min-height: 46px; }
+	.crt[data-monitor="grey"] .led-group { right: 16px; }
+	.crt[data-monitor="grey"] .deco-badge,
+	.crt[data-monitor="grey"] .deco-controls,
+	.crt[data-monitor="grey"] .deco-jack { display: none; }
+}
+
+/* Sehr schmale Gehaeuse: Beschriftung und LEDs duerfen umbrechen. */
+@container monitor (max-width: 390px) {
+	.crt[data-monitor] .crt-chin { padding-left: 14px; padding-right: 14px; }
+	.crt[data-monitor] .crt-brand { font-size: 9px; letter-spacing: 0.08em; }
+	.crt[data-monitor] .led-group { position: static; transform: none; margin-left: auto; font-size: 9px; gap: 4px; }
+	.crt[data-monitor="grey"] .crt-chin { padding-left: 24px; }
+}

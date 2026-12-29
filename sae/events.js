@@ -122,6 +122,9 @@ function SAEO_Events() {
 	//in MISC_handler()
 	var dorecheck = false;
 	var recursive = 0;
+	/* A500 Lab, Patch P4: Nach dem Laden eines Snapshots darf das erste
+	   Fortsetzen die wiederhergestellten Frame-/DMAL-Zaehler nicht loeschen. */
+	var preserveSnapshotResume = false;
 
 	/* Statistics */
 	const FPSCOUNTER_MAVG_SIZE = 10
@@ -195,6 +198,10 @@ function SAEO_Events() {
 			SAER.gui.data.fps = 0;
 			SAER.gui.data.idle = 0;
 			SAER.gui.fps(0, 0, 1);
+		} else if (preserveSnapshotResume) {
+			/* Der Zustand wurde aus einem Snapshot eingesetzt; dmal, timeframes
+			   und bogusframe gehoeren zum wiederhergestellten Bild. */
+			preserveSnapshotResume = false;
 		} else {
 			dmal = 0;
 			fpscounter_reset();
@@ -442,6 +449,18 @@ function SAEO_Events() {
 		}
 	}
 
+	/* A500 Lab, Patch P4: benannter Handler, damit ein anstehender DMA-Burst
+	   im Snapshot wieder eingesetzt werden kann. */
+	function dmal_event_handler(v) {
+		while (dmal) {
+			if (dmal & 3)
+				dmal_emu(dmal_hpos + ((dmal & 2) ? 1 : 0));
+			dmal_hpos += 2;
+			dmal >>>= 2;
+		}
+	}
+	dmal_event_handler.__snapshotKind = "dmal";
+
 	this.events_dmal_hsync = function() {
 		if (dmal) SAEF_error("events.events_dmal_hsync() DMAL error!? %04x", dmal);
 		dmal = SAER.audio.dmal();
@@ -449,15 +468,7 @@ function SAEO_Events() {
 		dmal |= SAER.disk.dmal();
 		if (dmal) {
 			dmal_hpos = 0;
-			//SAER.events.event2_newevent2(7, 13, function(v) {
-			SAER.events.event2_newevent_xx(-1, 7 * SAEC_Events_CYCLE_UNIT, 13, function(v) {
-				while (dmal) {
-					if (dmal & 3)
-						dmal_emu(dmal_hpos + ((dmal & 2) ? 1 : 0));
-					dmal_hpos += 2;
-					dmal >>>= 2;
-				}
-			});
+			SAER.events.event2_newevent_xx(-1, 7 * SAEC_Events_CYCLE_UNIT, 13, dmal_event_handler);
 		}
 	}
 
@@ -762,4 +773,109 @@ function SAEO_Events() {
 		}
 		this.alloc_cycle(hpos, SAEC_Events_cycle_line_BLITTER);
 	}*/
+
+	/* A500 Lab, Patch P4: Ereigniszeitpunkte und Zykluszaehler sichern. */
+	function snapshotHandlerKind(func) {
+		if (!func) return null;
+		if (func === eventtab2[SAEC_Events_EV2_BLITTER].handler) return "blitter";
+		if (func === eventtab2[SAEC_Events_EV2_DISK].handler) return "disk";
+		if (func === dmal_event_handler) return "dmal";
+		if (typeof func.__snapshotKind === "string") return func.__snapshotKind;
+		return null;
+	}
+	function snapshotResolveHandler(kind) {
+		if (kind === "blitter") return eventtab2[SAEC_Events_EV2_BLITTER].handler;
+		if (kind === "disk") return eventtab2[SAEC_Events_EV2_DISK].handler;
+		if (kind === "dmal") return dmal_event_handler;
+		if (SAER.serial && SAER.serial.getSnapshotHandler) {
+			var h = SAER.serial.getSnapshotHandler(kind);
+			if (h) return h;
+		}
+		if (SAER.cia && SAER.cia.getSnapshotHandler) {
+			var c = SAER.cia.getSnapshotHandler(kind);
+			if (c) return c;
+		}
+		if (SAER.disk && SAER.disk.getSnapshotHandler) {
+			var d = SAER.disk.getSnapshotHandler(kind);
+			if (d) return d;
+		}
+		return null;
+	}
+	this.isSnapshotEventIdle = function() {
+		for (var i = 0; i < EV2_MAX; i++) {
+			if (eventtab2[i].active && snapshotHandlerKind(eventtab2[i].handler) === null)
+				return false;
+		}
+		return true;
+	};
+	this.getSnapshotState = function() {
+		var ev = [], ev2 = [], i;
+		for (i = 0; i < EV_MAX; i++) {
+			ev.push({ active: eventtab[i].active, evtime: eventtab[i].evtime, oldcycles: eventtab[i].oldcycles });
+		}
+		for (i = 0; i < EV2_MAX; i++) {
+			ev2.push({
+				active: eventtab2[i].active,
+				evtime: eventtab2[i].evtime,
+				kind: eventtab2[i].active ? snapshotHandlerKind(eventtab2[i].handler) : null,
+				data: (typeof eventtab2[i].data === "number" || typeof eventtab2[i].data === "boolean") ? eventtab2[i].data : 0
+			});
+		}
+		return {
+			currcycle: SAEV_Events_currcycle,
+			bogusframe: SAEV_Events_bogusframe,
+			timeframes: SAEV_Events_timeframes,
+			hsync_counter: SAEV_Events_hsync_counter,
+			vsync_counter: SAEV_Events_vsync_counter,
+			eventtab: ev,
+			eventtab2: ev2,
+			nextno: nextno,
+			linecounter: linecounter,
+			pissoff: pissoff,
+			dmal: dmal,
+			dmal_hpos: dmal_hpos,
+			is_syncline: is_syncline,
+			dorecheck: dorecheck
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || st.eventtab.length !== EV_MAX || st.eventtab2.length !== EV2_MAX)
+			throw new Error("Ereigniszustand im Snapshot ist ungueltig.");
+		this.reset();
+		SAEV_Events_currcycle = st.currcycle;
+		SAEV_Events_bogusframe = st.bogusframe;
+		SAEV_Events_timeframes = st.timeframes;
+		SAEV_Events_hsync_counter = st.hsync_counter;
+		SAEV_Events_vsync_counter = st.vsync_counter;
+		for (var i = 0; i < EV_MAX; i++) {
+			eventtab[i].active = !!st.eventtab[i].active;
+			eventtab[i].evtime = st.eventtab[i].evtime;
+			eventtab[i].oldcycles = st.eventtab[i].oldcycles;
+		}
+		for (var j = 0; j < EV2_MAX; j++) {
+			var e = st.eventtab2[j];
+			eventtab2[j].active = !!e.active;
+			eventtab2[j].evtime = e.evtime;
+			eventtab2[j].data = e.data;
+			if (e.active) {
+				var h = snapshotResolveHandler(e.kind);
+				if (!h) throw new Error("Unbekanntes Ereignis im Snapshot: " + e.kind);
+				eventtab2[j].handler = h;
+			}
+		}
+		nextno = st.nextno;
+		linecounter = st.linecounter;
+		pissoff = st.pissoff;
+		dmal = st.dmal;
+		dmal_hpos = st.dmal_hpos;
+		is_syncline = st.is_syncline;
+		dorecheck = st.dorecheck;
+		this.schedule();
+		/* Die Wanduhr-Pauseplanung wird nicht uebernommen; sie wird beim
+		   naechsten Fortsetzen neu gesetzt. */
+		vsyncmintime = vsyncmaxtime = vsyncwaittime = 0;
+		vsynctimeperline = 0;
+		is_syncline = 0;
+		preserveSnapshotResume = true;
+	};
 }

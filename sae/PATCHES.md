@@ -11,6 +11,8 @@
 | 2026-12-28 | `sae/audio.js` | **P2:** ScriptProcessor-Pfad (`file://`) liest mit fester Resampling-Rate (wie der Worklet-Pfad) und regelt den Puffer-Füllstand über `docorrection()` (Bildrate). Beseitigt das Tonhöhen-Wobble; P1 wird dadurch gegenstandslos. |
 | 2026-12-29 | `sae/cpu.js`, `sae/m68k.js`, `sae/memory.js`, `sae/amiga.js` | **P3:** Debug-Schnittstelle (Register, seiteneffektfreier RAM-/ROM-Zugriff, Disassembler, Breakpoints, Einzelschritt, sofortiges Wiederanlaufen). Standardmäßig wirkungslos. |
 
+| 2026-12-29 | `sae/cpu.js`, `m68k.js`, `memory.js`, `custom.js`, `copper.js`, `blitter.js`, `events.js`, `playfield.js`, `cia.js`, `audio.js`, `disk.js`, `input.js`, `serpar.js`, `rtc.js`, `amiga.js` | **P4:** vollstaendiger Maschinenzustand fuer Snapshots (`getSnapshotState`/`setSnapshotState` je Modul, Aufnahme an der Bildgrenze, Wiederherstellung vor der ersten Instruktion). Ohne Snapshot-Nutzung keine Verhaltensaenderung. |
+
 Alle Anpassungen der Oberfläche liegen außerhalb von `sae/` (in `js/`).
 `sae/audio_worklet.js`, `sae/disassembler.js` und die übrigen SAE-Dateien sind
 unverändert. (Der Debug-Patch heißt **P3**, weil P1/P2 bereits durch die
@@ -206,3 +208,47 @@ Mittelwert über `2 * paula.frames` verworfen (Mittelwert neu starten,
 P2 liest `scale_frames` nicht mehr aus `paula.average` und begrenzt
 `srcFrames` direkt auf `1 .. scale.frames`; der P1-Block ist in P2
 aufgegangen.
+
+## P4 - Snapshot-Zustand (`cpu.js`, `m68k.js`, `memory.js`, `custom.js`, `copper.js`, `blitter.js`, `events.js`, `playfield.js`, `cia.js`, `audio.js`, `disk.js`, `input.js`, `serpar.js`, `rtc.js`, `amiga.js`)
+
+**Zweck:** Der Reiter "Zustand" speichert den kompletten A500-Rechenzustand in
+drei IndexedDB-Slots oder als Datei `.a500snap`. Der Kern stellt dafuer je
+Modul `getSnapshotState()` und `setSnapshotState()` bereit; `amiga.js`
+koordiniert Reihenfolge und Bildgrenze.
+
+- **Aufnahme:** `requestSnapshot()` merkt einen Callback. `m68k_cycle()` ruft
+  ihn unmittelbar nach `SAER_CPU_run_func()` und vor dem naechsten Frame auf,
+  wenn `disk.isSnapshotIdle()` und `events.isSnapshotEventIdle()` erfuellt
+  sind. Die Aufnahme kopiert nur Daten (Typed Arrays als Kopien), keine
+  Funktionsreferenzen.
+- **Wiederherstellung:** `applySnapshotState()` setzt zuerst Ereignisse und
+  Speicher (Overlay kann den PC normalisieren), dann Peripherie und zuletzt
+  CPU-Register und `SAEV_spcflags`. Der bereits geplante erste Tick findet
+  `SAEV_command = Pause` vor und fuehrt keine Instruktion aus. Ein Flag in
+  `events.pauseResume()` verhindert, dass das erste Fortsetzen die
+  wiederhergestellten `dmal`-/Frame-Zaehler loescht.
+- **Ereignisse:** `eventtab` wird vollstaendig mit Zeiten gesichert.
+  Dynamische `eventtab2`-Eintraege (Blitter, Diskette, DMAL-Burst, serieller
+  Sender, CIA-TOD, Motorverzoegerung) tragen feste Kennungen
+  (`__snapshotKind` bzw. Slot 0/1) und werden beim Laden ueber ihre frisch
+  eingerichteten Handler wieder eingesetzt.
+- **Playfield:** Gesichert werden Beam-/Timing-Variablen, Register-Schatten,
+  Sprite- und Farbzustand, DMA-/Fetch-Zaehler sowie die aktuelle
+  Zeilenentscheidung. Abgeleitete Tabellen (`setup_fmodes`,
+  `init_row_map`, `init_aspect_maps`) werden aus den Registern neu aufgebaut;
+  `estimated_last_fetch_cycle` und `cycle_diagram_shift` werden eigens
+  gesichert, weil sie den Copper-/DMA-Takt der Folgebilder beeinflussen.
+  Zwei volle Bilder werden nach dem Laden neu gezeichnet.
+- **Disketten:** Gespeichert wird nur die Mechanik, nie `bigmfmbuf`,
+  `writebuffer`, FIFOs oder `diskfile.data`. Aufgenommen wird nur bei
+  stillstehendem Disketten-DMA (`dskdmaen == 0`, `linecounter == 0`, kein
+  `writtento`). Beim Laden liefert die Anwendung die Disk-Fassung anhand des
+  SHA-256-Verweises; die Trackpuffer werden daraus neu erzeugt.
+- **Host-Anteile:** AudioContext/Worklet, Canvas, DOM-Listener,
+  Debugger-Haltepunktzustand und `prevtime` sind nicht Teil des Zustands.
+  Die Host-Audioausgabe wird beim Laden neu aufgesetzt.
+
+**Rueckbau:** Ohne Aufruf der Snapshot-API bleiben alle Erweiterungen
+wirkungslos. Die getrennten `getSnapshotState`/`setSnapshotState`-Bloecke
+lassen sich bei einem Upstream-Wechsel einzeln entfernen; Voraussetzung ist
+die zentrale Koordination in `amiga.js`/`m68k.js`.

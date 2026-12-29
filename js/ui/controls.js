@@ -110,6 +110,31 @@ var A500Controls = (function() {
 		   falls ein Browser Verbindungsaenderungen erst spaeter in getGamepads() zeigt. */
 		setInterval(function() { refreshGamepads(false); }, 1500);
 
+		/* Monitor: Gehaeuse-Look und Vollbildrahmen */
+		els.monitor = {
+			details: $("crt-details"),
+			close: $("monitor-close"),
+			radios: Array.prototype.slice.call(document.querySelectorAll('input[name="monitor-look"]')),
+			fullscreenCase: $("monitor-fs-case")
+		};
+		if (els.monitor.close) {
+			els.monitor.close.addEventListener("click", function() {
+				if (els.monitor.details) els.monitor.details.open = false;
+				var summary = els.monitor.details && els.monitor.details.querySelector("summary");
+				if (summary) summary.focus();
+			});
+		}
+		els.monitor.radios.forEach(function(radio) {
+			radio.addEventListener("change", function() {
+				if (radio.checked) app.updateSettings({ monitor: { look: radio.value } });
+			});
+		});
+		if (els.monitor.fullscreenCase) {
+			els.monitor.fullscreenCase.addEventListener("change", function() {
+				app.updateSettings({ monitor: { fullscreenCase: els.monitor.fullscreenCase.checked } });
+			});
+		}
+
 		/* CRT-Effekte */
 		els.crt = {
 			enabled: $("crt-enabled"),
@@ -275,6 +300,15 @@ var A500Controls = (function() {
 		var inp = s.settings.input;
 		if (els.inputs.gamepad0Row) els.inputs.gamepad0Row.hidden = inp.port0 !== "joy";
 		if (els.inputs.gamepad1Row) els.inputs.gamepad1Row.hidden = inp.port1 !== "joy";
+
+		/* Monitor: gewaehlten Look und Vollbild-Option abgleichen */
+		if (els.monitor) {
+			var mon = s.settings.monitor || {};
+			els.monitor.radios.forEach(function(radio) {
+				radio.checked = radio.value === (mon.look || "standard");
+			});
+			if (els.monitor.fullscreenCase) els.monitor.fullscreenCase.checked = !!mon.fullscreenCase;
+		}
 
 		/* CRT-Effekte: Kontrollkästchen mit dem Zustand abgleichen */
 		if (els.crt && els.crt.enabled) {

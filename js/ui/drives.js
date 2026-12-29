@@ -34,7 +34,10 @@ var A500Drives = (function() {
 					led: document.getElementById("drive-" + unit + "-led"),
 					file: document.getElementById("drive-" + unit + "-file"),
 					eject: document.getElementById("drive-" + unit + "-eject"),
-					exportBtn: document.getElementById("drive-" + unit + "-export")
+					exportBtn: document.getElementById("drive-" + unit + "-export"),
+					diskName: document.getElementById("drive-" + unit + "-disk-name"),
+					diskMeta: document.getElementById("drive-" + unit + "-disk-meta"),
+					labelTimer: 0
 				};
 				els[unit] = e;
 
@@ -105,18 +108,34 @@ var A500Drives = (function() {
 		var e = els[unit];
 		if (!e) return;
 		hasDisk[unit] = !!info;
+		if (e.labelTimer) {
+			clearTimeout(e.labelTimer);
+			e.labelTimer = 0;
+		}
+		e.card.classList.toggle("has-disk", !!info);
 		if (info) {
 			e.name.textContent = info.name;
 			e.name.classList.remove("empty");
 			e.name.title = info.name;
 			e.meta.textContent = info.meta || "\u00a0";
 			e.meta.title = info.meta || "";
+			/* Etikett auf der gezeichneten Diskette (dekorativ, aria-hidden). */
+			e.diskName.textContent = info.name;
+			e.diskMeta.textContent = info.meta || "";
 		} else {
 			e.name.textContent = "Keine Diskette eingelegt";
 			e.name.classList.add("empty");
 			e.name.title = "";
 			e.meta.textContent = "\u00a0";
 			e.meta.title = "";
+			/* Das Etikett bleibt waehrend der Ausfahr-Animation lesbar und wird
+			   erst danach geleert. Ein inzwischen eingelegtes Image gewinnt. */
+			e.labelTimer = setTimeout(function() {
+				e.labelTimer = 0;
+				if (e.card.classList.contains("has-disk")) return;
+				e.diskName.textContent = "";
+				e.diskMeta.textContent = "";
+			}, 420);
 			renderStatus(unit, "", "");
 			ledState[unit] = { disabled: true, cyl: 0, side: 0, rw: 0 };
 			applyLed(unit);

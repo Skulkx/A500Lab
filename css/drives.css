@@ -1,0 +1,594 @@
+/*-------------------------------------------------------------------------
+| A500 Lab - Laufwerke DF0 / DF1: Gehaeuse, Diskettenschlitz und Diskette
+| Copyright (C) 2026 die A500-Lab-Autoren
+| License: GPL-2.0-or-later (see LICENSE, licenses/GPL-2.0.txt,
+| THIRD-PARTY.md). Keine externen Schriften oder Bilder.
+
+| Die beiden Laufwerke im Reiter "Laufwerke" sind reine CSS-Illustrationen.
+| Sie uebernehmen den Look des gewaehlten Monitors (data-monitor am Panel,
+| gesetzt von js/ui/monitor.js). Schlitz und Diskette sind dekorativ; Name,
+| Status, Spuranzeige, LED, Knoepfe und Drag & Drop bleiben echte Bedienung.
+| Die Diskette steckt nur bei geladenem Image im Schlitz (.has-disk).
+-------------------------------------------------------------------------*/
+
+/*--------------------------------------------------------------- Gemeinsames Gehaeuse
+   Standardwerte entsprechen dem Monitor-Look "Standard". Die anderen Looks
+   setzen weiter unten nur Farben, Radien und Schatten neu. */
+
+#panel-drives .drive-card[data-unit] {
+	--drive-radius: 13px;
+	--drive-face-radius: 8px;
+	--drive-key-radius: 5px;
+	--drive-surface: linear-gradient(180deg, #d8d1bf 0%, #c8c0ac 38%, #b2a994 76%, #a29984 100%);
+	--drive-border: rgba(255, 251, 238, 0.52);
+	--drive-outline: rgba(46, 38, 27, 0.8);
+	--drive-topline: rgba(255, 252, 240, 0.6);
+	--drive-bottomline: rgba(68, 56, 38, 0.32);
+	--drive-text: #2c261e;
+	--drive-muted: #594f40;
+	--drive-accent: #7b4811;
+	--drive-face-bg: linear-gradient(180deg, #cbc3b1 0%, #b4ab97 55%, #978e7a 100%);
+	--drive-face-border: rgba(55, 47, 35, 0.58);
+	--drive-face-topline: rgba(255, 251, 240, 0.5);
+	--drive-face-bottomline: rgba(55, 45, 30, 0.45);
+	--drive-vent: rgba(50, 42, 31, 0.58);
+	--drive-slot: #080a0b;
+	--drive-slot-rim: rgba(255, 250, 238, 0.48);
+	--drive-empty-ink: #504738;
+	--drive-readout-bg: linear-gradient(180deg, #0b1116, #131d24);
+	--drive-readout-border: #070a0d;
+	--drive-readout-ink: #f2ead8;
+	--drive-readout-muted: #93a0a7;
+	--drive-readout-radius: 6px;
+	--drive-key-bg: linear-gradient(180deg, #e3ddce 0%, #ccc4b1 55%, #b4ab97 100%);
+	--drive-key-hover-bg: linear-gradient(180deg, #f2ecdd 0%, #dad2be 55%, #c2b8a2 100%);
+	--drive-key-text: #2a241c;
+	--drive-key-hover-text: #20170b;
+	--drive-key-edge: #756c5b;
+	--drive-key-highlight: rgba(255, 253, 244, 0.74);
+	--drive-key-shadow: rgba(44, 36, 25, 0.36);
+	--drive-key-accent: #8a5318;
+	--drive-focus: #7c4a14;
+	--drive-read: #185f37;
+	--drive-write: #9b261e;
+	--drive-warn: #7a490c;
+	--drive-label-accent: #b56825;
+	--drive-led-bezel: rgba(255, 250, 238, 0.5);
+
+	position: relative;
+	isolation: isolate;
+	margin-bottom: 16px;
+	padding: 11px;
+	border: 1px solid var(--drive-border);
+	border-radius: var(--drive-radius);
+	background: var(--drive-surface);
+	color: var(--drive-text);
+	box-shadow:
+		0 0 0 1px var(--drive-outline),
+		inset 0 1px 0 var(--drive-topline),
+		inset 0 -2px 0 var(--drive-bottomline),
+		0 8px 18px rgba(0, 0, 0, 0.34);
+	transition: box-shadow 0.15s;
+}
+
+#panel-drives .drive-card[data-unit] .drive-head {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px;
+	min-height: 18px;
+	margin-bottom: 8px;
+}
+#panel-drives .drive-card[data-unit] .drive-head::before {
+	content: "";
+	display: none;
+	flex: none;
+	width: 4px;
+	height: 15px;
+	border-radius: 2px;
+	background: linear-gradient(180deg, #3d9895 0 33%, #dfb03e 33% 66%, #d26652 66% 100%);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+#panel-drives .drive-card[data-unit] .drive-title {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+#panel-drives .drive-card[data-unit] .drive-num {
+	font-family: var(--mono);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	color: var(--drive-accent);
+}
+#panel-drives .drive-card[data-unit] .drive-role {
+	font-size: 11.5px;
+	color: var(--drive-muted);
+}
+
+/*--------------------------------------------------------------- Laufwerksfront */
+
+#panel-drives .drive-card[data-unit] .drive-unit { position: relative; }
+
+#panel-drives .drive-card[data-unit] .drive-face {
+	position: relative;
+	height: 134px;
+	overflow: hidden;
+	border: 1px solid var(--drive-face-border);
+	border-radius: var(--drive-face-radius);
+	background: var(--drive-face-bg);
+	box-shadow:
+		inset 0 2px 0 var(--drive-face-topline),
+		inset 0 -3px 0 var(--drive-face-bottomline),
+		inset 0 7px 12px rgba(0, 0, 0, 0.12),
+		0 2px 3px rgba(0, 0, 0, 0.22);
+}
+/* Lueftungsschlitze oben links, Gegenstueck zur LED oben rechts. */
+#panel-drives .drive-card[data-unit] .drive-face::before {
+	content: "";
+	position: absolute;
+	left: 14px;
+	top: 14px;
+	width: 24px;
+	height: 8px;
+	border-radius: 1px;
+	background: repeating-linear-gradient(90deg, var(--drive-vent) 0 2px, transparent 2px 5px);
+	opacity: 0.85;
+}
+#panel-drives .drive-card[data-unit] .drive-face::after {
+	content: "";
+	position: absolute;
+	left: 8%;
+	right: 8%;
+	bottom: 4px;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, var(--drive-face-bottomline) 20%, var(--drive-face-bottomline) 80%, transparent);
+	opacity: 0.5;
+}
+
+/* Die echte LED sitzt als Linse in der Front; Farbe und Leuchten kommen
+   unveraendert aus den .led-Regeln in app.css. */
+#panel-drives .drive-card[data-unit] .drive-led {
+	position: absolute;
+	top: 12px;
+	right: 15px;
+	z-index: 5;
+	width: 10px;
+	height: 10px;
+	outline: 1px solid var(--drive-led-bezel);
+	outline-offset: 2px;
+}
+
+/* Der Diskettenschacht ist ein dunkler Einschnitt. Die Diskette liegt in
+   einer eigenen, oben beschnittenen Bucht und faehrt aus dem Schlitz. */
+#panel-drives .drive-card[data-unit] .drive-bay {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 28px;
+	bottom: 0;
+	overflow: hidden;
+	z-index: 2;
+}
+#panel-drives .drive-card[data-unit] .drive-slot {
+	position: absolute;
+	top: 0;
+	left: 11%;
+	right: 11%;
+	height: 11px;
+	z-index: 4;
+	border-radius: 4px 4px 5px 5px;
+	background: linear-gradient(180deg, #020303 0%, var(--drive-slot) 35%, #050708 70%, #111516 100%);
+	box-shadow:
+		inset 0 2px 4px #000,
+		0 1px 0 var(--drive-slot-rim),
+		0 -1px 0 rgba(0, 0, 0, 0.45),
+		0 3px 4px rgba(0, 0, 0, 0.24);
+}
+#panel-drives .drive-card[data-unit] .drive-slot::before {
+	content: "";
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	top: 1px;
+	height: 1px;
+	background: rgba(255, 255, 255, 0.1);
+}
+
+#panel-drives .drive-card[data-unit] .drive-empty-mark {
+	position: absolute;
+	left: 50%;
+	top: 79px;
+	transform: translateX(-50%);
+	z-index: 1;
+	padding: 2px 9px 2px 10px;
+	border: 1px dashed currentColor;
+	border-radius: 3px;
+	font-family: var(--mono);
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.36em;
+	text-indent: 0.36em;
+	line-height: 1.4;
+	color: var(--drive-empty-ink);
+	opacity: 0.55;
+	pointer-events: none;
+	/* Erscheint erst, wenn die ausfahrende Diskette den Schlitz verlassen hat. */
+	transition: opacity 0.14s ease-out 0.26s;
+}
+#panel-drives .drive-card[data-unit].has-disk .drive-empty-mark {
+	opacity: 0;
+	transition: opacity 0.1s;
+}
+
+/*--------------------------------------------------------------- Diskette
+   Eingeschoben steckt die Diskette fast vollständig im Laufwerk; nur ihr
+   unteres Ende mit dem Etikett schaut aus dem Schlitz. Zum Auswerfen fährt
+   sie nach unten heraus, wobei Schieber und abgeschrägte Ecke sichtbar
+   werden, und blendet erst am Ende aus. */
+
+#panel-drives .drive-card[data-unit] .drive-disk {
+	position: absolute;
+	left: 50%;
+	top: 10px;
+	z-index: 3;
+	width: clamp(172px, 58%, 202px);
+	height: 94px;
+	opacity: 0;
+	pointer-events: none;
+	/* Ausgefahrene Endlage direkt unter dem Schlitz (Ausgangspunkt beim Einlegen). */
+	transform: translate(-50%, 2px);
+	filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.38));
+	transition: transform 0.4s cubic-bezier(0.22, 0.75, 0.3, 1), opacity 0.12s ease-in 0.26s;
+}
+#panel-drives .drive-card[data-unit].has-disk .drive-disk {
+	opacity: 1;
+	/* 74 px nach oben: 70 px stecken im Gehäuse, 21 px schauen heraus. */
+	transform: translate(-50%, -72px);
+	transition: transform 0.38s cubic-bezier(0.2, 0.75, 0.25, 1), opacity 0.1s ease-out;
+}
+
+#panel-drives .drive-card[data-unit] .drive-disk-shell {
+	position: absolute;
+	inset: 0;
+	display: block;
+	border-radius: 4px 9px 4px 4px;
+	background:
+		linear-gradient(90deg, rgba(255, 255, 255, 0.09) 0, transparent 8%, transparent 92%, rgba(0, 0, 0, 0.28) 100%),
+		linear-gradient(180deg, #3d4249 0%, #2c3137 38%, #1c2024 78%, #14171a 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.18),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.5);
+	clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+
+#panel-drives .drive-card[data-unit] .drive-disk-shutter {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	width: 46%;
+	height: 28px;
+	transform: translateX(-50%);
+	background: linear-gradient(90deg, #70767c 0%, #e7eaec 13%, #aeb4b8 38%, #7c8389 62%, #d9dde0 82%, #8e959a 100%);
+	box-shadow:
+		inset 0 -1px 0 #565c61,
+		0 2px 3px rgba(0, 0, 0, 0.4);
+}
+#panel-drives .drive-card[data-unit] .drive-disk-shutter::before {
+	content: "";
+	position: absolute;
+	left: 26%;
+	top: 9px;
+	width: 30%;
+	height: 8px;
+	border-radius: 1px;
+	background: #0d1013;
+	box-shadow:
+		inset 0 1px 2px #000,
+		0 1px 0 rgba(255, 255, 255, 0.28);
+}
+#panel-drives .drive-card[data-unit] .drive-disk-shutter::after {
+	content: "";
+	position: absolute;
+	left: 9%;
+	top: 3px;
+	bottom: 4px;
+	width: 1px;
+	background: rgba(255, 255, 255, 0.55);
+}
+
+#panel-drives .drive-card[data-unit] .drive-disk-label {
+	position: absolute;
+	left: 8%;
+	right: 6%;
+	top: auto;
+	bottom: 3px;
+	display: block;
+	height: 18px;
+	padding: 1px 6px 0;
+	overflow: hidden;
+	border-top: 2px solid var(--drive-label-accent);
+	border-radius: 2px;
+	background: linear-gradient(180deg, #fbf4e3 0%, #eee3ca 68%, #e2d5b8 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.7),
+		inset 0 -1px 0 rgba(91, 75, 52, 0.18),
+		0 1px 2px rgba(0, 0, 0, 0.45);
+}
+#panel-drives .drive-card[data-unit] .drive-disk-name {
+	display: block;
+	overflow: hidden;
+	font-family: var(--mono);
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 1.25;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: #221e17;
+}
+/* Im eingeschobenen Zustand ist nur die Namenszeile sichtbar; die
+   ausführlichen Angaben stehen wie bisher unter der Laufwerksfront. */
+#panel-drives .drive-card[data-unit] .drive-disk-meta { display: none; }
+
+#panel-drives .drive-card[data-unit] .drive-disk-notch {
+	position: absolute;
+	left: 0;
+	bottom: 10px;
+	width: 5px;
+	height: 11px;
+	border-radius: 0 1px 1px 0;
+	background: #0b0e11;
+	box-shadow: inset 0 1px 1px #000;
+}
+
+/*--------------------------------------------------------------- Anzeige und Bedienung */
+
+#panel-drives .drive-card[data-unit] .drive-name {
+	min-height: 33px;
+	margin-top: 9px;
+	padding: 7px 9px;
+	border: 1px solid var(--drive-readout-border);
+	border-radius: var(--drive-readout-radius);
+	background: var(--drive-readout-bg);
+	box-shadow:
+		inset 0 2px 4px rgba(0, 0, 0, 0.65),
+		0 1px 0 var(--drive-key-highlight);
+	font-family: var(--mono);
+	font-size: 11.5px;
+	line-height: 1.4;
+	word-break: break-all;
+	color: var(--drive-readout-ink);
+}
+#panel-drives .drive-card[data-unit] .drive-name.empty { color: var(--drive-readout-muted); }
+
+#panel-drives .drive-card[data-unit] .drive-meta {
+	min-height: 15px;
+	margin-top: 5px;
+	overflow: hidden;
+	font-family: var(--mono);
+	font-size: 11px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--drive-muted);
+}
+#panel-drives .drive-card[data-unit] .drive-track {
+	margin-top: 5px;
+	overflow: hidden;
+	font-family: var(--mono);
+	font-size: 11px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--drive-muted);
+}
+#panel-drives .drive-card[data-unit] .drive-track.active-read { color: var(--drive-read); }
+#panel-drives .drive-card[data-unit] .drive-track.active-write { color: var(--drive-write); }
+
+#panel-drives .drive-card[data-unit] .drive-status {
+	min-height: 14px;
+	margin-top: 3px;
+	font-family: var(--mono);
+	font-size: 11px;
+	color: var(--drive-muted);
+	word-break: break-word;
+}
+#panel-drives .drive-card[data-unit] .drive-status.status-ok { color: var(--drive-read); }
+#panel-drives .drive-card[data-unit] .drive-status.status-warn { color: var(--drive-warn); }
+
+#panel-drives .drive-card[data-unit] .drive-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+	margin-top: 9px;
+}
+#panel-drives .drive-card[data-unit] .drive-actions .file-button { flex: 1 1 auto; }
+#panel-drives .drive-card[data-unit] .drive-actions .btn {
+	border: 1px solid var(--drive-key-edge);
+	border-radius: var(--drive-key-radius);
+	background: var(--drive-key-bg);
+	color: var(--drive-key-text);
+	font-weight: 600;
+	letter-spacing: 0.01em;
+	box-shadow:
+		inset 0 1px 0 var(--drive-key-highlight),
+		0 2px 0 var(--drive-key-edge),
+		0 3px 5px var(--drive-key-shadow);
+	transition: background 0.1s, border-color 0.1s, color 0.1s, transform 0.06s, box-shadow 0.06s;
+}
+#panel-drives .drive-card[data-unit] .drive-actions .btn:hover:not(:disabled) {
+	border-color: var(--drive-key-accent);
+	background: var(--drive-key-hover-bg);
+	color: var(--drive-key-hover-text);
+}
+#panel-drives .drive-card[data-unit] .drive-actions .btn:active:not(:disabled) {
+	transform: translateY(1px);
+	box-shadow:
+		inset 0 1px 2px rgba(0, 0, 0, 0.3),
+		0 1px 0 var(--drive-key-edge);
+}
+#panel-drives .drive-card[data-unit] .drive-actions .btn:focus-visible,
+#panel-drives .drive-card[data-unit] .drive-actions .file-button:focus-within {
+	outline: 2px solid var(--drive-focus);
+	outline-offset: 2px;
+}
+#panel-drives .drive-card[data-unit] .drive-actions .btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+	box-shadow:
+		inset 0 1px 0 var(--drive-key-highlight),
+		0 1px 0 var(--drive-key-edge);
+}
+
+#panel-drives .drive-card[data-unit] .drive-drop {
+	border-radius: var(--drive-radius);
+	background: rgba(8, 10, 12, 0.84);
+	box-shadow: inset 0 0 0 2px rgba(255, 180, 84, 0.45);
+	color: #ffd699;
+	z-index: 6;
+}
+#panel-drives .drive-card[data-unit].drag-over {
+	border-color: #ffb454;
+	box-shadow:
+		0 0 0 2px rgba(255, 180, 84, 0.72),
+		0 0 24px rgba(255, 180, 84, 0.25),
+		0 8px 18px rgba(0, 0, 0, 0.34);
+}
+
+/*--------------------------------------------------------------- Look: Beige Klassiker
+   Warmes, leicht vergilbtes Gehaeuse mit weich gerundeten Kanten. */
+
+#panel-drives[data-monitor="beige"] .drive-card[data-unit] {
+	--drive-radius: 18px;
+	--drive-face-radius: 12px;
+	--drive-key-radius: 7px;
+	--drive-surface: linear-gradient(180deg, #dfd2b8 0%, #cfbfa0 40%, #b8a583 78%, #a5906e 100%);
+	--drive-border: rgba(255, 246, 225, 0.55);
+	--drive-outline: rgba(58, 43, 22, 0.85);
+	--drive-topline: rgba(255, 250, 235, 0.62);
+	--drive-bottomline: rgba(75, 56, 30, 0.35);
+	--drive-text: #382a17;
+	--drive-muted: #604d34;
+	--drive-accent: #784410;
+	--drive-face-bg: linear-gradient(180deg, #d5c5a7 0%, #beaa88 58%, #9d8865 100%);
+	--drive-face-border: rgba(78, 60, 35, 0.58);
+	--drive-face-topline: rgba(255, 246, 225, 0.52);
+	--drive-face-bottomline: rgba(66, 49, 25, 0.45);
+	--drive-vent: rgba(59, 43, 22, 0.58);
+	--drive-slot-rim: rgba(255, 246, 225, 0.5);
+	--drive-empty-ink: #4d3d27;
+	--drive-readout-bg: linear-gradient(180deg, #110e0a, #1c1610);
+	--drive-readout-border: #080604;
+	--drive-readout-ink: #f7ecd5;
+	--drive-readout-muted: #ac9a7c;
+	--drive-readout-radius: 8px;
+	--drive-key-bg: linear-gradient(180deg, #e9ddc5 0%, #cdbc9a 55%, #b19c79 100%);
+	--drive-key-hover-bg: linear-gradient(180deg, #f6ebd4 0%, #dac9a8 55%, #bda885 100%);
+	--drive-key-text: #382a17;
+	--drive-key-hover-text: #281a08;
+	--drive-key-edge: #786346;
+	--drive-key-highlight: rgba(255, 248, 231, 0.72);
+	--drive-key-shadow: rgba(50, 36, 17, 0.36);
+	--drive-key-accent: #8d5117;
+	--drive-focus: #6b3d0d;
+	--drive-read: #22603a;
+	--drive-write: #9b281c;
+	--drive-warn: #75430a;
+	--drive-label-accent: #b66322;
+	--drive-led-bezel: rgba(255, 246, 225, 0.55);
+}
+
+/*--------------------------------------------------------------- Look: Anthrazit
+   Mattes Schwarz, geradlinige Kanten, helle Beschriftung. */
+
+#panel-drives[data-monitor="anthracite"] .drive-card[data-unit] {
+	--drive-radius: 11px;
+	--drive-face-radius: 6px;
+	--drive-key-radius: 3px;
+	--drive-surface: linear-gradient(180deg, #3e444b 0%, #2c3137 14%, #1c2024 58%, #111417 100%);
+	--drive-border: rgba(255, 255, 255, 0.2);
+	--drive-outline: rgba(0, 0, 0, 0.78);
+	--drive-topline: rgba(255, 255, 255, 0.16);
+	--drive-bottomline: rgba(0, 0, 0, 0.6);
+	--drive-text: #d6dce1;
+	--drive-muted: #98a2aa;
+	--drive-accent: #e3a65f;
+	--drive-face-bg: linear-gradient(180deg, #2b3036 0%, #1b1f23 55%, #101316 100%);
+	--drive-face-border: rgba(4, 6, 7, 0.95);
+	--drive-face-topline: rgba(255, 255, 255, 0.13);
+	--drive-face-bottomline: rgba(0, 0, 0, 0.65);
+	--drive-vent: rgba(0, 0, 0, 0.7);
+	--drive-slot-rim: rgba(255, 255, 255, 0.14);
+	--drive-empty-ink: #8e989f;
+	--drive-readout-bg: linear-gradient(180deg, #050709, #0b0f12);
+	--drive-readout-border: #000;
+	--drive-readout-ink: #e4eaee;
+	--drive-readout-muted: #82909a;
+	--drive-readout-radius: 4px;
+	--drive-key-bg: linear-gradient(180deg, #495059 0%, #2c3136 55%, #1b1e22 100%);
+	--drive-key-hover-bg: linear-gradient(180deg, #59616b 0%, #363c42 55%, #22262a 100%);
+	--drive-key-text: #e4e9ed;
+	--drive-key-hover-text: #fff;
+	--drive-key-edge: #050607;
+	--drive-key-highlight: rgba(255, 255, 255, 0.2);
+	--drive-key-shadow: rgba(0, 0, 0, 0.55);
+	--drive-key-accent: #d9a25d;
+	--drive-focus: #ffb454;
+	--drive-read: #63d68c;
+	--drive-write: #ff6157;
+	--drive-warn: #ffb454;
+	--drive-label-accent: #d18a42;
+	--drive-led-bezel: rgba(255, 255, 255, 0.22);
+}
+
+/*--------------------------------------------------------------- Look: Hellgrau
+   Helle, weich gerundete Front mit dem dreifarbigen Akzent des Monitors. */
+
+#panel-drives[data-monitor="grey"] .drive-card[data-unit] {
+	--drive-radius: 24px;
+	--drive-face-radius: 14px;
+	--drive-key-radius: 9px;
+	--drive-surface: linear-gradient(180deg, #e8eae6 0%, #d9dcd7 38%, #c5c9c4 76%, #b3b8b2 100%);
+	--drive-border: rgba(255, 255, 255, 0.82);
+	--drive-outline: rgba(64, 74, 67, 0.6);
+	--drive-topline: rgba(255, 255, 255, 0.9);
+	--drive-bottomline: rgba(80, 90, 82, 0.25);
+	--drive-text: #2d3632;
+	--drive-muted: #53615b;
+	--drive-accent: #256c69;
+	--drive-face-bg: linear-gradient(180deg, #e0e3df 0%, #c9cdc8 55%, #adb3ad 100%);
+	--drive-face-border: rgba(62, 70, 64, 0.4);
+	--drive-face-topline: rgba(255, 255, 255, 0.82);
+	--drive-face-bottomline: rgba(75, 85, 78, 0.3);
+	--drive-vent: rgba(63, 73, 67, 0.45);
+	--drive-slot-rim: rgba(255, 255, 255, 0.62);
+	--drive-empty-ink: #54605a;
+	--drive-readout-bg: linear-gradient(180deg, #101b20, #17262b);
+	--drive-readout-border: #0a1114;
+	--drive-readout-ink: #edf4ef;
+	--drive-readout-muted: #9ab0ae;
+	--drive-readout-radius: 10px;
+	--drive-key-bg: linear-gradient(180deg, #f2f4f1 0%, #dce0db 55%, #c3c8c2 100%);
+	--drive-key-hover-bg: linear-gradient(180deg, #fff 0%, #e9ece8 55%, #d1d6d0 100%);
+	--drive-key-text: #2b3530;
+	--drive-key-hover-text: #19211d;
+	--drive-key-edge: #78827c;
+	--drive-key-highlight: rgba(255, 255, 255, 0.86);
+	--drive-key-shadow: rgba(44, 53, 47, 0.28);
+	--drive-key-accent: #256c69;
+	--drive-focus: #1b6260;
+	--drive-read: #1b6341;
+	--drive-write: #a32828;
+	--drive-warn: #85520c;
+	--drive-label-accent: #3d9895;
+	--drive-led-bezel: rgba(255, 255, 255, 0.65);
+}
+#panel-drives[data-monitor="grey"] .drive-card[data-unit] .drive-head::before { display: block; }
+
+/*--------------------------------------------------------------- Reduzierte Bewegung */
+
+@media (prefers-reduced-motion: reduce) {
+	#panel-drives .drive-card[data-unit],
+	#panel-drives .drive-card[data-unit] .drive-empty-mark,
+	#panel-drives .drive-card[data-unit] .drive-disk,
+	#panel-drives .drive-card[data-unit] .drive-actions .btn { transition: none; }
+}

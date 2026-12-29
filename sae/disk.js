@@ -1545,6 +1545,11 @@ function SAEO_Disk() {
 	/*function motordelay_func(v) {
 		floppy[v].motordelay = 0;
 	}*/
+	function motordelay_event(v) {
+		floppy[v].motordelay = 0;
+	}
+	motordelay_event.__snapshotKind = "disk_motordelay";
+
 	function drive_motor(drv, off) {
 		if (drv.motoroff && !off) {
 			drv.dskready_up_time = DSKREADY_UP_TIME * 312 + (Math.decimalRandom() & 511);
@@ -1560,9 +1565,7 @@ function SAEO_Disk() {
 			if (SAEV_config.cpu.model <= SAEC_Config_CPU_Model_68010 && SAEV_config.cpu.speed == SAEC_Config_CPU_Speed_Original) {
 				drv.motordelay = 1;
 				//SAER.events.event2_newevent2(30, drv.num, motordelay_func);
-				SAER.events.event2_newevent_xx(-1, 30 * SAEC_Events_CYCLE_UNIT, drv.num, function(v) {
-					floppy[v].motordelay = 0;
-				});
+				SAER.events.event2_newevent_xx(-1, 30 * SAEC_Events_CYCLE_UNIT, drv.num, motordelay_event);
 			}
 		}
 		drv.motoroff = off;
@@ -4551,4 +4554,74 @@ function SAEO_Disk() {
 			drv->dskchange = false;
 		}
 	}*/
+
+	/* A500 Lab, Patch P4: Laufwerksmechanik und Diskettencontroller.
+	   Disketteninhalte sind ausdruecklich nicht Teil des Zustands: Trackpuffer,
+	   Schreibpuffer und FIFOs werden nur bei stillstehendem Controller aufgenommen
+	   und beim Laden aus der Bibliotheksfassung neu aufgebaut. */
+	var SNAP_DRIVE_FIELDS = [
+		"buffered_side", "cyl", "motoroff", "motordelay", "state", "wrprot",
+		"modified", "forcedwrprot", "multi_revolution", "revolution_check", "skipoffset",
+		"mfmpos", "indexoffset", "tracklen", "revolutions", "prevtracklen", "trackspeed",
+		"num_tracks", "write_num_tracks", "num_secs", "num_heads", "hard_num_cyls",
+		"dskeject", "dskchange", "dskchange_time", "dskchange_request", "dskready",
+		"dskready_up_time", "dskready_down_time", "writtento", "steplimit", "steplimitcycle",
+		"indexhack", "indexhackmode", "ddhd", "drive_id_scnt", "idbit", "drive_id",
+		"useturbo", "floppybitcounter", "amax", "lastdataacesstrack", "lastrev",
+		"track_access_done", "crc32", "filetype"
+	];
+	this.isSnapshotIdle = function() {
+		if (dskdmaen !== 0 || linecounter !== 0)
+			return false;
+		for (var n = 0; n < MAX_FLOPPY_DRIVES; n++)
+			if (floppy[n].writtento)
+				return false;
+		return true;
+	};
+	this.getSnapshotHandler = function(kind) {
+		return kind === "disk_motordelay" ? motordelay_event : null;
+	};
+	this.getSnapshotState = function() {
+		var drives = [], i, j;
+		for (i = 0; i < MAX_FLOPPY_DRIVES; i++) {
+			var d = {}, drv = floppy[i];
+			for (j = 0; j < SNAP_DRIVE_FIELDS.length; j++) d[SNAP_DRIVE_FIELDS[j]] = drv[SNAP_DRIVE_FIELDS[j]];
+			drives.push(d);
+		}
+		return {
+			drives: drives,
+			selected: selected, disabled: disabled, reserved: reserved,
+			side: side, direction: direction, reserved_side: reserved_side,
+			longwritemode: longwritemode,
+			dskdmaen: dskdmaen, dsklength: dsklength, dsklength2: dsklength2, dsklen: dsklen,
+			dskbytr_val: dskbytr_val, dskpt: dskpt,
+			dma_enable: dma_enable, bitoffset: bitoffset, syncoffset: syncoffset,
+			word: word, dsksync: dsksync, dsksync_cycles: dsksync_cycles,
+			disk_hpos: disk_hpos, disk_jitter: disk_jitter, indexdecay: indexdecay,
+			prev_data: prev_data, prev_step: prev_step,
+			initial_disk_statusline: initial_disk_statusline,
+			driveNames: driveNames.slice()
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || st.drives.length !== MAX_FLOPPY_DRIVES) throw new Error("Laufwerkszustand im Snapshot ist ungueltig.");
+		var i, j;
+		for (i = 0; i < MAX_FLOPPY_DRIVES; i++) {
+			var drv = floppy[i], d = st.drives[i];
+			for (j = 0; j < SNAP_DRIVE_FIELDS.length; j++) drv[SNAP_DRIVE_FIELDS[j]] = d[SNAP_DRIVE_FIELDS[j]];
+			drv.buffered_cyl = -1; /* Trackpuffer aus der Diskette neu aufbauen */
+			drv.buffered_side = -1;
+		}
+		selected = st.selected; disabled = st.disabled; reserved = st.reserved;
+		side = st.side; direction = st.direction; reserved_side = st.reserved_side;
+		longwritemode = st.longwritemode;
+		dskdmaen = st.dskdmaen; dsklength = st.dsklength; dsklength2 = st.dsklength2; dsklen = st.dsklen;
+		dskbytr_val = st.dskbytr_val; dskpt = st.dskpt;
+		dma_enable = st.dma_enable; bitoffset = st.bitoffset; syncoffset = st.syncoffset;
+		word = st.word; dsksync = st.dsksync; dsksync_cycles = st.dsksync_cycles;
+		disk_hpos = st.disk_hpos; disk_jitter = st.disk_jitter; indexdecay = st.indexdecay;
+		prev_data = st.prev_data; prev_step = st.prev_step;
+		initial_disk_statusline = !!st.initial_disk_statusline;
+		for (i = 0; i < 4; i++) driveNames[i] = st.driveNames && st.driveNames[i] ? st.driveNames[i] : "";
+	};
 }

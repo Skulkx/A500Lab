@@ -287,6 +287,20 @@ function SAEO_M68K() {
 
 			SAER_CPU_run_func();
 
+			/* A500 Lab, Patch P4: Snapshot an der Bildgrenze, bevor der naechste
+			   Frame geplant wird. Nur bei stillstehendem Disketten-DMA und ohne
+			   dynamische Ereignisse, die sich nicht abbilden lassen. */
+			if (SAEV_snapshotRequest !== null && SAER.canCaptureSnapshot()) {
+				var snapshotRequest = SAEV_snapshotRequest;
+				SAEV_snapshotRequest = null;
+				try {
+					var snapshotState = SAER.takeSnapshotState();
+					snapshotRequest(null, snapshotState);
+				} catch (snapshotError) {
+					snapshotRequest(snapshotError);
+				}
+			}
+
 			//if (SAEV_config.cpu.speed >= 0)
 			prevtime = SAEF_now();
 
@@ -553,4 +567,21 @@ function SAEO_M68K() {
 
 		return false;
 	}
+
+	/* A500 Lab, Patch P4: CPU-Laufzustand ausserhalb der Register. */
+	this.getSnapshotState = function() {
+		return {
+			halted: this.halted, stopped: this.stopped,
+			haltedBeforeReset: this.haltedBeforeReset | 0,
+			reset_delay: reset_delay, haltloop_prevvpos: haltloop_prevvpos
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st) throw new Error("CPU-Laufzustand im Snapshot fehlt.");
+		this.halted = st.halted | 0;
+		this.stopped = !!st.stopped;
+		this.haltedBeforeReset = st.haltedBeforeReset | 0;
+		reset_delay = st.reset_delay;
+		haltloop_prevvpos = st.haltloop_prevvpos;
+	};
 }

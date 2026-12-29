@@ -314,6 +314,65 @@ function SAEO_CPU() {
 	}
 
 	/*-----------------------------------------------------------------------*/
+	/* A500 Lab, Patch P4: Zustand sichern und wiederherstellen.
+	   Aufgenommen wird nur zwischen zwei Instruktionen (Frame-Grenze). */
+
+	this.getSnapshotState = function() {
+		var r = regs;
+		return {
+			d: Array.prototype.slice.call(r.d),
+			a: Array.prototype.slice.call(r.a),
+			pc: r.pc, pc_p: r.pc_p, pc_oldp: r.pc_oldp,
+			opcode: r.opcode, ir: r.ir, irc: r.irc, instruction_pc: r.instruction_pc,
+			db: r.db, usp: r.usp, isp: r.isp, msp: r.msp,
+			t1: r.t1, t0: r.t0, s: r.s, m: r.m,
+			intmask: r.intmask, x: r.x, n: r.n, z: r.z, v: r.v, c: r.c,
+			stopped: r.stopped, halted: r.halted,
+			vbr: r.vbr, sfc: r.sfc, dfc: r.dfc, cacr: r.cacr, caar: r.caar,
+			pc_offset: pc_offset, cpu_cycles: cpu_cycles,
+			cycles_mult: cycles_mult, cpucycleunit: cpucycleunit,
+			illegal_warned: illegal_warned,
+			address_error_long: address_error_long,
+			last_op_for_exception_3: last_op_for_exception_3,
+			last_addr_for_exception_3: last_addr_for_exception_3,
+			last_fault_for_exception_3: last_fault_for_exception_3,
+			last_writeaccess_for_exception_3: last_writeaccess_for_exception_3,
+			last_instructionaccess_for_exception_3: last_instructionaccess_for_exception_3,
+			last_notinstruction_for_exception_3: last_notinstruction_for_exception_3,
+			exception_in_exception: exception_in_exception,
+			bus_error_offset: bus_error_offset,
+			ae_pi_reg: ae_pi_reg, ae_pi_old: ae_pi_old, ae_pi_ipc: ae_pi_ipc
+		};
+	};
+	this.setSnapshotState = function(st) {
+		var r = regs, i;
+		for (i = 0; i < 8; i++) { r.d[i] = st.d[i] >>> 0; r.a[i] = st.a[i] >>> 0; }
+		r.pc = st.pc >>> 0; r.pc_p = st.pc_p >>> 0; r.pc_oldp = st.pc_oldp >>> 0;
+		r.opcode = st.opcode & 0xffff; r.ir = st.ir & 0xffff; r.irc = st.irc & 0xffff;
+		r.instruction_pc = st.instruction_pc >>> 0;
+		r.db = st.db & 0xffff; r.usp = st.usp >>> 0; r.isp = st.isp >>> 0; r.msp = st.msp >>> 0;
+		r.t1 = !!st.t1; r.t0 = !!st.t0; r.s = !!st.s; r.m = !!st.m;
+		r.intmask = st.intmask & 7; r.x = !!st.x; r.n = !!st.n; r.z = !!st.z; r.v = !!st.v; r.c = !!st.c;
+		r.stopped = !!st.stopped; r.halted = st.halted | 0;
+		r.vbr = st.vbr >>> 0; r.sfc = st.sfc >>> 0; r.dfc = st.dfc >>> 0;
+		r.cacr = st.cacr >>> 0; r.caar = st.caar >>> 0;
+		pc_offset = st.pc_offset | 0;
+		cpu_cycles = st.cpu_cycles | 0;
+		SAEV_CPU_cycles = cpu_cycles;
+		illegal_warned = st.illegal_warned | 0;
+		address_error_long = !!st.address_error_long;
+		last_op_for_exception_3 = st.last_op_for_exception_3 | 0;
+		last_addr_for_exception_3 = st.last_addr_for_exception_3 >>> 0;
+		last_fault_for_exception_3 = st.last_fault_for_exception_3 >>> 0;
+		last_writeaccess_for_exception_3 = !!st.last_writeaccess_for_exception_3;
+		last_instructionaccess_for_exception_3 = !!st.last_instructionaccess_for_exception_3;
+		last_notinstruction_for_exception_3 = !!st.last_notinstruction_for_exception_3;
+		exception_in_exception = st.exception_in_exception | 0;
+		bus_error_offset = st.bus_error_offset | 0;
+		ae_pi_reg = st.ae_pi_reg | 0; ae_pi_old = st.ae_pi_old | 0; ae_pi_ipc = st.ae_pi_ipc | 0;
+	};
+
+	/*-----------------------------------------------------------------------*/
 
 	this.dump = function() {
 		var i, j, out = "";

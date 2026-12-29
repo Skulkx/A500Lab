@@ -1272,5 +1272,146 @@ langsamer als Echtzeit, daher lange Wartezeiten in den Testskripten.
   erscheint der leere Editor. Keine JS-Fehler, Phase `running`.
 - **Nicht automatisiert getestet:** das tatsaechliche Nachladen einer
   Zusatzdiskette ueber den AMOS-Requester (z. B. Hilfe-Menue oder Disc Manager
-  antippen, ggf. „Retry“) sowie einzelne Programme der Tutorial-/Examples-/
+  antippen, ggf. "Retry") sowie einzelne Programme der Tutorial-/Examples-/
   Productivity-Disks.
+
+### Monitor-Looks und Gehäuse im Vollbild (2026-12-29)
+
+- **Standard bleibt Standard:** `#crt` ist jetzt der äußere Rahmen für Fenster
+  und Vollbild, das sichtbare Standardgehäuse liegt unverändert in
+  `.monitor-body`. Die neuen Looks (`beige`, `anthracite`, `grey`) sind reine
+  CSS-Ergänzungen in `css/monitors.css`; Bildfläche, Canvas, CRT-Ebenen und die
+  echten LEDs (PWR, DF0, DF1) werden nicht vervielfacht. Dekorative Knöpfe,
+  Lautsprecher und Buchsen sind `aria-hidden` und nicht interaktiv.
+- **Einstellungen:** `monitor.look` (Standard, Beige Klassiker, Anthrazit,
+  Hellgrau) und `monitor.fullscreenCase` werden in IndexedDB gespeichert;
+  unbekannte Werte werden ignoriert, fehlende Werte (alte Konfigurationen)
+  fallen auf `standard` / `false` zurück. Wechsel wirken sofort und ohne
+  Emulator-Neustart. Das Panel „▤ Monitor“ enthält Gehäuseauswahl,
+  Vollbild-Häkchen und die bisherigen CRT-Schalter.
+- **Vollbild:** Standardmäßig wird wie bisher nur die Bildfläche angefordert
+  (Ziel jetzt `#crt`, ohne Gehäuse). Mit „Gehäuse im Vollbild zeigen“ wird
+  `.monitor-body` mit fester Entwurfsbreite (1120 px) gelayoutet und über
+  `--fs-scale` proportional in den Viewport eingepasst (3 % Rand); das gilt
+  für alle vier Looks. `js/ui/monitor.js` berechnet den Faktor bei
+  Vollbildwechsel, Größenänderung und Look-Wechsel neu.
+
+Getestet mit Headless-Chrome (Google Chrome) über `http://127.0.0.1`, ohne
+JS-/Konsolenfehler:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Standard vorher/nachher (1440 × 1000) | Rechtecke von `#crt`, `#crt-bezel`, `.crt-chin`, `#screen-wrap` und `.quickbar` pixelgleich; im Monitorbereich größte Farbabweichung 1/255 durch Compositing, keine sichtbare Änderung; neue Optionen standardmäßig aus |
+| Panel / Tastatur | Radio-Gruppe „Gehäuse“ mit vier Optionen; Pfeiltaste wechselt von Beige zu Anthrazit; Häkchen „Gehäuse im Vollbild zeigen“; ungültige Werte (`gold`, `"yes"`) werden ignoriert |
+| Speichern / Laden | Anthrazit + Vollbild-Gehäuse nach Reload wieder aktiv (`data-monitor="anthracite"`, Klasse `fs-case`, Radio und Häkchen gesetzt) |
+| Vollbild ohne Gehäuse | `document.fullscreenElement` = `#crt`; Bildfläche 1267,6 × 1000 bei (86,2, 0) in 1440 × 1000 (720:568 mittig); `.crt-chin`, `.monitor-decor`, `.meter` ausgeblendet |
+| Vollbild mit Gehäuse | alle vier Looks (auch Standard) vollständig innerhalb des Viewports, mittig, mit LEDs und Bedienleiste, ohne FPS/CPU-Zeile; z. B. Anthrazit in 1920 × 1080: 1395,1 × 1047,4 bei Faktor 1,246 |
+| Weitere Formate | Beige in 1024 × 768 (Faktor 0,887), Hellgrau in 1366 × 768 (Faktor 0,793): vollständig sichtbar, kein Abschneiden |
+| Laufender Betrieb | Start → Vollbild mit Gehäuse → Verlassen → Look-Wechsel im Fenster: Phase bleibt `running`, Status/Knopf wechseln korrekt, CRT-Ebenen bleiben aktiv |
+| Überlappungen | Deko-Bedienung, Buchse, Markenaufdruck und LED-Gruppe überlappen sich in keinem Look (Abstände ≥ 8 px); FPS/CPU-Zeile liegt unter dem Gehäuse und oberhalb der Schnellsteuerung |
+| Schmale Fenster | 900 px: Gehäuse passt in die einspaltige Ansicht; 390 × 844: Deko und Lautsprecher ausgeblendet, LEDs und Beschriftung bleiben lesbar, Monitor-Panel erscheint als festes Panel (10 … 380 px) mit Schließen-Knopf; Knopf bleibt auch bei gescrolltem Panel sichtbar und schließt es |
+
+**Nur eingeschränkt getestet:** Esc wurde wie im bisherigen Protokoll nicht
+im Headless-Browser geprüft (dort löst Esc die Browser-Vollbildtaste nicht
+aus); das Verlassen erfolgte über `document.exitFullscreen()`. Firefox und
+Edge wurden für die neuen Looks nicht separat getestet.
+
+
+### Laufwerksfronten mit Diskettenschlitz (2026-12-29)
+
+- **Umfang:** DF0 und DF1 im Reiter „Laufwerke“ sind jetzt gezeichnete
+  3,5-Zoll-Laufwerke in `css/drives.css`. Die Fronten übernehmen den Monitor-Look
+  (`data-monitor` am Panel, gesetzt von `A500Monitor.applyMonitor`). Schlitz,
+  Diskette und Lüftungsschlitze sind dekorativ und `aria-hidden`; Name, Meta,
+  Spur, Status, LED, Knöpfe und Drag & Drop bleiben die bisherigen echten
+  Elemente. Die Greaseweazle-Karte ist nicht Teil der Gestaltung.
+- **Zustand:** `A500Drives.renderDisk` setzt zusätzlich `has-disk` an der Karte
+  und beschriftet das dekorative Diskettiketikett. Ohne Diskette bleibt der
+  Schlitz leer („LEER“, „Keine Diskette eingelegt“). Mit Diskette steckt sie
+  fast vollständig im Laufwerk, nur das untere Etikett schaut aus dem Schlitz.
+  Beim Auswerfen fährt sie nach unten aus dem Schlitz heraus, bevor sie
+  ausblendet. Die Animationsdauer ist bei `prefers-reduced-motion` aus.
+
+Geprüft mit Headless-Chrome über `http://127.0.0.1` (1440 × 1100 und
+390 × 844), ohne JS-Fehler:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Startzustand | DF0 und DF1 leer, Schlitz sichtbar leer, Diskette unsichtbar, „Auswerfen“/„Export“ deaktiviert; zwei echte LEDs innerhalb der Fronten, beide Fronten `aria-hidden`, GW-Karte unverändert |
+| Monitor-Look wechseln | Beige, Anthrazit, Hellgrau und Standard ändern `data-monitor` an `#crt` und `#panel-drives`; Radien, Etikettfarbe und Kopfzeile werden ohne Emulator-Neustart übernommen |
+| Echte ADF-Dateien | `hexlab.adf` in DF0 und `amospro-2.0.adf` in DF1 geladen: Diskette steckt zu gut drei Vierteln im Schlitz (21 von 94 px sichtbar), Etikett und Anzeige nennen den Dateinamen, Metadaten vorhanden, „Auswerfen“/„Export“ aktiv; Diskette endet innerhalb der Front |
+| Etikett und lange Namen | Dateiname mit 90 Zeichen und langer Metatext: weder Karte noch Etikett laufen über; Name wird im schmalen Etikett einzeilig mit Auslassung gekürzt, die vollständige Anzeige bleibt darunter |
+| LED und Spur | `setLed` mit Lesen (DF0) und Schreiben (DF1): Laufwerks-LEDs und Monitor-LEDs zeigen grün/rot, die Spurzeile wechselt passend die Farbe |
+| Auswerfen | Nach dem Auswerfen wandert die Diskette sichtbar nach unten aus dem Schlitz (80 ms nach dem Klick bereits 38 px weiter unten), das Etikett bleibt währenddessen lesbar; danach blendet sie aus, „LEER“ erscheint verzögert, das Etikett wird nach 420 ms geleert und „Auswerfen“ ist deaktiviert |
+| Drag & Drop | `drag-over` legt die dunkle Ablagefläche mit Amber-Rahmen über die gesamte Karte; Text „ADF hier ablegen“ bleibt lesbar |
+| Schmale Fenster | 390 × 844 (Beige, DF0 mit `hexlab.adf`, DF1 leer): Karten 313 px breit, Bedienknöpfe umbrechen ohne Überlauf, Diskette und Etikett bleiben vollständig sichtbar |
+
+**Nur eingeschränkt getestet:** Ein- und Ausfahrbewegung wurden über
+Zwischenstände (80, 180 und 420 ms), Sichtbarkeit und Endposition sowie
+Stichprobenbilder geprüft, nicht Bild für Bild vermessen. Firefox, Edge und
+Screenreader wurden nicht separat getestet.
+
+
+### Kompaktes Desktop-Layout (2026-12-29)
+
+- **Umfang:** Ab 1021 px Fensterbreite ist die Seite auf die Fensterhöhe
+  begrenzt (`100dvh`); Monitor und Schnellsteuerung stehen zentriert in einer
+  höchstens 90 % breiten Bühne. Die Breite folgt zusätzlich der verfügbaren
+  Layouthöhe (`cqh`), damit auch flache Fenster nichts abschneiden. Die
+  Randspalte scrollt für sich allein, der Fußbereich wird auf dem Desktop
+  ausgeblendet. Unter 1021 px bleibt das bisherige einspaltige Seitenlayout
+  mit normalem Seitenscrollen erhalten.
+- **Regeln:** `css/app.css`, Abschnitt „Responsiv“ (`@media (min-width: 1021px)`
+  sowie eine Höhenregel bis 919 px für flache Fenster).
+
+Geprüft mit Headless-Chrome, jeweils ohne horizontalen oder vertikalen
+Seitenscrollbalken (`scrollWidth` = Fensterbreite, `scrollHeight` =
+Fensterhöhe):
+
+| Fenster | Look | Monitorbreite | Unterkante Schnellsteuerung | Randspalte |
+|---|---|---|---|---|
+| 1440 × 1000 | Standard | 891 px (90 %) | 938,4 px | 102–978 px, eigener Scrollbereich (1653 px Inhalt) |
+| 1440 × 1000 | Hellgrau | 891 px | 978,2 px | wie oben; Gehäuse mit 32 px Fußabstand passt noch |
+| 1366 × 768 | Standard | 634,2 px (höhenbegrenzt) | 735,8 px | 102–746 px |
+| 1366 × 768 | Hellgrau | 634,2 px | 761,2 px | 102–761 px |
+| 1440 × 900 | Beige Klassiker | 772,8 px (höhenbegrenzt) | 756,3 px | 102–878 px |
+| 1440 × 900 | Hellgrau | 772,8 px | 884,9 px | 102–878 px |
+| 1920 × 1080 | Anthrazit | 927 px (90 % der Maximalspalte) | 908,1 px | 102–1058 px |
+| 1024 × 768 | Standard / Hellgrau | 516,6 px (90 % der schmalen Spalte) | 688,5 / 714 px | 102–746 px |
+| 900 × 900 | Standard | 837 px | 895,8 px | einspaltig, Seite scrollt wie bisher (Dokument 2239 px) |
+
+**Nur eingeschränkt getestet:** Die angezeigten Looks wurden bei 1440 × 1000
+und 1366 × 768 geprüft; eine zusätzliche Hinweiszeile (Alert) wurde nicht
+eingeblendet. Firefox und Edge wurden nicht separat getestet.
+
+
+## Snapshots (29.12.2026)
+
+**Umfang:** Drei IndexedDB-Slots und `.a500snap`-Dateien; Aufnahme nur an der
+Bildgrenze bei stillstehendem Disketten-DMA. Disketteninhalte sind weder in
+Slots noch in Dateien, nur SHA-256/Name/Groesse. Alte Disk-Fassungen werden
+nur bei Bedarf und einmalig aufbewahrt.
+
+Automatisiert mit Headless-Chrome ueber `http://127.0.0.1` geprueft:
+
+| Pruefung | Ergebnis |
+|---|---|
+| Aufnahme/Wiederherstellung HexLab | Slot 1 gespeichert (1.075.865 Bytes inkl. Zustand, 901.120-Byte-Diskette nur als Verweis); nach Seiten-Neuladen geladen, Emulator angehalten, mit Weiter weitergelaufen |
+| Folgebilder nach Laden | ausgehend vom selben Snapshot liefen Original und Wiederherstellung ueber vier aufeinanderfolgende Bildgrenzen exakt gleich: Zykluszeitpunkt, CPU-Register, PC und Chip-/Slow-RAM stimmten in jedem Bild ueberein; Custom/CIA/Audio/Copper/Blitter/Laufwerk ebenfalls, nur absichtliche Neuzeichnen-Flags und Darstellungs-Caches unterscheiden sich |
+| Keine Disketten im Snapshot | ADF mit eindeutiger Zeichenkette bei Offset 500.000 eingelegt; Zeichenkette weder im Slot noch in der exportierten `.a500snap` zu finden, Datei 1.075.866 Bytes |
+| Datei Export/Import | Export erzeugt `A500SNP1`-Datei; Import in frischem Browserprofil ohne Diskette wird mit Nennung von DF0, Name und SHA-256 abgelehnt (Emulator bleibt aus); nach Aufnahme derselben ADF in die Bibliothek laedt die Datei und haelt an |
+| Geaenderte Bibliotheksdiskette | Slot gespeichert, Bibliotheksfassung ueberschrieben; alte Fassung liegt einmal in `diskVersions`, Slot laedt weiterhin genau diese Fassung; nach Loeschen des Slots wird die alte Fassung aufgeraeumt |
+| Geloeschte Bibliotheksdiskette | Wird eine von einem Slot referenzierte Diskette geloescht, bleibt ihre Fassung erhalten und der Slot laedt weiterhin |
+| ROM-Pruefung | Slot mit KickSlopStart gespeichert, auf AROS umgestellt: Laden wird mit Meldung ueber benoetigtes und aktives ROM abgelehnt, Zustand bleibt unveraendert |
+| Datenbank-Migration | Bestehende v1-Datenbank mit ADF wird auf v2 erweitert; Stores `diskVersions`/`snapshots` und SHA-256-Index angelegt, altes ADF-Byte bleibt unveraendert, SHA-256 nachgetragen |
+| Oberflaeche | Reiter "Zustand" mit drei Karten, Speichern/Laden/Loeschen, Datei-Export/Import; Speichern im Pausenzustand deaktiviert und mit Hinweis begruendet; Fehlermeldungen im bestehenden Hinweisfeld |
+| Formatpruefung | Roundtrip grosser Typed Arrays, CRC32-Erkennung einer manipulierten Datei, Ablehnung falscher Kennung/Version/Blocklaengen; reine JS-SHA-256 stimmt mit Node/OpenSSL ueberein |
+
+**Vom Nutzer bestaetigt:** Ein Spiel mit laufender Audioausgabe liess sich
+speichern und wieder laden und lief anschliessend weiter.
+
+**Nicht abschliessend geprueft:** Copper-/Blitter-Sonderfaelle und
+Diskettenzugriff genau waehrend des Aufnahmezeitpunkts wurden nicht mit
+eigenen Titeln durchgespielt; die Mechanik ist fuer diese Faelle implementiert,
+aber nicht so breit wie HexLab erprobt. Firefox/Edge wurden fuer die
+Snapshot-Oberflaeche nicht separat getestet.

@@ -330,4 +330,23 @@ function SAEO_RTC() {
 		//SAEC_Memory_addrbank_flag_IO, S_READ, S_WRITE, null, 0x3f, 0xd80000
 		SAEC_Memory_addrbank_flag_IO, null, 0x3f, 0xd80000
 	);
+
+	/* A500 Lab, Patch P4: RTC-Steuerregister; die Uhrzeit selbst bleibt Hostzeit. */
+	this.getSnapshotState = function() {
+		return {
+			clock_control_d: clock_control_d, clock_control_e: clock_control_e,
+			clock_control_f: clock_control_f, delayed_write: SAEV_RTC_delayed_write,
+			memory: rtc_memory ? Array.prototype.slice.call(rtc_memory) : null,
+			alarm: rtc_alarm ? Array.prototype.slice.call(rtc_alarm) : null
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st) throw new Error("RTC-Zustand im Snapshot fehlt.");
+		clock_control_d = st.clock_control_d;
+		clock_control_e = st.clock_control_e;
+		clock_control_f = st.clock_control_f;
+		SAEV_RTC_delayed_write = st.delayed_write;
+		if (st.memory && rtc_memory) for (var i = 0; i < rtc_memory.length; i++) rtc_memory[i] = st.memory[i];
+		if (st.alarm && rtc_alarm) for (var j = 0; j < rtc_alarm.length; j++) rtc_alarm[j] = st.alarm[j];
+	};
 }

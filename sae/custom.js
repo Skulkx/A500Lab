@@ -769,6 +769,29 @@ function SAEO_Custom() {
 
 		writeMap[0x1FE >> 1] = function(value, hpos) { SAER.playfield.FNULL(value); };
 	}
+
+	/* A500 Lab, Patch P4: Custom-Chip-Steuerbits fuer Snapshots. */
+	this.getSnapshotState = function() {
+		return {
+			dmacon: SAEV_Custom_dmacon,
+			intena: SAEV_Custom_intena,
+			intreq: SAEV_Custom_intreq,
+			adkcon: SAEV_Custom_adkcon,
+			last_value: SAEV_Custom_last_value,
+			intena_internal: intena_internal,
+			intreq_internal: intreq_internal
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st) throw new Error("Custom-Chip-Zustand im Snapshot fehlt.");
+		SAEV_Custom_dmacon = st.dmacon & 0x7fff;
+		SAEV_Custom_intena = st.intena & 0x7fff;
+		SAEV_Custom_intreq = st.intreq & 0x7fff;
+		SAEV_Custom_adkcon = st.adkcon & 0x7fff;
+		SAEV_Custom_last_value = st.last_value & 0xffff;
+		intena_internal = st.intena_internal & 0x7fff;
+		intreq_internal = st.intreq_internal & 0x7fff;
+	};
 }
 
 /*-----------------------------------------------------------------------*/

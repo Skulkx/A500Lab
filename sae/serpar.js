@@ -257,6 +257,28 @@ function SAEO_Serial() {
 		dtr = false;
 		oldserbits = 0;
 	}
+
+	/* A500 Lab, Patch P4: UART-Register; ein laufender Sendevorgang ist ein
+	   dynamisches Ereignis und wird ueber seine Kennung wieder eingesetzt. */
+	this.getSnapshotState = function() {
+		return {
+			data_in_serdat: data_in_serdat, data_in_serdatr: data_in_serdatr,
+			data_in_sershift: data_in_sershift, serdatshift: serdatshift,
+			serdatshift_masked: serdatshift_masked, ovrun: ovrun, dtr: dtr,
+			oldserbits: oldserbits, serper: serper, serdat: serdat, serdatr: serdatr
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st) throw new Error("Seriellzustand im Snapshot fehlt.");
+		data_in_serdat = st.data_in_serdat; data_in_serdatr = st.data_in_serdatr;
+		data_in_sershift = st.data_in_sershift; serdatshift = st.serdatshift;
+		serdatshift_masked = st.serdatshift_masked; ovrun = !!st.ovrun; dtr = !!st.dtr;
+		oldserbits = st.oldserbits; serper = st.serper; serdat = st.serdat; serdatr = st.serdatr;
+	};
+	serdatshift_done.__snapshotKind = "serial_tx";
+	this.getSnapshotHandler = function(kind) {
+		return kind === "serial_tx" ? serdatshift_done : null;
+	};
 }
 
 function SAEO_Parallel() {

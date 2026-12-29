@@ -1,0 +1,3438 @@
+{
+  "meta": {
+    "date": "2026-12-29T20:36:51.964Z",
+    "headed": true,
+    "browserVersion": "149.0.7827.55",
+    "baseUrl": "http://127.0.0.1:51175",
+    "cases": [
+      "a500-aros",
+      "a600-aros-1m",
+      "a600-aros-2m-4m",
+      "a1200-aros-2m",
+      "a1200-aros-2m-4m",
+      "a1200-aros-2m-8m",
+      "a1200-aros-4m-superhires",
+      "a1200-aros-4m-file",
+      "a500-aros-hexlab",
+      "a600-aros-2m-4m-hexlab",
+      "a1200-aros-4m-hexlab",
+      "a600-kickslop-negativ",
+      "a1200-kickslop-negativ",
+      "a1200-kickstart",
+      "a1200-kickstart-file",
+      "a1200-kickstart-hexlab",
+      "a600-kickstart",
+      "a600-kickstart-hexlab"
+    ],
+    "args": {
+      "headed": true,
+      "filter": null,
+      "outDir": "C:\\Ablage\\Projekte\\AmigaEmulatorLab\\spike\\results",
+      "ks1200": "kick40068.A1200.rom",
+      "ks600": "kick40063.A600.rom",
+      "ks1200Ext": null,
+      "ks600Ext": null,
+      "hdf": null,
+      "measureMs": null,
+      "bootTimeoutMs": null
+    }
+  },
+  "results": [
+    {
+      "name": "a500-aros",
+      "case": {
+        "name": "a500-aros",
+        "model": "A500",
+        "config": 0,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "measureMs": 10000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A500",
+        "cpu": "68000",
+        "pc0": 16667146,
+        "pc1": 16667150,
+        "sr0": 8960,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16667146,
+            "text": "movem.l d0-d1/a0-a6,-(a7)",
+            "size": 4
+          },
+          {
+            "addr": 16667150,
+            "text": "jsr ($fe53c4)",
+            "size": 6
+          },
+          {
+            "addr": 16667156,
+            "text": "tst.w d0",
+            "size": 2
+          },
+          {
+            "addr": 16667158,
+            "text": "beq.b <12>",
+            "size": 4
+          },
+          {
+            "addr": 16667162,
+            "text": "movea.l ($4),a6",
+            "size": 4
+          },
+          {
+            "addr": 16667166,
+            "text": "move.l a6,-(a7)",
+            "size": 2
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16667150
+      },
+      "screenshot": "a500-aros.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 123,
+        "canvasActiveMs": 1011,
+        "bootVisibleMs": 8766,
+        "uptimeMs": 0,
+        "frames": 58,
+        "fpsCurrent": 49.75124378109453,
+        "fpsAvg": 49.96552458149767,
+        "fpsMin": 47.98464491362764,
+        "fpsMinAfterBoot": 49.40711462450593,
+        "fpsAvgAfterBoot": 49.98146689894172,
+        "fpsSamplesAfterBoot": 31,
+        "cpuCurrent": 22.415651530018195,
+        "cpuMax": 43.05933780763207,
+        "cpuMaxAfterBoot": 30.79807403152181,
+        "errors": [],
+        "config": {
+          "model": "A500",
+          "modelLabel": "Amiga 500 (OCS, 68000)",
+          "modelConfig": 0,
+          "modelConfigLabel": "512 KiB Chip + 512 KiB Slow (A500-Standard)",
+          "cpuModel": 68000,
+          "chipsetMask": 0,
+          "chipSize": 524288,
+          "bogoSize": 524288,
+          "z2FastSize": 0,
+          "z3FastSize": 0,
+          "ide": 0,
+          "pcmcia": false,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 2248473259,
+          "at": 19020.30000001192,
+          "nonBlackRatio": 0.011463223787167449,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A500",
+          "cpu": "68000",
+          "pc0": 16667146,
+          "pc1": 16667150,
+          "sr0": 8960,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16667146,
+              "text": "movem.l d0-d1/a0-a6,-(a7)",
+              "size": 4
+            },
+            {
+              "addr": 16667150,
+              "text": "jsr ($fe53c4)",
+              "size": 6
+            },
+            {
+              "addr": 16667156,
+              "text": "tst.w d0",
+              "size": 2
+            },
+            {
+              "addr": 16667158,
+              "text": "beq.b <12>",
+              "size": 4
+            },
+            {
+              "addr": 16667162,
+              "text": "movea.l ($4),a6",
+              "size": 4
+            },
+            {
+              "addr": 16667166,
+              "text": "move.l a6,-(a7)",
+              "size": 2
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16667150
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 500 (OCS, 68000) · 512 KiB Chip + 512 KiB Slow (A500-Standard) · CPU 68000 · Chipset OCS"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (123 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "1.0s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 1.01 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "8.8s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 8.77 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "9.0s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "9.0s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "9.0s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "9.0s",
+            "level": "info",
+            "msg": "Debugger-Probe (68000): OK · PC $fe520a → $fe520e · Halt step · Disasm 6 Befehle (movem.l d0-d1/a0-a6,-(a7))"
+          },
+          {
+            "t": "19.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 20074
+    },
+    {
+      "name": "a600-aros-1m",
+      "case": {
+        "name": "a600-aros-1m",
+        "model": "A600",
+        "config": 0,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "measureMs": 10000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A600",
+        "cpu": "68000",
+        "pc0": 16667146,
+        "pc1": 16667150,
+        "sr0": 8960,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16667146,
+            "text": "movem.l d0-d1/a0-a6,-(a7)",
+            "size": 4
+          },
+          {
+            "addr": 16667150,
+            "text": "jsr ($fe53c4)",
+            "size": 6
+          },
+          {
+            "addr": 16667156,
+            "text": "tst.w d0",
+            "size": 2
+          },
+          {
+            "addr": 16667158,
+            "text": "beq.b <12>",
+            "size": 4
+          },
+          {
+            "addr": 16667162,
+            "text": "movea.l ($4),a6",
+            "size": 4
+          },
+          {
+            "addr": 16667166,
+            "text": "move.l a6,-(a7)",
+            "size": 2
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16667150
+      },
+      "screenshot": "a600-aros-1m.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 56,
+        "canvasActiveMs": 269,
+        "bootVisibleMs": 8764,
+        "uptimeMs": 0,
+        "frames": 58,
+        "fpsCurrent": 50.301557839246286,
+        "fpsAvg": 50.009955010263305,
+        "fpsMin": 48.804294777940456,
+        "fpsMinAfterBoot": 48.804294777940456,
+        "fpsAvgAfterBoot": 49.93470712881812,
+        "fpsSamplesAfterBoot": 31,
+        "cpuCurrent": 24.572846686052344,
+        "cpuMax": 35.948991502396616,
+        "cpuMaxAfterBoot": 28.337654734188558,
+        "errors": [],
+        "config": {
+          "model": "A600",
+          "modelLabel": "Amiga 600 (ECS, 68000, Gayle-IDE)",
+          "modelConfig": 0,
+          "modelConfigLabel": "1 MiB Chip, kein Fast-RAM",
+          "cpuModel": 68000,
+          "chipsetMask": 3,
+          "chipSize": 1048576,
+          "bogoSize": 0,
+          "z2FastSize": 0,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 0,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 3953555341,
+          "at": 18516.5,
+          "nonBlackRatio": 0.011032863849765259,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A600",
+          "cpu": "68000",
+          "pc0": 16667146,
+          "pc1": 16667150,
+          "sr0": 8960,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16667146,
+              "text": "movem.l d0-d1/a0-a6,-(a7)",
+              "size": 4
+            },
+            {
+              "addr": 16667150,
+              "text": "jsr ($fe53c4)",
+              "size": 6
+            },
+            {
+              "addr": 16667156,
+              "text": "tst.w d0",
+              "size": 2
+            },
+            {
+              "addr": 16667158,
+              "text": "beq.b <12>",
+              "size": 4
+            },
+            {
+              "addr": 16667162,
+              "text": "movea.l ($4),a6",
+              "size": 4
+            },
+            {
+              "addr": 16667166,
+              "text": "move.l a6,-(a7)",
+              "size": 2
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16667150
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 600 (ECS, 68000, Gayle-IDE) · 1 MiB Chip, kein Fast-RAM · CPU 68000 · Chipset ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (56 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.27 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "8.8s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 8.76 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Debugger-Probe (68000): OK · PC $fe520a → $fe520e · Halt step · Disasm 6 Befehle (movem.l d0-d1/a0-a6,-(a7))"
+          },
+          {
+            "t": "19.0s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 19528
+    },
+    {
+      "name": "a600-aros-2m-4m",
+      "case": {
+        "name": "a600-aros-2m-4m",
+        "model": "A600",
+        "config": 2,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "measureMs": 10000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A600",
+        "cpu": "68000",
+        "pc0": 16667146,
+        "pc1": 16667150,
+        "sr0": 8960,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16667146,
+            "text": "movem.l d0-d1/a0-a6,-(a7)",
+            "size": 4
+          },
+          {
+            "addr": 16667150,
+            "text": "jsr ($fe53c4)",
+            "size": 6
+          },
+          {
+            "addr": 16667156,
+            "text": "tst.w d0",
+            "size": 2
+          },
+          {
+            "addr": 16667158,
+            "text": "beq.b <12>",
+            "size": 4
+          },
+          {
+            "addr": 16667162,
+            "text": "movea.l ($4),a6",
+            "size": 4
+          },
+          {
+            "addr": 16667166,
+            "text": "move.l a6,-(a7)",
+            "size": 2
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16667150
+      },
+      "screenshot": "a600-aros-2m-4m.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 71,
+        "canvasActiveMs": 261,
+        "bootVisibleMs": 8759,
+        "uptimeMs": 0,
+        "frames": 58,
+        "fpsCurrent": 49.602928556902,
+        "fpsAvg": 50.16587010202313,
+        "fpsMin": 49.35834155972359,
+        "fpsMinAfterBoot": 49.35834155972359,
+        "fpsAvgAfterBoot": 50.14086429586376,
+        "fpsSamplesAfterBoot": 31,
+        "cpuCurrent": 27.762283001343203,
+        "cpuMax": 36.55571128241065,
+        "cpuMaxAfterBoot": 30.766451971120908,
+        "errors": [],
+        "config": {
+          "model": "A600",
+          "modelLabel": "Amiga 600 (ECS, 68000, Gayle-IDE)",
+          "modelConfig": 2,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68000,
+          "chipsetMask": 3,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 3953555341,
+          "at": 18772.5,
+          "nonBlackRatio": 0.011032863849765259,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A600",
+          "cpu": "68000",
+          "pc0": 16667146,
+          "pc1": 16667150,
+          "sr0": 8960,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16667146,
+              "text": "movem.l d0-d1/a0-a6,-(a7)",
+              "size": 4
+            },
+            {
+              "addr": 16667150,
+              "text": "jsr ($fe53c4)",
+              "size": 6
+            },
+            {
+              "addr": 16667156,
+              "text": "tst.w d0",
+              "size": 2
+            },
+            {
+              "addr": 16667158,
+              "text": "beq.b <12>",
+              "size": 4
+            },
+            {
+              "addr": 16667162,
+              "text": "movea.l ($4),a6",
+              "size": 4
+            },
+            {
+              "addr": 16667166,
+              "text": "move.l a6,-(a7)",
+              "size": 2
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16667150
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 600 (ECS, 68000, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68000 · Chipset ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (71 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.26 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "8.8s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 8.76 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "8.8s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "8.8s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "8.8s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "8.9s",
+            "level": "info",
+            "msg": "Debugger-Probe (68000): OK · PC $fe520a → $fe520e · Halt step · Disasm 6 Befehle (movem.l d0-d1/a0-a6,-(a7))"
+          },
+          {
+            "t": "18.9s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 19504
+    },
+    {
+      "name": "a1200-aros-2m",
+      "case": {
+        "name": "a1200-aros-2m",
+        "model": "A1200",
+        "config": 0,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "measureMs": 10000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A1200",
+        "cpu": "68020",
+        "pc0": 16667146,
+        "pc1": 16667150,
+        "sr0": 8960,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16667146,
+            "text": "movem.l d0-d1/a0-a6,-(a7)",
+            "size": 4
+          },
+          {
+            "addr": 16667150,
+            "text": "jsr ($fe53c4)",
+            "size": 6
+          },
+          {
+            "addr": 16667156,
+            "text": "tst.w d0",
+            "size": 2
+          },
+          {
+            "addr": 16667158,
+            "text": "beq.b <12>",
+            "size": 4
+          },
+          {
+            "addr": 16667162,
+            "text": "movea.l ($4),a6",
+            "size": 4
+          },
+          {
+            "addr": 16667166,
+            "text": "move.l a6,-(a7)",
+            "size": 2
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16667150
+      },
+      "screenshot": "a1200-aros-2m.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 57,
+        "canvasActiveMs": 523,
+        "bootVisibleMs": 6013,
+        "uptimeMs": 0,
+        "frames": 50,
+        "fpsCurrent": 49.924863081063,
+        "fpsAvg": 50.20588671767561,
+        "fpsMin": 48.828363419743255,
+        "fpsMinAfterBoot": 48.828363419743255,
+        "fpsAvgAfterBoot": 50.25025805321214,
+        "fpsSamplesAfterBoot": 32,
+        "cpuCurrent": 16.382889089001832,
+        "cpuMax": 41.44444444444444,
+        "cpuMaxAfterBoot": 28.40519402386444,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 0,
+          "modelConfigLabel": "2 MiB Chip, kein Fast-RAM",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 0,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 0,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 2248473259,
+          "at": 16265.300000011921,
+          "nonBlackRatio": 0.011463223787167449,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A1200",
+          "cpu": "68020",
+          "pc0": 16667146,
+          "pc1": 16667150,
+          "sr0": 8960,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16667146,
+              "text": "movem.l d0-d1/a0-a6,-(a7)",
+              "size": 4
+            },
+            {
+              "addr": 16667150,
+              "text": "jsr ($fe53c4)",
+              "size": 6
+            },
+            {
+              "addr": 16667156,
+              "text": "tst.w d0",
+              "size": 2
+            },
+            {
+              "addr": 16667158,
+              "text": "beq.b <12>",
+              "size": 4
+            },
+            {
+              "addr": 16667162,
+              "text": "movea.l ($4),a6",
+              "size": 4
+            },
+            {
+              "addr": 16667166,
+              "text": "move.l a6,-(a7)",
+              "size": 2
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16667150
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip, kein Fast-RAM · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (57 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.52 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "6.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 6.01 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Debugger-Probe (68020): OK · PC $fe520a → $fe520e · Halt step · Disasm 6 Befehle (movem.l d0-d1/a0-a6,-(a7))"
+          },
+          {
+            "t": "16.5s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 17078
+    },
+    {
+      "name": "a1200-aros-2m-4m",
+      "case": {
+        "name": "a1200-aros-2m-4m",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "measureMs": 12000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A1200",
+        "cpu": "68020",
+        "pc0": 16667146,
+        "pc1": 16667150,
+        "sr0": 8960,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16667146,
+            "text": "movem.l d0-d1/a0-a6,-(a7)",
+            "size": 4
+          },
+          {
+            "addr": 16667150,
+            "text": "jsr ($fe53c4)",
+            "size": 6
+          },
+          {
+            "addr": 16667156,
+            "text": "tst.w d0",
+            "size": 2
+          },
+          {
+            "addr": 16667158,
+            "text": "beq.b <12>",
+            "size": 4
+          },
+          {
+            "addr": 16667162,
+            "text": "movea.l ($4),a6",
+            "size": 4
+          },
+          {
+            "addr": 16667166,
+            "text": "move.l a6,-(a7)",
+            "size": 2
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16667150
+      },
+      "screenshot": "a1200-aros-2m-4m.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 58,
+        "canvasActiveMs": 528,
+        "bootVisibleMs": 6010,
+        "uptimeMs": 0,
+        "frames": 56,
+        "fpsCurrent": 49.382716049382715,
+        "fpsAvg": 50.22141570967646,
+        "fpsMin": 48.94762604013705,
+        "fpsMinAfterBoot": 48.94762604013705,
+        "fpsAvgAfterBoot": 50.1394553852799,
+        "fpsSamplesAfterBoot": 38,
+        "cpuCurrent": 26.337901697564188,
+        "cpuMax": 44.18717796321963,
+        "cpuMaxAfterBoot": 31.53839886925467,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 2248473259,
+          "at": 18271.90000000596,
+          "nonBlackRatio": 0.011463223787167449,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A1200",
+          "cpu": "68020",
+          "pc0": 16667146,
+          "pc1": 16667150,
+          "sr0": 8960,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16667146,
+              "text": "movem.l d0-d1/a0-a6,-(a7)",
+              "size": 4
+            },
+            {
+              "addr": 16667150,
+              "text": "jsr ($fe53c4)",
+              "size": 6
+            },
+            {
+              "addr": 16667156,
+              "text": "tst.w d0",
+              "size": 2
+            },
+            {
+              "addr": 16667158,
+              "text": "beq.b <12>",
+              "size": 4
+            },
+            {
+              "addr": 16667162,
+              "text": "movea.l ($4),a6",
+              "size": 4
+            },
+            {
+              "addr": 16667166,
+              "text": "move.l a6,-(a7)",
+              "size": 2
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16667150
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (58 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.53 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "6.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 6.01 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Debugger-Probe (68020): OK · PC $fe520a → $fe520e · Halt step · Disasm 6 Befehle (movem.l d0-d1/a0-a6,-(a7))"
+          },
+          {
+            "t": "18.5s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 19074
+    },
+    {
+      "name": "a1200-aros-2m-8m",
+      "case": {
+        "name": "a1200-aros-2m-8m",
+        "model": "A1200",
+        "config": 0,
+        "fastRam": "8",
+        "rom": "aros",
+        "video": "hires",
+        "measureMs": 10000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A1200",
+        "cpu": "68020",
+        "pc0": 16667146,
+        "pc1": 16667150,
+        "sr0": 8960,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16667146,
+            "text": "movem.l d0-d1/a0-a6,-(a7)",
+            "size": 4
+          },
+          {
+            "addr": 16667150,
+            "text": "jsr ($fe53c4)",
+            "size": 6
+          },
+          {
+            "addr": 16667156,
+            "text": "tst.w d0",
+            "size": 2
+          },
+          {
+            "addr": 16667158,
+            "text": "beq.b <12>",
+            "size": 4
+          },
+          {
+            "addr": 16667162,
+            "text": "movea.l ($4),a6",
+            "size": 4
+          },
+          {
+            "addr": 16667166,
+            "text": "move.l a6,-(a7)",
+            "size": 2
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16667150
+      },
+      "screenshot": "a1200-aros-2m-8m.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 60,
+        "canvasActiveMs": 528,
+        "bootVisibleMs": 6010,
+        "uptimeMs": 0,
+        "frames": 50,
+        "fpsCurrent": 49.8502001485536,
+        "fpsAvg": 50.11770520192779,
+        "fpsMin": 48.285852245292126,
+        "fpsMinAfterBoot": 48.75670404680643,
+        "fpsAvgAfterBoot": 50.165167411619294,
+        "fpsSamplesAfterBoot": 32,
+        "cpuCurrent": 11.057485303468415,
+        "cpuMax": 47.62819549885795,
+        "cpuMaxAfterBoot": 31.422442650106117,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 0,
+          "modelConfigLabel": "2 MiB Chip, kein Fast-RAM · Fast-RAM-Override 8 MiB",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 8388608,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 0,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 3953555341,
+          "at": 16265.5,
+          "nonBlackRatio": 0.011032863849765259,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A1200",
+          "cpu": "68020",
+          "pc0": 16667146,
+          "pc1": 16667150,
+          "sr0": 8960,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16667146,
+              "text": "movem.l d0-d1/a0-a6,-(a7)",
+              "size": 4
+            },
+            {
+              "addr": 16667150,
+              "text": "jsr ($fe53c4)",
+              "size": 6
+            },
+            {
+              "addr": 16667156,
+              "text": "tst.w d0",
+              "size": 2
+            },
+            {
+              "addr": 16667158,
+              "text": "beq.b <12>",
+              "size": 4
+            },
+            {
+              "addr": 16667162,
+              "text": "movea.l ($4),a6",
+              "size": 4
+            },
+            {
+              "addr": 16667166,
+              "text": "move.l a6,-(a7)",
+              "size": 2
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16667150
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip, kein Fast-RAM · Fast-RAM-Override 8 MiB · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (60 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.53 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "6.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 6.01 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "6.4s",
+            "level": "info",
+            "msg": "Debugger-Probe (68020): OK · PC $fe520a → $fe520e · Halt step · Disasm 6 Befehle (movem.l d0-d1/a0-a6,-(a7))"
+          },
+          {
+            "t": "16.5s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 17110
+    },
+    {
+      "name": "a1200-aros-4m-superhires",
+      "case": {
+        "name": "a1200-aros-4m-superhires",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "superhires",
+        "measureMs": 8000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a1200-aros-4m-superhires.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 118,
+        "canvasActiveMs": 769,
+        "bootVisibleMs": 6018,
+        "uptimeMs": 0,
+        "frames": 43,
+        "fpsCurrent": 50.68423720223011,
+        "fpsAvg": 50.21557202175024,
+        "fpsMin": 48.33252779120348,
+        "fpsMinAfterBoot": 49.23682914820286,
+        "fpsAvgAfterBoot": 50.29803778435493,
+        "fpsSamplesAfterBoot": 25,
+        "cpuCurrent": 27.07961496039306,
+        "cpuMax": 44.30171206863915,
+        "cpuMaxAfterBoot": 31.036246052037896,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "superhires",
+          "videoLabel": "SuperHiRes 1440 × 568",
+          "videoWidth": 1440,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 2816607269,
+          "at": 14021,
+          "nonBlackRatio": 0.005164319248826291,
+          "colors": 7,
+          "width": 1440,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: SuperHiRes 1440 × 568 · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (118 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.8s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.77 s (nicht-schwarz 13 %, Farben 2)"
+          },
+          {
+            "t": "6.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 6.02 s (Canvas 1440×568, nicht-schwarz 1 %, Farben 7)"
+          },
+          {
+            "t": "14.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 14790
+    },
+    {
+      "name": "a1200-aros-4m-file",
+      "case": {
+        "name": "a1200-aros-4m-file",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "file": true,
+        "measureMs": 6000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a1200-aros-4m-file.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 55,
+        "canvasActiveMs": 527,
+        "bootVisibleMs": 6007,
+        "uptimeMs": 0,
+        "frames": 38,
+        "fpsCurrent": 49.164208456243855,
+        "fpsAvg": 50.09615522737888,
+        "fpsMin": 49.164208456243855,
+        "fpsMinAfterBoot": 49.164208456243855,
+        "fpsAvgAfterBoot": 50.00461170336355,
+        "fpsSamplesAfterBoot": 20,
+        "cpuCurrent": 25.9087498336939,
+        "cpuMax": 41.41654557298191,
+        "cpuMaxAfterBoot": 29.29641178329303,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "script",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 3953555341,
+          "at": 12270.40000000596,
+          "nonBlackRatio": 0.011032863849765259,
+          "colors": 8,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: script"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (55 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.53 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "6.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 6.01 s (Canvas 720×568, nicht-schwarz 1 %, Farben 8)"
+          },
+          {
+            "t": "12.4s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 12942
+    },
+    {
+      "name": "a500-aros-hexlab",
+      "case": {
+        "name": "a500-aros-hexlab",
+        "model": "A500",
+        "config": 0,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "adf": "C:\\Ablage\\Projekte\\AmigaEmulatorLab\\disks\\hexlab.adf",
+        "measureMs": 8000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a500-aros-hexlab.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 66,
+        "canvasActiveMs": 1013,
+        "bootVisibleMs": 18014,
+        "uptimeMs": 0,
+        "frames": 82,
+        "fpsCurrent": 50.100200400801604,
+        "fpsAvg": 50.15275380996699,
+        "fpsMin": 49.09180166912126,
+        "fpsMinAfterBoot": 49.40711462450593,
+        "fpsAvgAfterBoot": 50.21206425717427,
+        "fpsSamplesAfterBoot": 26,
+        "cpuCurrent": 29.374310638724552,
+        "cpuMax": 38.205639475861034,
+        "cpuMaxAfterBoot": 31.550185500852308,
+        "errors": [],
+        "config": {
+          "model": "A500",
+          "modelLabel": "Amiga 500 (OCS, 68000)",
+          "modelConfig": 0,
+          "modelConfigLabel": "512 KiB Chip + 512 KiB Slow (A500-Standard)",
+          "cpuModel": 68000,
+          "chipsetMask": 0,
+          "chipSize": 524288,
+          "bogoSize": 524288,
+          "z2FastSize": 0,
+          "z3FastSize": 0,
+          "ide": 0,
+          "pcmcia": false,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": "hexlab.adf",
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 195449689,
+          "at": 22524.40000000596,
+          "nonBlackRatio": 0.14017996870109548,
+          "colors": 9,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: hexlab.adf (901120 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 500 (OCS, 68000) · 512 KiB Chip + 512 KiB Slow (A500-Standard) · CPU 68000 · Chipset OCS"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ADF in DF0: hexlab.adf"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (66 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "1.0s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 1.01 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "18.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 18.01 s (Canvas 720×568, nicht-schwarz 3 %, Farben 4)"
+          },
+          {
+            "t": "26.4s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 27117
+    },
+    {
+      "name": "a600-aros-2m-4m-hexlab",
+      "case": {
+        "name": "a600-aros-2m-4m-hexlab",
+        "model": "A600",
+        "config": 2,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "adf": "C:\\Ablage\\Projekte\\AmigaEmulatorLab\\disks\\hexlab.adf",
+        "measureMs": 8000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a600-aros-2m-4m-hexlab.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 58,
+        "canvasActiveMs": 269,
+        "bootVisibleMs": 19764,
+        "uptimeMs": 0,
+        "frames": 87,
+        "fpsCurrent": 50.150451354062184,
+        "fpsAvg": 50.13259101624019,
+        "fpsMin": 49.164208456243855,
+        "fpsMinAfterBoot": 49.164208456243855,
+        "fpsAvgAfterBoot": 50.1219568042308,
+        "fpsSamplesAfterBoot": 26,
+        "cpuCurrent": 29.033390153414217,
+        "cpuMax": 33.87984288374914,
+        "cpuMaxAfterBoot": 33.355058658377615,
+        "errors": [],
+        "config": {
+          "model": "A600",
+          "modelLabel": "Amiga 600 (ECS, 68000, Gayle-IDE)",
+          "modelConfig": 2,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68000,
+          "chipsetMask": 3,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": "hexlab.adf",
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 2522473475,
+          "at": 22518.20000001788,
+          "nonBlackRatio": 0.12777777777777777,
+          "colors": 9,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: hexlab.adf (901120 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 600 (ECS, 68000, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68000 · Chipset ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ADF in DF0: hexlab.adf"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (58 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.27 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "19.8s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 19.76 s (Canvas 720×568, nicht-schwarz 2 %, Farben 6)"
+          },
+          {
+            "t": "28.0s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 28676
+    },
+    {
+      "name": "a1200-aros-4m-hexlab",
+      "case": {
+        "name": "a1200-aros-4m-hexlab",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "aros",
+        "video": "hires",
+        "adf": "C:\\Ablage\\Projekte\\AmigaEmulatorLab\\disks\\hexlab.adf",
+        "measureMs": 8000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 63,
+        "canvasActiveMs": 514,
+        "bootVisibleMs": 0,
+        "uptimeMs": 0,
+        "frames": 39,
+        "fpsCurrent": 49.67709885742673,
+        "fpsAvg": 50.06002833725416,
+        "fpsMin": 47.48338081671415,
+        "fpsMinAfterBoot": null,
+        "fpsAvgAfterBoot": 0,
+        "fpsSamplesAfterBoot": 0,
+        "cpuCurrent": 39.87166190059314,
+        "cpuMax": 39.87166190059314,
+        "cpuMaxAfterBoot": 0,
+        "errors": [
+          {
+            "t": "12.6s",
+            "msg": "JavaScript-Fehler: Uncaught RangeError: Maximum call stack size exceeded (http://127.0.0.1:51175/sae/m68k.js:319)"
+          }
+        ],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "AROS Nightly 20261229 (Haupt + Extended)",
+          "romName": "aros-amiga-m68k-rom.bin",
+          "romSize": 524288,
+          "romCrc32": 3947246713,
+          "extName": "aros-amiga-m68k-ext.bin",
+          "extSize": 524288,
+          "extCrc32": 2706769478,
+          "adfName": "hexlab.adf",
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 170815973,
+          "at": 2270.5999999940395,
+          "nonBlackRatio": 0.2647887323943662,
+          "colors": 2,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: hexlab.adf (901120 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: AROS Nightly 20261229 (Haupt + Extended) (524288 B) + Ext 524288 B"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ADF in DF0: hexlab.adf"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (63 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.51 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "12.6s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          },
+          {
+            "t": "12.6s",
+            "level": "error",
+            "msg": "FEHLER JavaScript-Fehler: Uncaught RangeError: Maximum call stack size exceeded (http://127.0.0.1:51175/sae/m68k.js:319)"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [
+        "RangeError: Maximum call stack size exceeded\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2146:45)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)\n    at pfield_do_linetoscr_sprite_shdelay (http://127.0.0.1:51175/sae/playfield.js:2163:4)"
+      ],
+      "started": true,
+      "booted": false,
+      "durationMs": 43648
+    },
+    {
+      "name": "a600-kickslop-negativ",
+      "case": {
+        "name": "a600-kickslop-negativ",
+        "model": "A600",
+        "config": 0,
+        "fastRam": "",
+        "rom": "kickslop",
+        "video": "hires",
+        "bootTimeoutMs": 4000,
+        "measureMs": 4000,
+        "debug": false,
+        "negative": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a600-kickslop-negativ.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 57,
+        "canvasActiveMs": 260,
+        "bootVisibleMs": 0,
+        "uptimeMs": 0,
+        "frames": 26,
+        "fpsCurrent": 50.99413057557076,
+        "fpsAvg": 50.14021948709771,
+        "fpsMin": 49.091560669805254,
+        "fpsMinAfterBoot": null,
+        "fpsAvgAfterBoot": 0,
+        "fpsSamplesAfterBoot": 0,
+        "cpuCurrent": 21.560667568786656,
+        "cpuMax": 27.002461773688356,
+        "cpuMaxAfterBoot": 0,
+        "errors": [],
+        "config": {
+          "model": "A600",
+          "modelLabel": "Amiga 600 (ECS, 68000, Gayle-IDE)",
+          "modelConfig": 0,
+          "modelConfigLabel": "1 MiB Chip, kein Fast-RAM",
+          "cpuModel": 68000,
+          "chipsetMask": 3,
+          "chipSize": 1048576,
+          "bogoSize": 0,
+          "z2FastSize": 0,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 0,
+          "romLabel": "KickSlopStart v0.2.74 (A500)",
+          "romName": "KickSlopStart-v0.2.74-a500lab.rom",
+          "romSize": 262144,
+          "romCrc32": 3032936518,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 3209075429,
+          "at": 1259.5999999940395,
+          "nonBlackRatio": 0.2647887323943662,
+          "colors": 2,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 600 (ECS, 68000, Gayle-IDE) · 1 MiB Chip, kein Fast-RAM · CPU 68000 · Chipset ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: KickSlopStart v0.2.74 (A500) (262144 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (57 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.26 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "8.4s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": false,
+      "durationMs": 8972
+    },
+    {
+      "name": "a1200-kickslop-negativ",
+      "case": {
+        "name": "a1200-kickslop-negativ",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "kickslop",
+        "video": "hires",
+        "bootTimeoutMs": 4000,
+        "measureMs": 4000,
+        "debug": false,
+        "negative": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a1200-kickslop-negativ.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 70,
+        "canvasActiveMs": 267,
+        "bootVisibleMs": 0,
+        "uptimeMs": 0,
+        "frames": 25,
+        "fpsCurrent": 50.58194528045159,
+        "fpsAvg": 50.08422709840107,
+        "fpsMin": 48.78048780487805,
+        "fpsMinAfterBoot": null,
+        "fpsAvgAfterBoot": 0,
+        "fpsSamplesAfterBoot": 0,
+        "cpuCurrent": 24.015140121321508,
+        "cpuMax": 33.80384976958778,
+        "cpuMaxAfterBoot": 0,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "KickSlopStart v0.2.74 (A500)",
+          "romName": "KickSlopStart-v0.2.74-a500lab.rom",
+          "romSize": 262144,
+          "romCrc32": 3032936518,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 3209075429,
+          "at": 1019.6999999880791,
+          "nonBlackRatio": 0.2647887323943662,
+          "colors": 2,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: KickSlopStart v0.2.74 (A500) (262144 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (70 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.27 s (nicht-schwarz 26 %, Farben 3)"
+          },
+          {
+            "t": "8.3s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": false,
+      "durationMs": 8861
+    },
+    {
+      "name": "a1200-kickstart",
+      "case": {
+        "name": "a1200-kickstart",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "custom",
+        "customRom": "C:\\Ablage\\_tmp_\\_kickstart roms\\kick40068.A1200.rom",
+        "customExt": null,
+        "video": "hires",
+        "measureMs": 12000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A1200",
+        "cpu": "68020",
+        "pc0": 16514306,
+        "pc1": 16514310,
+        "sr0": 0,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16514306,
+            "text": "movea.l $22(a6),a0",
+            "size": 4
+          },
+          {
+            "addr": 16514310,
+            "text": "move.b $d00(a0),d1",
+            "size": 4
+          },
+          {
+            "addr": 16514314,
+            "text": "bclr.l #$7,d1",
+            "size": 4
+          },
+          {
+            "addr": 16514318,
+            "text": "or.b d1,$29(a6)",
+            "size": 4
+          },
+          {
+            "addr": 16514322,
+            "text": "moveq.l #$0,d1",
+            "size": 2
+          },
+          {
+            "addr": 16514324,
+            "text": "move.b $29(a6),d1",
+            "size": 4
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16514310
+      },
+      "screenshot": "a1200-kickstart.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 66,
+        "canvasActiveMs": 522,
+        "bootVisibleMs": 3013,
+        "uptimeMs": 0,
+        "frames": 46,
+        "fpsCurrent": 50.22576481283369,
+        "fpsAvg": 50.19766944090929,
+        "fpsMin": 49.115913555992144,
+        "fpsMinAfterBoot": 49.115913555992144,
+        "fpsAvgAfterBoot": 50.188614932518405,
+        "fpsSamplesAfterBoot": 37,
+        "cpuCurrent": 37.51980346936729,
+        "cpuMax": 40.53804531126074,
+        "cpuMaxAfterBoot": 40.53804531126074,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "kick40068.A1200.rom",
+          "romName": "kick40068.A1200.rom",
+          "romSize": 524288,
+          "romCrc32": 344170641,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 4161102321,
+          "at": 3013.199999988079,
+          "nonBlackRatio": 0.2647887323943662,
+          "colors": 28,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A1200",
+          "cpu": "68020",
+          "pc0": 16514306,
+          "pc1": 16514310,
+          "sr0": 0,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16514306,
+              "text": "movea.l $22(a6),a0",
+              "size": 4
+            },
+            {
+              "addr": 16514310,
+              "text": "move.b $d00(a0),d1",
+              "size": 4
+            },
+            {
+              "addr": 16514314,
+              "text": "bclr.l #$7,d1",
+              "size": 4
+            },
+            {
+              "addr": 16514318,
+              "text": "or.b d1,$29(a6)",
+              "size": 4
+            },
+            {
+              "addr": 16514322,
+              "text": "moveq.l #$0,d1",
+              "size": 2
+            },
+            {
+              "addr": 16514324,
+              "text": "move.b $29(a6),d1",
+              "size": 4
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16514310
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: kick40068.A1200.rom (524288 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: kick40068.A1200.rom (524288 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (66 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.52 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "3.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 3.01 s (Canvas 720×568, nicht-schwarz 26 %, Farben 28)"
+          },
+          {
+            "t": "3.1s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "3.1s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "3.1s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "3.2s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "3.2s",
+            "level": "info",
+            "msg": "Debugger-Probe (68020): OK · PC $fbfd02 → $fbfd06 · Halt step · Disasm 6 Befehle (movea.l $22(a6),a0)"
+          },
+          {
+            "t": "15.2s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 15879
+    },
+    {
+      "name": "a1200-kickstart-file",
+      "case": {
+        "name": "a1200-kickstart-file",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "custom",
+        "customRom": "C:\\Ablage\\_tmp_\\_kickstart roms\\kick40068.A1200.rom",
+        "customExt": null,
+        "video": "hires",
+        "file": true,
+        "measureMs": 6000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a1200-kickstart-file.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 56,
+        "canvasActiveMs": 525,
+        "bootVisibleMs": 3015,
+        "uptimeMs": 0,
+        "frames": 29,
+        "fpsCurrent": 49.6031746031746,
+        "fpsAvg": 50.03808146244022,
+        "fpsMin": 49.04364884747425,
+        "fpsMinAfterBoot": 49.04364884747425,
+        "fpsAvgAfterBoot": 49.99583065625852,
+        "fpsSamplesAfterBoot": 20,
+        "cpuCurrent": 35.145467218899306,
+        "cpuMax": 39.798043006004576,
+        "cpuMaxAfterBoot": 39.798043006004576,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "kick40068.A1200.rom",
+          "romName": "kick40068.A1200.rom",
+          "romSize": 524288,
+          "romCrc32": 344170641,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "script",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 4161102321,
+          "at": 3014.899999976158,
+          "nonBlackRatio": 0.2647887323943662,
+          "colors": 28,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: kick40068.A1200.rom (524288 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: kick40068.A1200.rom (524288 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: script"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (56 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.53 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "3.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 3.02 s (Canvas 720×568, nicht-schwarz 26 %, Farben 28)"
+          },
+          {
+            "t": "9.5s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 10181
+    },
+    {
+      "name": "a1200-kickstart-hexlab",
+      "case": {
+        "name": "a1200-kickstart-hexlab",
+        "model": "A1200",
+        "config": 1,
+        "fastRam": "",
+        "rom": "custom",
+        "customRom": "C:\\Ablage\\_tmp_\\_kickstart roms\\kick40068.A1200.rom",
+        "customExt": null,
+        "video": "hires",
+        "adf": "C:\\Ablage\\Projekte\\AmigaEmulatorLab\\disks\\hexlab.adf",
+        "measureMs": 8000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a1200-kickstart-hexlab.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 79,
+        "canvasActiveMs": 520,
+        "bootVisibleMs": 10025,
+        "uptimeMs": 0,
+        "frames": 56,
+        "fpsCurrent": 50.40297175921493,
+        "fpsAvg": 50.0871744997858,
+        "fpsMin": 48.63813229571984,
+        "fpsMinAfterBoot": 49.504950495049506,
+        "fpsAvgAfterBoot": 50.188354816005045,
+        "fpsSamplesAfterBoot": 25,
+        "cpuCurrent": 22.75794645542966,
+        "cpuMax": 37.40311826339801,
+        "cpuMaxAfterBoot": 37.40311826339801,
+        "errors": [],
+        "config": {
+          "model": "A1200",
+          "modelLabel": "Amiga 1200 (AGA, 68020, Gayle-IDE)",
+          "modelConfig": 1,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68020,
+          "chipsetMask": 7,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "kick40068.A1200.rom",
+          "romName": "kick40068.A1200.rom",
+          "romSize": 524288,
+          "romCrc32": 344170641,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": "hexlab.adf",
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 893676963,
+          "at": 12768.40000000596,
+          "nonBlackRatio": 0.0630281690140845,
+          "colors": 10,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: kick40068.A1200.rom (524288 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: hexlab.adf (901120 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 1200 (AGA, 68020, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68020 · Chipset AGA + ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: kick40068.A1200.rom (524288 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ADF in DF0: hexlab.adf"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (79 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.5s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.52 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "10.0s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 10.03 s (Canvas 720×568, nicht-schwarz 2 %, Farben 3)"
+          },
+          {
+            "t": "18.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 18939
+    },
+    {
+      "name": "a600-kickstart",
+      "case": {
+        "name": "a600-kickstart",
+        "model": "A600",
+        "config": 2,
+        "fastRam": "",
+        "rom": "custom",
+        "customRom": "C:\\Ablage\\_tmp_\\_kickstart roms\\kick40063.A600.rom",
+        "customExt": null,
+        "video": "hires",
+        "measureMs": 12000,
+        "debug": true
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "debug": {
+        "ok": true,
+        "model": "A600",
+        "cpu": "68000",
+        "pc0": 16501426,
+        "pc1": 16257528,
+        "sr0": 16,
+        "msp0": 0,
+        "vbr0": 0,
+        "disasmOk": true,
+        "entries": [
+          {
+            "addr": 16501426,
+            "text": "moveq.l #$0,d0",
+            "size": 2
+          },
+          {
+            "addr": 16501428,
+            "text": "moveq.l #$0,d2",
+            "size": 2
+          },
+          {
+            "addr": 16501430,
+            "text": "moveq.l #$1,d5",
+            "size": 2
+          },
+          {
+            "addr": 16501432,
+            "text": "movea.l $c0(a6),a2",
+            "size": 4
+          },
+          {
+            "addr": 16501436,
+            "text": "exg.l a6,a2",
+            "size": 2
+          },
+          {
+            "addr": 16501438,
+            "text": "lea.l ($bfe001),a1",
+            "size": 6
+          }
+        ],
+        "stepOk": true,
+        "halted": true,
+        "haltReason": "step",
+        "haltAddr": 16257528
+      },
+      "screenshot": "a600-kickstart.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 66,
+        "canvasActiveMs": 280,
+        "bootVisibleMs": 4772,
+        "uptimeMs": 0,
+        "frames": 52,
+        "fpsCurrent": 49.75124378109453,
+        "fpsAvg": 50.06222098734398,
+        "fpsMin": 48.923679060665364,
+        "fpsMinAfterBoot": 49.26108374384236,
+        "fpsAvgAfterBoot": 50.10503959419318,
+        "fpsSamplesAfterBoot": 38,
+        "cpuCurrent": 18.486489543401795,
+        "cpuMax": 43.27577630191382,
+        "cpuMaxAfterBoot": 43.27577630191382,
+        "errors": [],
+        "config": {
+          "model": "A600",
+          "modelLabel": "Amiga 600 (ECS, 68000, Gayle-IDE)",
+          "modelConfig": 2,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68000,
+          "chipsetMask": 3,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "kick40063.A600.rom",
+          "romName": "kick40063.A600.rom",
+          "romSize": 524288,
+          "romCrc32": 4230262285,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": null,
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 4161102321,
+          "at": 4771.899999976158,
+          "nonBlackRatio": 0.2647887323943662,
+          "colors": 28,
+          "width": 720,
+          "height": 568
+        },
+        "debug": {
+          "ok": true,
+          "model": "A600",
+          "cpu": "68000",
+          "pc0": 16501426,
+          "pc1": 16257528,
+          "sr0": 16,
+          "msp0": 0,
+          "vbr0": 0,
+          "disasmOk": true,
+          "entries": [
+            {
+              "addr": 16501426,
+              "text": "moveq.l #$0,d0",
+              "size": 2
+            },
+            {
+              "addr": 16501428,
+              "text": "moveq.l #$0,d2",
+              "size": 2
+            },
+            {
+              "addr": 16501430,
+              "text": "moveq.l #$1,d5",
+              "size": 2
+            },
+            {
+              "addr": 16501432,
+              "text": "movea.l $c0(a6),a2",
+              "size": 4
+            },
+            {
+              "addr": 16501436,
+              "text": "exg.l a6,a2",
+              "size": 2
+            },
+            {
+              "addr": 16501438,
+              "text": "lea.l ($bfe001),a1",
+              "size": 6
+            }
+          ],
+          "stepOk": true,
+          "halted": true,
+          "haltReason": "step",
+          "haltAddr": 16257528
+        },
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: kick40063.A600.rom (524288 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 600 (ECS, 68000, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68000 · Chipset ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: kick40063.A600.rom (524288 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (66 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.28 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "4.8s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 4.77 s (Canvas 720×568, nicht-schwarz 26 %, Farben 28)"
+          },
+          {
+            "t": "5.1s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "5.2s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "5.2s",
+            "level": "info",
+            "msg": "Ereignis: Pause"
+          },
+          {
+            "t": "5.2s",
+            "level": "info",
+            "msg": "Ereignis: Weiter"
+          },
+          {
+            "t": "5.2s",
+            "level": "info",
+            "msg": "Debugger-Probe (68000): OK · PC $fbcab2 → $f811f8 · Halt step · Disasm 6 Befehle (moveq.l #$0,d0)"
+          },
+          {
+            "t": "17.3s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 17826
+    },
+    {
+      "name": "a600-kickstart-hexlab",
+      "case": {
+        "name": "a600-kickstart-hexlab",
+        "model": "A600",
+        "config": 2,
+        "fastRam": "",
+        "rom": "custom",
+        "customRom": "C:\\Ablage\\_tmp_\\_kickstart roms\\kick40063.A600.rom",
+        "customExt": null,
+        "video": "hires",
+        "adf": "C:\\Ablage\\Projekte\\AmigaEmulatorLab\\disks\\hexlab.adf",
+        "measureMs": 8000,
+        "debug": false
+      },
+      "ok": true,
+      "error": null,
+      "startOutcome": "running",
+      "screenshot": "a600-kickstart-hexlab.png",
+      "state": {
+        "phase": "stopped",
+        "running": false,
+        "paused": false,
+        "startResolveMs": 62,
+        "canvasActiveMs": 272,
+        "bootVisibleMs": 13524,
+        "uptimeMs": 0,
+        "frames": 68,
+        "fpsCurrent": 49.48045522018803,
+        "fpsAvg": 50.1806047422233,
+        "fpsMin": 49.06771344455348,
+        "fpsMinAfterBoot": 49.06771344455348,
+        "fpsAvgAfterBoot": 50.19502440690041,
+        "fpsSamplesAfterBoot": 26,
+        "cpuCurrent": 28.85245591783713,
+        "cpuMax": 32.1421055268828,
+        "cpuMaxAfterBoot": 30.689170857469012,
+        "errors": [],
+        "config": {
+          "model": "A600",
+          "modelLabel": "Amiga 600 (ECS, 68000, Gayle-IDE)",
+          "modelConfig": 2,
+          "modelConfigLabel": "2 MiB Chip + 4 MiB Fast + RTC",
+          "cpuModel": 68000,
+          "chipsetMask": 3,
+          "chipSize": 2097152,
+          "bogoSize": 0,
+          "z2FastSize": 4194304,
+          "z3FastSize": 0,
+          "ide": 1,
+          "pcmcia": true,
+          "rtc": 1,
+          "romLabel": "kick40063.A600.rom",
+          "romName": "kick40063.A600.rom",
+          "romSize": 524288,
+          "romCrc32": 4230262285,
+          "extName": null,
+          "extSize": null,
+          "extCrc32": null,
+          "adfName": "hexlab.adf",
+          "hdfName": null,
+          "hdfSize": null,
+          "videoMode": "hires",
+          "videoLabel": "HiRes 720 × 568 (A500-Lab-Standard)",
+          "videoWidth": 720,
+          "videoHeight": 568,
+          "audioApi": "worklet",
+          "audioApiRequested": "auto"
+        },
+        "canvas": null,
+        "lastCanvas": {
+          "hash": 893676963,
+          "at": 16771.20000001788,
+          "nonBlackRatio": 0.0630281690140845,
+          "colors": 10,
+          "width": 720,
+          "height": 568
+        },
+        "debug": null,
+        "audioFallbackUsed": false,
+        "logs": [
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: kick40063.A600.rom (524288 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Datei geladen: hexlab.adf (901120 Bytes)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Start: Amiga 600 (ECS, 68000, Gayle-IDE) · 2 MiB Chip + 4 MiB Fast + RTC · CPU 68000 · Chipset ECS-Agnus + ECS-Denise"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ROM: kick40063.A600.rom (524288 B)"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "Video: HiRes 720 × 568 (A500-Lab-Standard) · Audio: worklet"
+          },
+          {
+            "t": "0.0s",
+            "level": "info",
+            "msg": "ADF in DF0: hexlab.adf"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestartet"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "SAE gestartet (62 ms bis start() aufgelöst)"
+          },
+          {
+            "t": "0.1s",
+            "level": "info",
+            "msg": "Ereignis: Reset (hart)"
+          },
+          {
+            "t": "0.3s",
+            "level": "info",
+            "msg": "Canvas aktiv nach 0.27 s (nicht-schwarz 26 %, Farben 2)"
+          },
+          {
+            "t": "13.5s",
+            "level": "info",
+            "msg": "Boot-Bild sichtbar nach 13.52 s (Canvas 720×568, nicht-schwarz 2 %, Farben 7)"
+          },
+          {
+            "t": "21.9s",
+            "level": "info",
+            "msg": "Ereignis: SAE gestoppt"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "started": true,
+      "booted": true,
+      "durationMs": 22632
+    }
+  ]
+}

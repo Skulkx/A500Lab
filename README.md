@@ -14,16 +14,30 @@ externen Schriften, keine Telemetrie, kein `fetch()` für lokale Dateien.
 - **A500 im Browser:** SAE-Kern mit eingebettetem KickSlopStart-ROM (kein
   originales Kickstart nötig), 68000, OCS, PAL, 512 KiB Chip- + 512 KiB Slow-RAM.
 - **DF0/DF1:** ADF und ZIP-Archive per Dateiauswahl oder Drag & Drop,
-  Hot-Swap, ADF-Bibliothek in IndexedDB, Export, Autosave.
+  Hot-Swap, ADF-Bibliothek in IndexedDB, Export, Autosave. Die Laufwerke sind
+  als Fronten im Monitor-Look mit Diskettenschlitz gezeichnet; eingelegte
+  Disketten stecken fast vollständig darin.
 - **Bedienung:** Maus/Tastatur (Pointer Lock), Gamepads, Pause (Strg+P), Ton,
-  Vollbild mit CRT-Effekten, deutsche Fehlermeldungen.
+  Vollbild mit CRT-Effekten (wahlweise mit Monitorgehäuse), deutsche
+  Fehlermeldungen.
+- **Monitor-Looks:** Standard (bisheriger Monitor, voreingestellt) sowie
+  Beige Klassiker, Anthrazit und Hellgrau – gezeichnete CSS-Gehäuse, frei
+  nachempfunden, ohne externe Bilder oder echte Markenzeichen. Die
+  Laufwerksfronten DF0/DF1 übernehmen denselben Look.
 - **Labor:** anklickbares A500-Mainboard, serielle Konsole mit
   Host-COM-Durchleitung, Kickstart-ROM-Auswahl (eigene ROMs oder AROS).
 - **Debugger:** eigener Reiter mit Registern, Disassembler, Hex-Viewer,
   Breakpoints, Einzelschritt und RAM-Schreiben (Details:
   [docs/debugger.md](docs/debugger.md)).
+- **Zustand (Snapshots):** drei lokale Slots und Datei `.a500snap` mit CPU,
+  RAM, Chips und Laufwerksmechanik. Disketten und ROM werden nur über
+  SHA-256/Name referenziert - keine Disketteninhalte im Snapshot. Details:
+  [docs/snapshots.md](docs/snapshots.md).
 - **Extras:** Laufwerksgeräusche aus dem WinUAE/FS-UAE-Soundsatz und ein
   echtes Diskettenlaufwerk am Greaseweazle-Adapter als ADF-Quelle/-Ziel.
+- **Machbarkeitsstudie A600/A1200:** isolierter Test-Harness mit Messwerten und
+  Befunden außerhalb der A500-Oberfläche, siehe
+  [spike/README.md](spike/README.md) und [spike/RESULTS.md](spike/RESULTS.md).
 - **Offline:** reines HTML/CSS/JS ohne Build und Framework – läuft per
   `file://` oder über den mitgelieferten lokalen Server.
 
@@ -55,7 +69,9 @@ Tests gebraucht, nicht zum Betrieb.
   auswerfen, exportieren. Im laufenden Betrieb werden Disketten sofort
   gewechselt. Jede Karte zeigt Disknamen, Größe/CRC32, LED (grün = Lesen, rot
   = Schreiben), Spur/Seite und den Speicherstatus. Ohne Diskette bootet
-  KickSlopStart nicht (siehe Hinweise).
+  KickSlopStart nicht (siehe Hinweise). Die gezeichnete Laufwerksfront zeigt
+  bei geladenem Image die Diskette fast vollständig im Schlitz; beim Auswerfen
+  fährt sie sichtbar heraus.
   - **ZIP-Archive:** Unterstützt werden unverschlüsselte ZIPs mit den
     Methoden „gespeichert“ und „Deflate“ (auch Unterordner, `__MACOSX`-Junk
     und mehrere Einträge). Verwendet wird die erste ADF (`.adf`, bevorzugt
@@ -65,7 +81,7 @@ Tests gebraucht, nicht zum Betrieb.
     Kompressionsmethoden werden mit verständlicher Meldung abgelehnt; die ADF
     landet wie gewohnt in der Bibliothek.
 - **Schnellsteuerung** unter dem Monitor: Pause/Weiter, Ton stumm/an,
-  Vollbild, CRT-Effekte, Laufwerk-Sounds. **Pause/Weiter** geht per Knopf oder
+  Vollbild, Monitor, Laufwerk-Sounds. **Pause/Weiter** geht per Knopf oder
   Tastenkombination **Strg+P** (verhindert den Druckdialog des Browsers und
   wird nicht an den Amiga weitergegeben). Die **Leertaste** wird während des
   Betriebs immer an den Amiga durchgereicht und löst keine Bedienknöpfe aus –
@@ -74,8 +90,16 @@ Tests gebraucht, nicht zum Betrieb.
   gesamte Bildschirmfläche mit
   Canvas, Pause-/Idle-Overlay und CRT-Ebenen (Scanlines, Leuchtkraft, Vignette,
   Flimmern bleiben also auch im Vollbild sichtbar); Esc beendet es im Browser,
-  Stop/Fehler verlassen es automatisch. Geänderte Einstellungen (Eingabe oder
-  ROM) zeigen dort einen Hinweis mit „Jetzt neu starten“.
+  Stop/Fehler verlassen es automatisch. Mit der Option **„Gehäuse im Vollbild
+  zeigen“** erscheint statt der reinen Bildfläche der vollständige gewählte
+  Monitor (Gehäuse, Bedienleiste, echte LEDs) mittig und proportional
+  eingepasst auf schwarzem Hintergrund; das gilt auch für den Standard-Look.
+  Geänderte Einstellungen (Eingabe oder
+  ROM) zeigen dort einen Hinweis mit "Jetzt neu starten". Ab 1021 px
+  Fensterbreite passt der Monitor auf 90 % verkleinert und zentriert
+  zusammen mit der Schnellsteuerung ohne Seitenscrollbalken ins Fenster; bei
+  flacheren Fenstern wird er zusätzlich etwas kleiner. Die Randspalte scrollt
+  dann für sich allein.
 - **Bibliothek** (Reiter „Bibliothek“): Oben stehen **mitgelieferte
   Softwaretitel** als aufklappbare Karten (Titel, Badge „Mitgeliefert“,
   Erklärtext, Startoptionen, Aktionen). Sie sind mitgeliefert, nicht löschbar
@@ -101,6 +125,18 @@ Tests gebraucht, nicht zum Betrieb.
   Klick in den Monitor gibt Maus und Tastatur an den Amiga, ein Klick in ein
   Bedienfeld gibt die Tastatur an den Browser zurück. Windows-/Meta-Taste =
   Amiga-Taste.
+- **Zustand** (Reiter "Zustand"): drei Slots mit Speichern, Laden und
+  Löschen sowie Export/Import als `.a500snap`. Ein Snapshot enthält den
+  A500-Rechenzustand (CPU, RAM, Chips, Laufwerksmechanik), aber **keine
+  Disketteninhalte**. Disketten werden nur über Bibliotheksname und SHA-256
+  referenziert; ROM über seine Kennung. Fehlt eine passende Diskette oder
+  stimmt das ROM nicht, ist der Snapshot ungültig und wird nicht geladen.
+  Speichern geht nur bei laufendem Emulator (Aufnahme an der nächsten
+  Bildgrenze ohne Diskettenzugriff); Laden hält den Emulator an. Alte
+  Disk-Fassungen werden nur aufbewahrt, solange ein lokaler Snapshot sie
+  braucht, und von mehreren Snapshots geteilt. Exportierte Dateien enthalten
+  keine Disketten; sie bleiben ladbar, solange die passenden Fassungen in der
+  Bibliothek liegen. Details: [docs/snapshots.md](docs/snapshots.md).
 - **Hardware** (Reiter „Hardware“): eigene SVG-Mainboard-Grafik mit acht
   anklickbaren Chips (68000, Agnus, Denise, Paula, CIA-A, CIA-B, Kickstart-ROM,
   Gary) und Erklärtexten samt Einstellung im Emulator; der Kickstart-Chip
@@ -114,6 +150,20 @@ Tests gebraucht, nicht zum Betrieb.
   gespeichert, nie hochgeladen und nie ins Repository übernommen;
   „KickSlopStart verwenden“ stellt den Standard wieder her. Ein ROM-Wechsel im
   laufenden Betrieb wirkt nach „Jetzt neu starten“.
+- **Monitor-Looks** (Aufklapper „▤ Monitor“ in der Schnellsteuerung):
+  **Standard** ist der bisherige Monitor und bleibt voreingestellt.
+  **Beige Klassiker** (warmes, leicht vergilbtes Gehäuse mit dunkler
+  Röhrenmaske, Lautsprecherfeldern und Knopfleiste, angelehnt an einen
+  1084S-D1), **Anthrazit** (mattes Schwarz mit schmalen Lautsprecherleisten,
+  angelehnt an 1084S-P/Studio-Monitore) und **Hellgrau** (weich gerundetes
+  helles Gehäuse mit vorgesetzter Bedienleiste und Farbakzent, angelehnt an
+  einen CM 8833). Die Gehäuse sind reine CSS-Zeichnungen ohne echte
+  Markenzeichen; nur PWR, DF0 und DF1 sind echte, funktionierende Anzeigen,
+  alles andere am Gehäuse ist Dekoration. Die Auswahl wirkt sofort (auch im
+  laufenden Betrieb), wird gespeichert und gilt ohne Neustart. Die
+  Laufwerksfronten von DF0 und DF1 im Reiter „Laufwerke“ wechseln denselben
+  Look mit; ihre LEDs bleiben ebenfalls echte Anzeigen. FPS/CPU stehen bei den
+  alternativen Looks als kleine Zeile unter dem Gehäuse.
 - **CRT-Effekte:** Scanlines, Leuchtkraft & Farbe, Vignette und Flimmern –
   reine CSS-Ebenen über dem Canvas, einzeln und als Ganzes abschaltbar,
   Einstellung wird gespeichert; sie funktionieren auch im Vollbild.
@@ -215,10 +265,12 @@ Tests gebraucht, nicht zum Betrieb.
 | 3 | Speichern: ADF-Bibliothek und Einstellungen in IndexedDB, geänderte ADFs sichern/exportieren, Fallback ohne IndexedDB | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) und [Schreibzugriffe](docs/schreibzugriffe.md) |
 | 4 | Labor: CRT-Monitor mit abschaltbaren Effekten, A500-Mainboard-SVG mit Chips und Erklärtexten, serielle Konsole, Offline-Nachweis | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) |
 | 5 | Debugger (optional): Register, Disassembler, Hex-Viewer, Breakpoints, Einzelschritt, RAM-Schreiben (SAE-Patch P3) | umgesetzt, siehe [Debugger-Doku](docs/debugger.md), [Analyse](docs/debugger-analyse.md), [Plan](docs/debugger-plan.md) und [Testprotokoll](docs/testprotokoll.md) |
-| Erweiterungen | CRT-Effekte im Vollbild, Kickstart-ROM-Auswahl (Original/AROS), mehrere Joysticks, COM-Port-Terminal + Host-Passthrough | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Nachbesserungen“ |
+| Erweiterungen | CRT-Effekte im Vollbild, Kickstart-ROM-Auswahl (Original/AROS), mehrere Joysticks, COM-Port-Terminal + Host-Passthrough, Monitor-Looks (Beige Klassiker, Anthrazit, Hellgrau) und Gehäuse im Vollbild | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Nachbesserungen“ |
 | Erweiterungen 2 | Aufgenommene Laufwerksgeräusche (WinUAE/FS-UAE), eigenes Laufwerk über Greaseweazle | umgesetzt, siehe Testprotokoll Abschnitte 9–11 |
 | Erweiterungen 3 | Bibliothek mit aufklappbaren Karten für mitgelieferte Software (Badge, Löschschutz, Zurücksetzen), AMOS dorthin umgezogen, AROS-ROMs mitgeliefert und auswählbar | umgesetzt (HexLab, Bibliothek, AROS-Auswahl), siehe [docs/hexlab.md](docs/hexlab.md) |
 | Erweiterungen 4 | HexLab 1.0: eigener Speicher-Hexeditor mit Snapshots, Scan-Filtern, Wertsuche, Mustern und Demo-Ziel als ADF | umgesetzt, siehe [docs/hexlab.md](docs/hexlab.md) |
+| Erweiterungen 5 | Snapshots: drei IndexedDB-Slots und `.a500snap` mit vollständigem A500-Zustand; Disketten nur als SHA-256-Verweis, aufbewahrte Disk-Fassungen ohne Redundanz | umgesetzt, siehe [docs/snapshots.md](docs/snapshots.md) |
+| Erweiterungen 6 | Stilisierte Laufwerksfronten mit Diskettenschlitz und fast vollständig eingelegter Diskette im Monitor-Look, Ein-/Ausfahrbewegung; Desktop-Monitor auf 90 % mit fensterhoher Ansicht ohne Seitenscrollbalken | umgesetzt, siehe [Testprotokoll](docs/testprotokoll.md) „Laufwerksfronten“ |
 
 ## Offline und Datenschutz
 
@@ -247,9 +299,11 @@ Tests gebraucht, nicht zum Betrieb.
 - **Ohne Diskette** zeigt KickSlopStart v0.2.74 in SAE (auch im
   Upstream-Beispiel) nach dem Start einen weißen Bildschirm statt des
   Insert-Disk-Bildschirms. Mit einer bootfähigen ADF in DF0 bootet er.
-- **Vollbild:** Das Vollbild zeigt die Bildschirmfläche mit CRT-Effekten
-  (schwarze Ränder bei abweichendem Seitenverhältnis); Bedienelemente sind
-  dabei nicht sichtbar. Esc beendet das Vollbild im Browser, Stop/Fehler
+- **Vollbild:** Standardmäßig zeigt das Vollbild nur die Bildschirmfläche mit
+  CRT-Effekten (schwarze Ränder bei abweichendem Seitenverhältnis);
+  Bedienelemente sind dabei nicht sichtbar. Mit „Gehäuse im Vollbild zeigen“
+  wird der komplette gewählte Monitor samt Rahmen und LEDs proportional in den
+  Bildschirm eingepasst. Esc beendet das Vollbild im Browser, Stop/Fehler
   verlassen es automatisch.
 - **Eigene ROMs:** Der A500 bleibt als Hardware fest eingestellt (68000, OCS,
   PAL, 512 KiB Chip + 512 KiB Slow). ROMs, die einen anderen Prozessor
@@ -337,9 +391,13 @@ Tests gebraucht, nicht zum Betrieb.
 index.html               Oberfläche (klassische Script-Tags, keine Module)
 start.ps1 / start.sh     lokaler Server (127.0.0.1, python -m http.server)
 css/app.css              Gestaltung inkl. CRT-Effekte
+css/monitors.css         Monitor-Looks, Monitor-Panel und Vollbild-Gehäuse
+css/drives.css           Laufwerksfronten DF0/DF1, Diskettenschlitz und Diskette
 js/app.js                Start und Verdrahtung der Oberfläche
 js/emulator.js           einzige Schicht, die SAE anspricht
 js/storage.js            IndexedDB: ADF-Bibliothek, Einstellungen, eigenes ROM
+js/sha256.js             SHA-256 (WebCrypto mit JS-Rueckfall) fuer Disketten-/ROM-Kennungen
+js/snapshots.js          Snapshot-Dateiformat (.a500snap): Kopf, Pruefsumme, Binaerbloecke
 js/zip.js                ZIP-Leser für ADF-Disketten in ZIP-Archiven
 js/serial-bridge.js      Host-COM-Port-Brücke (Web-Serial-API)
 js/greaseweazle.js       Eigenes Laufwerk: Greaseweazle-Protokoll, Flux-PLL, AmigaDOS-MFM-Codec
@@ -352,14 +410,15 @@ js/rom-aros.js           generiert: AROS-ROMs (Haupt + Extended) als Base64
 js/disk-amospro.js       generiert: AMOS-Professional-2.0-System-ADF als Base64
 js/disk-amospro-*.js     generiert: AMOS-Zusatzdisketten (Accessories, Tutorial, Examples, Productivity 1/2, Compiler) als Base64
 js/disk-hexlab.js        generiert: HexLab-1.0-ADF als Base64
-js/ui/monitor.js         Monitor, LEDs, Overlays, CRT-Effekte
+js/ui/monitor.js         Monitor-Looks, LEDs, Overlays, CRT-Effekte, Vollbild
 js/ui/drives.js          Laufwerkskarten DF0/DF1, Drag & Drop, Spur/LED
 js/ui/greaseweazle.js    Karte „Eigenes Laufwerk“ (Verbinden, Einlesen, Schreiben)
 js/ui/library.js         ADF-Bibliothek (Liste, Einlegen, Export, Löschen)
-js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, CRT-Einstellungen
+js/ui/controls.js        Transport, Schnellsteuerung, Eingabe-, Monitor- und CRT-Einstellungen
 js/ui/board.js           Mainboard-SVG: Chips und Erklärtexte
 js/ui/debug.js           serielle Konsole und Ereignisprotokoll
 js/ui/debugger.js        Debugger-Reiter (Register, Disassembler, Hex-Viewer, Breakpoints)
+js/ui/snapshots.js       Zustand-Reiter: drei Slots, Datei-Export/Import
 sae/                     SAE-Kern (siehe sae/VERSION und sae/PATCHES.md)
 tools/embed-rom.py       erzeugt js/rom-kickslop.js aus dem .rom (optional --patch-note)
 tools/embed-sounds.py    erzeugt js/sounds-floppy.js aus den WinUAE/FS-UAE-WAVs
@@ -376,9 +435,11 @@ docs/hexlab.md           HexLab: Funktionen, Bedienung, Umsetzung, Grenzen
 docs/testprotokoll.md    Testprotokolle je Phase
 docs/schreibzugriffe.md  Analyse: wie SAE Schreibzugriffe ablegt
 docs/debugger.md         Debugger: Bedienung, Schnittstelle, Patch P3, Grenzen
+docs/snapshots.md        Snapshots: Inhalt, Disk-Verweise, Slots, Dateiformat, Grenzen
 docs/debugger-analyse.md Phase 5: Register-/Speicherzugriff, Vorschlag an SAE
 docs/debugger-plan.md    Phase 5: Umsetzungsplan (umgesetzt, historische Planung)
 docs/greaseweazle.md     Eigenes Laufwerk über Greaseweazle: Bedienung, Protokoll, Codec, Grenzen
+spike/                   isolierte Machbarkeitsstudie A600/A1200 (Harness, Messwerte, Screenshots)
 docs/auftrag.md          ursprüngliche Aufgabenbeschreibung (mit erledigten Phasen)
 docs/screenshot*.png     Bilder für diese README
 tools/verify-embedded.py prüft ROM-/WAV-Hashes und das Verbot von Amiga-Images

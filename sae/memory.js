@@ -2929,4 +2929,39 @@ function SAEO_Memory() {
 		}
 		return { ok: true };
 	};
+
+	/* A500 Lab, Patch P4: RAM und Overlay-Zustand fuer Snapshots.
+	   ROMs werden nicht mitgespeichert; sie stammen aus der aktiven Konfiguration. */
+	this.getSnapshotState = function() {
+		var chipSize = SAEV_config.memory.chipSize, bogoSize = SAEV_config.memory.bogoSize;
+		var chip = new Uint8Array(chipSize);
+		chip.set(chipmem_bank.baseaddr.subarray(0, chipSize));
+		var bogo = null;
+		if (bogoSize && bogomem_bank.baseaddr && bogomem_bank.baseaddr !== chipmem_bank.baseaddr) {
+			bogo = new Uint8Array(bogoSize);
+			bogo.set(bogomem_bank.baseaddr.subarray(0, bogoSize));
+		}
+		return {
+			chipSize: chipSize,
+			bogoSize: bogoSize,
+			chip: chip,
+			bogo: bogo,
+			overlay: mem_banks[0] === chipmem_bank
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || st.chipSize !== SAEV_config.memory.chipSize || st.bogoSize !== SAEV_config.memory.bogoSize)
+			throw new Error("Speichergroesse passt nicht zum Snapshot.");
+		if (!st.chip || st.chip.length !== st.chipSize)
+			throw new Error("Chip-RAM im Snapshot ist unvollstaendig.");
+		if (!chipmem_bank.baseaddr || chipmem_bank.baseaddr.length < st.chipSize)
+			throw new Error("Chip-RAM ist nicht eingerichtet.");
+		chipmem_bank.baseaddr.set(st.chip, 0);
+		if (st.bogo && bogomem_bank.baseaddr && bogomem_bank.baseaddr !== chipmem_bank.baseaddr) {
+			if (st.bogo.length !== st.bogoSize || bogomem_bank.baseaddr.length < st.bogoSize)
+				throw new Error("Slow-RAM im Snapshot ist unvollstaendig.");
+			bogomem_bank.baseaddr.set(st.bogo, 0);
+		}
+		this.mapOverlay(!!st.overlay);
+	};
 }

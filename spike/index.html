@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!--
+  Amiga-Modell-Spike (Machbarkeitsstudie A600/A1200) - isolierter Harness.
+  Laedt den vorhandenen SAE-Kern, veraendert aber nichts an der A500-Lab-Oberflaeche.
+  License: GPL-2.0-or-later (see ../LICENSE and ../licenses/GPL-2.0.txt).
+-->
+<html lang="de">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<!-- Basis auf das Projektverzeichnis: SAE laedt AudioWorklet-Module relativ
+	     zur Seite ("sae/audio_worklet.js"), deshalb muss die Seite so aufloesen
+	     wie index.html im Wurzelverzeichnis. -->
+	<base href="../" />
+	<title>Amiga-Modell-Spike – A600 / A1200</title>
+	<style>
+		:root { color-scheme: dark; --bg:#12161c; --panel:#1b222b; --line:#2c3744; --fg:#e6edf3; --muted:#93a1b1; --ok:#63d68c; --warn:#ffb454; --err:#ff6b6b; }
+		* { box-sizing: border-box; }
+		body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, sans-serif; }
+		header { padding: 12px 18px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+		header h1 { margin: 0; font-size: 18px; }
+		header p { margin: 0; color: var(--muted); }
+		main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; padding: 14px; align-items: start; }
+		@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+		.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+		h2 { margin: 0 0 8px; font-size: 14px; color: var(--warn); text-transform: uppercase; letter-spacing: .04em; }
+		label { display: block; margin: 8px 0 2px; color: var(--muted); font-size: 12px; }
+		select, input[type=file], button { width: 100%; font: inherit; }
+		select, button { background: #10151b; color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
+		button { cursor: pointer; }
+		button:hover:not(:disabled) { border-color: var(--warn); }
+		button:disabled { opacity: .45; cursor: default; }
+		.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+		.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+		.buttons .wide { grid-column: 1 / -1; }
+		.primary { background: #274a34; border-color: #3d7a55; }
+		.note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+		.hint { color: var(--muted); font-size: 11px; word-break: break-all; }
+		.stage { min-width: 0; }
+		.screen-wrap { background: #000; border: 1px solid var(--line); border-radius: 6px; min-height: 120px; overflow: auto; }
+		#screen { width: 720px; max-width: 100%; }
+		#screen canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+		.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+		.metric { background: #10151b; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+		.metric .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+		.metric .v { font-size: 18px; font-variant-numeric: tabular-nums; }
+		.metric .v.small { font-size: 13px; word-break: break-word; }
+		.bad { color: var(--err); } .good { color: var(--ok); } .warn { color: var(--warn); }
+		pre.log { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+		.status-line { margin-top: 10px; padding: 8px 10px; background: #10151b; border: 1px solid var(--line); border-radius: 6px; }
+		details { margin-top: 10px; }
+		summary { cursor: pointer; color: var(--muted); }
+		table.diag { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+		table.diag td { border-top: 1px solid var(--line); padding: 3px 4px; vertical-align: top; }
+		table.diag td:first-child { color: var(--muted); width: 42%; }
+		.shot { max-width: 100%; border: 1px solid var(--line); margin-top: 8px; display: none; }
+	</style>
+	<!-- SAE-Kern, Reihenfolge wie in ../index.html (Upstream example.htm). -->
+	<script src="sae/prototypes.js"></script>
+	<script src="sae/utils.js"></script>
+	<script src="sae/dms.js"></script>
+	<script src="sae/config.js"></script>
+	<script src="sae/roms.js"></script>
+	<script src="sae/memory.js"></script>
+	<script src="sae/autoconf.js"></script>
+	<script src="sae/expansion.js"></script>
+	<script src="sae/events.js"></script>
+	<script src="sae/gayle.js"></script>
+	<script src="sae/ide.js"></script>
+	<script src="sae/filesys.js"></script>
+	<script src="sae/hardfile.js"></script>
+	<script src="sae/dongle.js"></script>
+	<script src="sae/input.js"></script>
+	<script src="sae/serpar.js"></script>
+	<script src="sae/custom.js"></script>
+	<script src="sae/blitter.js"></script>
+	<script src="sae/copper.js"></script>
+	<script src="sae/playfield.js"></script>
+	<script src="sae/video.js"></script>
+	<script src="sae/audio.js"></script>
+	<script src="sae/cia.js"></script>
+	<script src="sae/disk.js"></script>
+	<script src="sae/rtc.js"></script>
+	<script src="sae/m68k.js"></script>
+	<script src="sae/cpu.js"></script>
+	<script src="sae/amiga.js"></script>
+
+	<!-- Nur Hilfsdaten aus dem Projekt, keine A500-Lab-Oberflaeche. -->
+	<script src="js/crc32.js"></script>
+	<script src="js/rom-kickslop.js"></script>
+	<script src="js/rom-aros.js"></script>
+	<script src="spike/spike.js"></script>
+</head>
+<body>
+	<header>
+		<h1>Amiga-Modell-Spike</h1>
+		<p>Machbarkeitsstudie A600 / A1200 – isolierter SAE-Harness, keine Änderung an A500 Lab</p>
+	</header>
+	<main>
+		<section class="panel controls" aria-label="Testkonfiguration">
+			<h2>Konfiguration</h2>
+			<div class="row">
+				<div>
+					<label for="model">Modell</label>
+					<select id="model">
+						<option value="A500">A500 (Referenz)</option>
+						<option value="A600">A600</option>
+						<option value="A1200" selected>A1200</option>
+					</select>
+				</div>
+				<div>
+					<label for="modelConfig">RAM-Variante</label>
+					<select id="modelConfig"></select>
+				</div>
+			</div>
+			<label for="fastRam">Zusätzliches Fast-RAM (Zorro II)</label>
+			<select id="fastRam">
+				<option value="">Modell-Standard</option>
+				<option value="0">0 MiB</option>
+				<option value="4">4 MiB</option>
+				<option value="8">8 MiB</option>
+				<option value="16">16 MiB</option>
+			</select>
+			<label for="videoRes">Video-Ausgabe</label>
+			<select id="videoRes">
+				<option value="hires" selected>HiRes 720 × 568</option>
+				<option value="superhires">SuperHiRes 1440 × 568</option>
+				<option value="lores">LoRes 360 × 284</option>
+			</select>
+			<label for="audioApi">Audio-Pfad</label>
+			<select id="audioApi">
+				<option value="auto" selected>Automatisch (http: Worklet, file: Script)</option>
+				<option value="worklet">AudioWorklet</option>
+				<option value="script">ScriptProcessor</option>
+			</select>
+
+			<h2 style="margin-top:14px">ROM</h2>
+			<select id="rom">
+				<option value="aros" selected>AROS (mitgeliefert, Haupt + Extended)</option>
+				<option value="kickslop">KickSlopStart (mitgeliefert, A500)</option>
+				<option value="custom">Eigenes Kickstart-ROM (Datei)</option>
+			</select>
+			<label for="customRom">Eigenes Haupt-ROM (z. B. Kickstart 2.05/3.0/3.1)</label>
+			<input type="file" id="customRom" accept=".rom,.bin,.ROM,.BIN" />
+			<label for="customExt">Eigenes Extended-ROM (optional)</label>
+			<input type="file" id="customExt" accept=".rom,.bin,.ROM,.BIN" />
+			<div id="romHint" class="hint"></div>
+
+			<h2 style="margin-top:14px">Medien</h2>
+			<label for="adf">ADF in DF0 (optional, z. B. hexlab.adf)</label>
+			<input type="file" id="adf" accept=".adf,.ADF" />
+			<div id="adfHint" class="hint"></div>
+			<label for="hdf"><input type="checkbox" id="useHdf" style="width:auto" /> IDE-Hardfile einbinden (flüchtig)</label>
+			<input type="file" id="hdf" accept=".hdf,.HDF,.img" disabled />
+			<div id="hdfHint" class="hint"></div>
+
+			<div class="buttons">
+				<button type="button" id="btnStart" class="primary wide">▶ Start</button>
+				<button type="button" id="btnStop" disabled>■ Stop</button>
+				<button type="button" id="btnReset" disabled>⟲ Reset</button>
+				<button type="button" id="btnPause" disabled>⏸ Pause</button>
+				<button type="button" id="btnShot" disabled>📷 PNG</button>
+				<button type="button" id="btnDebug" disabled>Debugger-Probe</button>
+				<button type="button" id="btnClearLog">Log leeren</button>
+			</div>
+			<p class="note">Nichts wird hochgeladen oder dauerhaft gespeichert. Eigene ROMs/Medien bleiben nur im Arbeitsspeicher dieser Seite.</p>
+			<img id="shot" class="shot" alt="Screenshot der Emulator-Ausgabe" />
+		</section>
+
+		<section class="stage" aria-label="Emulator">
+			<div class="screen-wrap"><div id="screen"></div></div>
+			<div id="statusLine" class="status-line">Bereit.</div>
+			<div class="metrics">
+				<div class="metric"><div class="k">Status</div><div class="v small" id="mState">gestoppt</div></div>
+				<div class="metric"><div class="k">Boot sichtbar</div><div class="v" id="mBoot">–</div></div>
+				<div class="metric"><div class="k">FPS (aktuell)</div><div class="v" id="mFps">–</div></div>
+				<div class="metric"><div class="k">FPS (Ø / min)</div><div class="v small" id="mFpsAvg">–</div></div>
+				<div class="metric"><div class="k">CPU-Last</div><div class="v" id="mCpu">–</div></div>
+				<div class="metric"><div class="k">Frames</div><div class="v" id="mFrames">0</div></div>
+				<div class="metric"><div class="k">Fehler</div><div class="v" id="mErrors">0</div></div>
+				<div class="metric"><div class="k">Laufzeit</div><div class="v" id="mUptime">0 s</div></div>
+			</div>
+			<details open>
+				<summary>Diagnose / aktive Konfiguration</summary>
+				<table class="diag"><tbody id="diag"></tbody></table>
+			</details>
+		</section>
+
+		<section class="panel" style="grid-column: 1 / -1" aria-label="Protokoll">
+			<h2>Protokoll</h2>
+			<pre class="log" id="log"></pre>
+		</section>
+	</main>
+</body>
+</html>

@@ -282,6 +282,10 @@ var SAEV_command = 0;
    Wird ausschliesslich von der Debug-Schnittstelle dieses Objekts gesetzt. */
 var SAED_debug_break = null;
 
+/* A500 Lab, Patch P4: ausstehende Snapshot-Anforderung. Die Aufnahme erfolgt
+   ausschliesslich in m68k.js an einer Bildgrenze, nie mitten in einem Aufruf. */
+var SAEV_snapshotRequest = null;
+
 /*---------------------------------*/
 /* global functions */
 
@@ -962,6 +966,82 @@ function ScriptedAmigaEmulator() {
 	this.keyPress = function(e, down) {
 		this.input.keyPress(e, down);
 		return SAEE_None;
+	};
+
+	/*---------------------------------*/
+	/* A500 Lab, Patch P4: vollstaendiger Maschinenzustand fuer Snapshots.
+	   Die Aufnahme laeuft nur zwischen zwei Bildern (m68k_cycle), wenn kein
+	   Diskettenzugriff und kein nicht abbildbares Ereignis aussteht. */
+
+	this.isSnapshotCapturing = function() {
+		return SAER.running && !SAER.paused && SAEV_command === 0 &&
+			SAEV_snapshotRequest === null && !(SAEV_spcflags & (SAEC_spcflag_BRK | SAEC_spcflag_MODE_CHANGE));
+	};
+	this.canRequestSnapshot = function() {
+		return SAER.running && !SAER.paused && SAEV_command === 0 && SAEV_snapshotRequest === null;
+	};
+	this.canCaptureSnapshot = function() {
+		return SAER.running && !SAER.paused && SAEV_command === 0 &&
+			this.disk.isSnapshotIdle() && this.events.isSnapshotEventIdle();
+	};
+	this.requestSnapshot = function(callback) {
+		if (!SAER.running || SAER.paused || SAEV_command !== 0) {
+			setTimeout(function() { callback(new Error("Der Emulator laeuft nicht.")); }, 0);
+			return;
+		}
+		SAEV_snapshotRequest = callback;
+	};
+	this.cancelSnapshot = function() {
+		SAEV_snapshotRequest = null;
+	};
+	this.takeSnapshotState = function() {
+		return {
+			format: 1,
+			profile: "a500-pal-68000-ocs-512k-512k",
+			spcflags: SAEV_spcflags,
+			m68k: this.m68k.getSnapshotState(),
+			cpu: this.cpu.getSnapshotState(),
+			memory: this.memory.getSnapshotState(),
+			custom: this.custom.getSnapshotState(),
+			copper: this.copper.getSnapshotState(),
+			blitter: this.blitter.getSnapshotState(),
+			events: this.events.getSnapshotState(),
+			playfield: this.playfield.getSnapshotState(),
+			cia: this.cia.getSnapshotState(),
+			audio: this.audio.getSnapshotState(),
+			disk: this.disk.getSnapshotState(),
+			input: this.input.getSnapshotState(),
+			serial: this.serial.getSnapshotState(),
+			rtc: this.rtc.getSnapshotState()
+		};
+	};
+	this.applySnapshotState = function(st) {
+		if (!st || st.format !== 1 || st.profile !== "a500-pal-68000-ocs-512k-512k")
+			throw new Error("Der Snapshot passt nicht zu dieser A500-Konfiguration.");
+		/* Reihenfolge: erst Zeitbasis und Speicher (Overlay kann PC normalisieren),
+		   dann Peripherie, zuletzt CPU-Register und CPU-Flags. */
+		this.events.setSnapshotState(st.events);
+		this.memory.setSnapshotState(st.memory);
+		this.custom.setSnapshotState(st.custom);
+		this.copper.setSnapshotState(st.copper);
+		this.blitter.setSnapshotState(st.blitter);
+		this.playfield.setSnapshotState(st.playfield);
+		this.audio.setSnapshotState(st.audio);
+		this.cia.setSnapshotState(st.cia);
+		this.rtc.setSnapshotState(st.rtc);
+		this.input.setSnapshotState(st.input);
+		this.serial.setSnapshotState(st.serial);
+		this.disk.setSnapshotState(st.disk);
+		this.m68k.setSnapshotState(st.m68k);
+		this.cpu.setSnapshotState(st.cpu);
+		SAEV_spcflags = st.spcflags | 0;
+		/* Der bereits geplante erste m68k_cycle-Tick findet die Pause vor und
+		   fuehrt keine einzige Instruktion aus. */
+		SAEV_command = SAEC_command_Pause;
+		SAEV_snapshotRequest = null;
+	};
+	this.getSnapshotStateSize = function(st) {
+		return (st && st.memory) ? (st.memory.chipSize + (st.memory.bogo ? st.memory.bogoSize : 0)) : 0;
 	};
 
 	/*---------------------------------*/

@@ -373,9 +373,14 @@ function A500Emulator() {
 	}
 
 	/* Startet den Emulator. Liefert SAEE_None oder einen SAEE_*-Code.
-	   Bei Audio-Fehlschlag des Worklets auf http(s) einmaliger Rueckfall auf ScriptProcessor. */
-	this.start = function() {
+	   Bei Audio-Fehlschlag des Worklets auf http(s) einmaliger Rueckfall auf ScriptProcessor.
+	   restoreState (optional) ist ein roher SAE-Zustand, der noch vor der ersten
+	   Instruktion in die frisch gestartete Instanz eingesetzt wird. */
+	var lastRestoreError = null;
+
+	function startInternal(restoreState) {
 		if (sae === null) return Promise.resolve(SAEE_Internal);
+		lastRestoreError = null;
 		return sae.start().then(function(err) {
 			if (err === SAEE_Audio_RequiresWebAudio && !audioApiExplicit && !audioFallbackUsed &&
 				currentAudioApi === SAEC_Config_Audio_API_AudioWorklet) {
@@ -384,18 +389,84 @@ function A500Emulator() {
 				cfg.audio.api = currentAudioApi;
 				return sae.start();
 			}
-			if (err !== SAEE_None) needsFreshInstance = true;
+			if (err !== SAEE_None) {
+				needsFreshInstance = true;
+				return err;
+			}
+			if (restoreState) {
+				try {
+					sae.applySnapshotState(restoreState);
+				} catch (e) {
+					lastRestoreError = e;
+					needsFreshInstance = true;
+					/* Der geplante erste Tick darf keine Instruktion mehr ausfuehren. */
+					try { sae.pause(true); } catch (e2) {}
+					return SAEE_Internal;
+				}
+			}
 			return err;
 		}).catch(function(e) {
 			var code = (e && typeof e.err === "number") ? e.err : SAEE_Internal;
 			needsFreshInstance = true;
+			if (restoreState) lastRestoreError = e;
 			emit("error", code, (e && e.message) ? e.message : String(e));
 			return code;
 		});
+	}
+
+	this.start = function() {
+		return startInternal(null);
+	};
+
+	/* Startet neu und setzt den Zustand ein. Vorher muss configure() mit den
+	   aufgeloesten Disketten laufen. */
+	this.startRestore = function(state) {
+		return startInternal(state);
+	};
+
+	/* Nimmt den Zustand an der naechsten Bildgrenze auf. */
+	var pendingCaptureReject = null;
+	function cancelPendingCapture(message) {
+		if (!pendingCaptureReject) return;
+		var reject = pendingCaptureReject;
+		pendingCaptureReject = null;
+		if (sae !== null) sae.cancelSnapshot();
+		reject(new Error(message || "Die Aufnahme wurde abgebrochen."));
+	}
+
+	this.captureState = function() {
+		return new Promise(function(resolve, reject) {
+			if (sae === null || !isRunning()) {
+				reject(new Error("Der Emulator läuft nicht."));
+				return;
+			}
+			if (!sae.canRequestSnapshot()) {
+				reject(new Error("Der Emulator ist angehalten. Bitte zuerst fortsetzen."));
+				return;
+			}
+			var done = false;
+			pendingCaptureReject = reject;
+			sae.requestSnapshot(function(err, state) {
+				if (done) return;
+				done = true;
+				pendingCaptureReject = null;
+				if (err) reject(err);
+				else resolve(state);
+			});
+		});
+	};
+
+	this.cancelCaptureState = function() {
+		if (sae !== null) sae.cancelSnapshot();
+	};
+
+	this.getLastRestoreError = function() {
+		return lastRestoreError;
 	};
 
 	this.stop = function() {
 		if (sae === null) return SAEE_NotRunning;
+		cancelPendingCapture("Der Emulator wurde gestoppt, bevor der Zustand aufgenommen war.");
 		var err = sae.stop();
 		/* Nach jedem Halt wird beim naechsten Start eine frische SAE-Instanz angelegt:
 		   das vermeidet Alt-Zustaende (Speicherbänke, ROM-Groessen, schneller Stop) und
@@ -407,11 +478,13 @@ function A500Emulator() {
 
 	this.reset = function(hard, keyboard) {
 		if (sae === null) return SAEE_NotRunning;
+		cancelPendingCapture("Der Emulator wurde zurückgesetzt, bevor der Zustand aufgenommen war.");
 		return sae.reset(!!hard, !!keyboard);
 	};
 
 	this.pause = function(p) {
 		if (sae === null) return SAEE_NotRunning;
+		if (p) cancelPendingCapture("Der Emulator wurde angehalten, bevor der Zustand aufgenommen war.");
 		return sae.pause(!!p);
 	};
 

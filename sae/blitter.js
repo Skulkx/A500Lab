@@ -3892,4 +3892,89 @@ function SAEO_Blitter() {
 		}
 		if (totald != 0) b.blitzero = 0;
 	}
+
+	/* A500 Lab, Patch P4: Blitter-Register und laufender Blit. */
+	this.getSnapshotState = function() {
+		var bi = {}, b;
+		for (b in blt_info) if (Object.prototype.hasOwnProperty.call(blt_info, b)) bi[b] = blt_info[b];
+		return {
+			scalars: {
+				bltcon0: bltcon0, bltcon1: bltcon1, bltapt: bltapt, bltbpt: bltbpt,
+				bltcpt: bltcpt, bltdpt: bltdpt, bltptx: bltptx,
+				bltptxpos: bltptxpos, bltptxc: bltptxc, blitter_nasty: blitter_nasty,
+				original_ch: original_ch, original_fill: original_fill, original_line: original_line,
+				blinea_shift: blinea_shift, blinea: blinea, blineb: blineb,
+				blitline: blitline, blitfc: blitfc, blitfill: blitfill, blitife: blitife,
+				blitsing: blitsing, blitdesc: blitdesc, blitline_started: blitline_started,
+				blitonedot: blitonedot, blitsign: blitsign, blitlinepixel: blitlinepixel,
+				blit_add: blit_add, blit_modadda: blit_modadda, blit_modaddb: blit_modaddb,
+				blit_modaddc: blit_modaddc, blit_modaddd: blit_modaddd, blit_ch: blit_ch,
+				blitter_dontdo: blitter_dontdo, blitter_delayed_debug: blitter_delayed_debug,
+				blit_cyclecounter: blit_cyclecounter, blit_waitcyclecounter: blit_waitcyclecounter,
+				blit_maxcyclecounter: blit_maxcyclecounter, blit_slowdown: blit_slowdown,
+				blit_totalcyclecounter: blit_totalcyclecounter, blit_startcycles: blit_startcycles,
+				blit_misscyclecounter: blit_misscyclecounter, blit_firstline_cycles: blit_firstline_cycles,
+				blit_first_cycle: blit_first_cycle, blit_last_cycle: blit_last_cycle,
+				blit_dmacount: blit_dmacount, blit_dmacount2: blit_dmacount2,
+				blit_linecycles: blit_linecycles, blit_extracycles: blit_extracycles, blit_nod: blit_nod,
+				blit_diag_type: blit_diag_type, blit_frozen: blit_frozen, blit_faulty: blit_faulty,
+				blit_final: blit_final, blt_delayed_irq: blt_delayed_irq,
+				ddat1: ddat1, ddat2: ddat2, ddat1use: ddat1use, ddat2use: ddat2use,
+				preva: preva, prevb: prevb, last_blitter_hpos: last_blitter_hpos,
+				blitter_cyclecounter: blitter_cyclecounter,
+				blitter_hcounter1: blitter_hcounter1, blitter_hcounter2: blitter_hcounter2,
+				blitter_vcounter1: blitter_vcounter1, blitter_vcounter2: blitter_vcounter2,
+				blitter_stuck: blitter_stuck, oddfstrt: oddfstrt, oddfstop: oddfstop,
+				ototal: ototal, ofree: ofree, slow: slow, freezes: freezes,
+				warned1: warned1, warned2: warned2
+			},
+			info: bi,
+			bltstate: SAEV_Blitter_bltstate, interrupt: SAEV_Blitter_interrupt,
+			dangerous: SAEV_Blitter_dangerous,
+			blit_ptr: blit_ptr.val,
+			blit_diag: blit_diag ? Array.prototype.slice.call(blit_diag) : null,
+			diag_type_saved: original_fill
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || !st.scalars || !st.info) throw new Error("Blitter-Zustand im Snapshot fehlt.");
+		var s = st.scalars, b;
+		bltcon0 = s.bltcon0; bltcon1 = s.bltcon1; bltapt = s.bltapt; bltbpt = s.bltbpt;
+		bltcpt = s.bltcpt; bltdpt = s.bltdpt; bltptx = s.bltptx;
+		bltptxpos = s.bltptxpos; bltptxc = s.bltptxc; blitter_nasty = s.blitter_nasty;
+		original_ch = s.original_ch; original_fill = s.original_fill; original_line = s.original_line;
+		blinea_shift = s.blinea_shift; blinea = s.blinea; blineb = s.blineb;
+		blitline = s.blitline; blitfc = s.blitfc; blitfill = s.blitfill; blitife = s.blitife;
+		blitsing = s.blitsing; blitdesc = s.blitdesc; blitline_started = s.blitline_started;
+		blitonedot = s.blitonedot; blitsign = s.blitsign; blitlinepixel = s.blitlinepixel;
+		blit_add = s.blit_add; blit_modadda = s.blit_modadda; blit_modaddb = s.blit_modaddb;
+		blit_modaddc = s.blit_modaddc; blit_modaddd = s.blit_modaddd; blit_ch = s.blit_ch;
+		blitter_dontdo = s.blitter_dontdo; blitter_delayed_debug = s.blitter_delayed_debug;
+		blit_cyclecounter = s.blit_cyclecounter; blit_waitcyclecounter = s.blit_waitcyclecounter;
+		blit_maxcyclecounter = s.blit_maxcyclecounter; blit_slowdown = s.blit_slowdown;
+		blit_totalcyclecounter = s.blit_totalcyclecounter; blit_startcycles = s.blit_startcycles;
+		blit_misscyclecounter = s.blit_misscyclecounter; blit_firstline_cycles = s.blit_firstline_cycles;
+		blit_first_cycle = s.blit_first_cycle; blit_last_cycle = s.blit_last_cycle;
+		blit_dmacount = s.blit_dmacount; blit_dmacount2 = s.blit_dmacount2;
+		blit_linecycles = s.blit_linecycles; blit_extracycles = s.blit_extracycles; blit_nod = s.blit_nod;
+		blit_diag_type = s.blit_diag_type; blit_frozen = s.blit_frozen; blit_faulty = s.blit_faulty;
+		blit_final = s.blit_final; blt_delayed_irq = s.blt_delayed_irq;
+		ddat1 = s.ddat1; ddat2 = s.ddat2; ddat1use = s.ddat1use; ddat2use = s.ddat2use;
+		preva = s.preva; prevb = s.prevb; last_blitter_hpos = s.last_blitter_hpos;
+		blitter_cyclecounter = s.blitter_cyclecounter;
+		blitter_hcounter1 = s.blitter_hcounter1; blitter_hcounter2 = s.blitter_hcounter2;
+		blitter_vcounter1 = s.blitter_vcounter1; blitter_vcounter2 = s.blitter_vcounter2;
+		blitter_stuck = s.blitter_stuck; oddfstrt = s.oddfstrt; oddfstop = s.oddfstop;
+		ototal = s.ototal; ofree = s.ofree; slow = s.slow; freezes = s.freezes;
+		warned1 = s.warned1; warned2 = s.warned2;
+		for (b in blt_info) {
+			if (Object.prototype.hasOwnProperty.call(blt_info, b) && Object.prototype.hasOwnProperty.call(st.info, b))
+				blt_info[b] = st.info[b];
+		}
+		SAEV_Blitter_bltstate = st.bltstate;
+		SAEV_Blitter_interrupt = !!st.interrupt;
+		SAEV_Blitter_dangerous = !!st.dangerous;
+		blit_ptr.val = st.blit_ptr;
+		blit_diag = st.blit_diag ? st.blit_diag.slice() : null;
+	};
 }

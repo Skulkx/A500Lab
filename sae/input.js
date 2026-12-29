@@ -1166,6 +1166,20 @@ function SAEO_Keyboard() {
 	this.keyPress = function(e, down) {
 		newHandleKey(e, down);
 	};
+
+	/* A500 Lab, Patch P4: Tastaturpuffer; gedrueckte Host-Tasten werden nicht uebernommen. */
+	this.getSnapshotState = function() {
+		return {
+			state: state, code: code, first: first, last: last, capsLock: capsLock,
+			keyBuf: Array.prototype.slice.call(keyBuf)
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || st.keyBuf.length !== KEYBUFSIZE) throw new Error("Tastaturzustand im Snapshot ist ungueltig.");
+		state = st.state; code = st.code; first = st.first; last = st.last; capsLock = !!st.capsLock;
+		for (var i = 0; i < KEYBUFSIZE; i++) keyBuf[i] = st.keyBuf[i];
+		pressed = {};
+	};
 }
 
 function SAEO_Input() {
@@ -2100,5 +2114,59 @@ function SAEO_Input() {
 
 		//SAER.dongle.joytest(v); /* empty */
 		//SAEF_log("Input.JOYTEST() %04x", v);
+	};
+
+	/* A500 Lab, Patch P4: Eingabezustand der emulierten Ports. */
+	function snapCopy2(a) { return [a[0].slice(), a[1].slice()]; }
+	this.getSnapshotState = function() {
+		return {
+			mouse_x: mouse_x.slice(), mouse_y: mouse_y.slice(),
+			mouse_frame_x: mouse_frame_x.slice(), mouse_frame_y: mouse_frame_y.slice(),
+			mouse_delta: mouse_delta.map(function(v) { return v.slice(); }),
+			mouse_deltanoreset: mouse_deltanoreset.map(function(v) { return v.slice(); }),
+			joybutton: joybutton.slice(), joydir: joydir.slice(),
+			joydirpot: joydirpot.map(function(v) { return v.slice(); }),
+			oleft: oleft.slice(), oright: oright.slice(), otop: otop.slice(), obot: obot.slice(),
+			horizclear: horizclear.slice(), vertclear: vertclear.slice(),
+			potgo_value: potgo_value, pot_cap: snapCopy2(pot_cap), pot_dat: snapCopy2(pot_dat),
+			pot_dat_act: snapCopy2(pot_dat_act),
+			input_vpos: input_vpos, input_frame: input_frame,
+			queue: input_queue ? input_queue.map(function(q) {
+				return { port: q.port, id: q.id, arg1: q.arg1, arg2: q.arg2, linecnt: q.linecnt, nextlinecnt: q.nextlinecnt };
+			}) : null,
+			keyboard: this.keyboard.getSnapshotState()
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || !st.keyboard) throw new Error("Eingabezustand im Snapshot fehlt.");
+		var i, j;
+		for (i = 0; i < 4; i++) {
+			mouse_x[i] = st.mouse_x[i] || 0; mouse_y[i] = st.mouse_y[i] || 0;
+			mouse_frame_x[i] = st.mouse_frame_x[i] || 0; mouse_frame_y[i] = st.mouse_frame_y[i] || 0;
+			joybutton[i] = st.joybutton[i] || 0; joydir[i] = st.joydir[i] || 0;
+			oleft[i] = st.oleft[i] || 0; oright[i] = st.oright[i] || 0;
+			otop[i] = st.otop[i] || 0; obot[i] = st.obot[i] || 0;
+			horizclear[i] = !!st.horizclear[i]; vertclear[i] = !!st.vertclear[i];
+			for (j = 0; j < 4; j++) {
+				mouse_delta[i][j] = st.mouse_delta[i][j] || 0;
+				mouse_deltanoreset[i][j] = st.mouse_deltanoreset[i][j] || 0;
+			}
+		}
+		for (i = 0; i < 4; i++) for (j = 0; j < 2; j++) joydirpot[i][j] = st.joydirpot[i][j] || 0;
+		for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) {
+			pot_cap[i][j] = st.pot_cap[i][j] || 0;
+			pot_dat[i][j] = st.pot_dat[i][j] || 0;
+			pot_dat_act[i][j] = st.pot_dat_act[i][j] || 0;
+		}
+		potgo_value = st.potgo_value; input_vpos = st.input_vpos; input_frame = st.input_frame;
+		if (input_queue && st.queue) {
+			for (i = 0; i < input_queue.length; i++) {
+				var q = st.queue[i], dst = input_queue[i];
+				if (!q) { dst.linecnt = dst.nextlinecnt = -1; continue; }
+				dst.port = q.port; dst.id = q.id; dst.arg1 = q.arg1; dst.arg2 = q.arg2;
+				dst.linecnt = q.linecnt; dst.nextlinecnt = q.nextlinecnt;
+			}
+		}
+		this.keyboard.setSnapshotState(st.keyboard);
 	};
 }

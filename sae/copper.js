@@ -643,4 +643,30 @@ function SAEO_Copper() {
 	this.COPCON = function(a) {
 		copcon = a;
 	}
+
+	/* A500 Lab, Patch P4: Copper-Zustand fuer Snapshots. */
+	this.getSnapshotState = function() {
+		var c = {};
+		for (var k in cop_state) if (Object.prototype.hasOwnProperty.call(cop_state, k)) c[k] = cop_state[k];
+		return {
+			state: c,
+			cop1lc: cop1lc, cop2lc: cop2lc, copcon: copcon,
+			access: SAEV_Copper_access,
+			last_hpos: SAEV_Copper_last_hpos,
+			enabled_thisline: SAEV_Copper_enabled_thisline
+		};
+	};
+	this.setSnapshotState = function(st) {
+		if (!st || !st.state) throw new Error("Copper-Zustand im Snapshot fehlt.");
+		for (var k in cop_state) {
+			if (Object.prototype.hasOwnProperty.call(cop_state, k) && Object.prototype.hasOwnProperty.call(st.state, k))
+				cop_state[k] = st.state[k];
+		}
+		cop1lc = st.cop1lc >>> 0;
+		cop2lc = st.cop2lc >>> 0;
+		copcon = st.copcon & 0xffff;
+		SAEV_Copper_access = !!st.access;
+		SAEV_Copper_last_hpos = st.last_hpos | 0;
+		SAEV_Copper_enabled_thisline = st.enabled_thisline | 0;
+	};
 }

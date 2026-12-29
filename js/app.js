@@ -13,6 +13,7 @@
 	"use strict";
 
 	var ADF_SIZE = 901120;
+	var MONITOR_LOOKS = ["standard", "beige", "anthracite", "grey"];
 	var AUTOSAVE_DELAY = 700;      /* ms nach dem ersten Schreibzugriff */
 	var SAFETY_INTERVAL = 1500;    /* ms: regelmaessige Kontrolle auf ungespeicherte Aenderungen */
 	var PERSIST_DELAY = 150;       /* ms: Einstellungen entprellen */
@@ -34,6 +35,10 @@
 		storageReady: false,
 		storageAvailable: false,
 		storageError: null,
+		restoreFailed: false,
+		snapshots: [],          /* Metadaten der drei Snapshot-Slots (ohne Daten) */
+		snapshotBusy: false,
+		snapshotAction: "",
 		library: [],            /* Metadaten der ADF-Bibliothek (IndexedDB) */
 		settings: {
 			muted: false,
@@ -44,6 +49,10 @@
 				port1: "joyemu-arrows",
 				gamepad0: 0,
 				gamepad1: 0
+			},
+			monitor: {
+				look: "standard",       /* standard | beige | anthracite | grey */
+				fullscreenCase: false   /* im Vollbild das gewählte Gehäuse zeigen */
 			},
 			crt: {
 				enabled: true,
@@ -191,9 +200,11 @@
 	}
 
 	function refreshUI() {
+		if (window.A500Monitor && A500Monitor.applyMonitor) A500Monitor.applyMonitor(state.settings.monitor);
 		if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
 		if (window.A500Sound) A500Sound.configure(state.settings.soundFx, state.settings.muted);
 		if (window.A500Controls) A500Controls.refresh();
+		if (window.A500SnapshotsUI) A500SnapshotsUI.refresh();
 	}
 
 	function log(msg, level) {
@@ -293,6 +304,10 @@
 					state.settings.input[k] = patch.input[k];
 			}
 		}
+		if (patch.monitor) {
+			if (MONITOR_LOOKS.indexOf(patch.monitor.look) >= 0) state.settings.monitor.look = patch.monitor.look;
+			if (typeof patch.monitor.fullscreenCase === "boolean") state.settings.monitor.fullscreenCase = patch.monitor.fullscreenCase;
+		}
 		if (patch.crt) {
 			for (var c in patch.crt) {
 				if (Object.prototype.hasOwnProperty.call(patch.crt, c) && typeof patch.crt[c] === "boolean")
@@ -329,6 +344,10 @@
 			drives: {
 				df0: state.drives[0] && state.drives[0].libraryId ? state.drives[0].libraryId : null,
 				df1: state.drives[1] && state.drives[1].libraryId ? state.drives[1].libraryId : null
+			},
+			monitor: {
+				look: state.settings.monitor.look,
+				fullscreenCase: !!state.settings.monitor.fullscreenCase
 			},
 			crt: {
 				enabled: state.settings.crt.enabled !== false,
@@ -370,6 +389,10 @@
 				var n = parseInt(saved.input[k], 10);
 				if (!isNaN(n) && n >= 0 && n <= 15) s.input[k] = n;
 			});
+		}
+		if (saved.monitor && typeof saved.monitor === "object") {
+			if (MONITOR_LOOKS.indexOf(saved.monitor.look) >= 0) s.monitor.look = saved.monitor.look;
+			if (typeof saved.monitor.fullscreenCase === "boolean") s.monitor.fullscreenCase = saved.monitor.fullscreenCase;
 		}
 		if (saved.crt && typeof saved.crt === "object") {
 			["enabled", "scanlines", "glow", "vignette", "flicker"].forEach(function(k) {
@@ -583,8 +606,11 @@
 	/*---------------------------------------------------------------*/
 	/* Steuerung */
 
-	function start() {
-		if (!(state.phase === "stopped" || state.phase === "error")) return;
+	/* Gemeinsamer Start fuer frischen Start und Snapshot-Wiederherstellung.
+	   restoreState ist null oder der rohe SAE-Zustand, der vor der ersten
+	   Instruktion eingesetzt wird. */
+	function runStart(restoreState) {
+		if (!(state.phase === "stopped" || state.phase === "error")) return Promise.resolve();
 		clearError();
 
 		/* Laufwerksgeraeusche: AudioContext aus der Nutzeraktion (Start-Klick) heraus
@@ -598,7 +624,7 @@
 		var inp = state.settings.input;
 		if (inp.port0 === "joy" && inp.port1 === "joy" && Number(inp.gamepad0) === Number(inp.gamepad1)) {
 			showError("Dasselbe Gamepad kann nicht gleichzeitig an Port 1 und Port 2 verwendet werden. Bitte zwei verschiedene Joysticks auswählen oder einen Port auf Tastatur-Joystick stellen.");
-			return;
+			return Promise.resolve();
 		}
 
 		/* AROS braucht zusaetzlich das Extended-ROM; vorab pruefen, damit SAE gar nicht
@@ -606,7 +632,7 @@
 		if (state.rom.mode === "custom" && /aros/i.test(state.rom.name) && !state.rom.ext) {
 			showError("Für das AROS-ROM wird zusätzlich das Extended-ROM benötigt (aros-amiga-m68k-ext.bin). Bitte im Reiter „Hardware“ unter „Kickstart-ROM“ auswählen.");
 			setPhase("error");
-			return;
+			return Promise.resolve();
 		}
 
 		setPhase("starting", "Startet …");
@@ -617,7 +643,7 @@
 		} catch (e) {
 			showError("Der Emulator konnte nicht konfiguriert werden: " + (e && e.message ? e.message : e));
 			setPhase("error");
-			return;
+			return Promise.resolve();
 		}
 		/* Breakpoints der Seitensitzung vor dem ersten Emulationsschritt an SAE übergeben. */
 		if (window.A500Debugger && A500Debugger.onBeforeStart) A500Debugger.onBeforeStart();
@@ -625,12 +651,25 @@
 		state.configDirty = false;
 		refreshUI();
 
-		emu.start().then(function(err) {
+		var starter = restoreState ? emu.startRestore(restoreState) : emu.start();
+		return starter.then(function(err) {
+			var restoreError = restoreState ? emu.getLastRestoreError() : null;
+			if (restoreError) {
+				showError("Der Snapshot konnte nicht angewendet werden: " + ((restoreError && restoreError.message) || restoreError));
+				state.restoreFailed = true;
+				setPhase("error");
+				try { emu.stop(); } catch (e) {}
+				return;
+			}
 			if (err !== SAEE_None) {
 				showError(a500FehlerText(err));
 				setPhase("error");
 			}
 		});
+	}
+
+	function start() {
+		return runStart(null);
 	}
 
 	function stop() {
@@ -693,8 +732,9 @@
 		persistSettingsSoon();
 	}
 
-	/* Vollbild ueber die Fullscreen-API auf die Bildschirmflaeche (#crt-bezel):
-	   Canvas, CRT-Ebenen und Pause-/Idle-Overlays sind darin enthalten. */
+	/* Vollbild ueber die Fullscreen-API auf dem aeusseren Rahmen (#crt):
+	   Canvas, CRT-Ebenen und Pause-/Idle-Overlays sind darin enthalten.
+	   Ob zusaetzlich das Gehaeuse erscheint, steuert A500Monitor. */
 	function toggleFullscreen() {
 		if (!runningish()) return;
 		if (state.fullscreen || A500Monitor.isFullscreen()) {
@@ -795,6 +835,8 @@
 			return adoptLegacyBundled();
 		}).then(function(list) {
 			state.library = list || state.library;
+			return ensureLibraryHashes();
+		}).then(function() {
 			renderLibrary();
 		}).catch(function(err) {
 			log("Bibliothek konnte nicht gelesen werden: " + ((err && err.message) || err), "warn");
@@ -894,6 +936,7 @@
 				data: A500Storage.toBytes(rec.data),
 				size: rec.size,
 				crc32: rec.crc32 >>> 0,
+				sha256: rec.sha256 || "",
 				libraryId: rec.id,
 				bundledKey: rec.bundledKey || null
 			};
@@ -1045,7 +1088,9 @@
 					});
 				}
 				if (isOldBundled(meta.crc32)) {
-					return A500Storage.updateDiskData(meta.id, bytes.slice(0), embeddedCrc).then(function() {
+					return A500Hash.sha256(bytes).then(function(sha) {
+						return A500Storage.updateDiskData(meta.id, bytes.slice(0), embeddedCrc, sha);
+					}).then(function() {
 						return mountFromLibrary(unit, meta.id, { quiet: true });
 					}).then(function(ok) {
 						refreshLibrary();
@@ -1091,7 +1136,9 @@
 			}
 		}
 		persistSettingsSoon();
-		return A500Storage.updateDiskData(meta.id, info.bytes.slice(0), info.crc32).then(function() {
+		return A500Hash.sha256(info.bytes).then(function(sha) {
+			return A500Storage.updateDiskData(meta.id, info.bytes.slice(0), info.crc32, sha);
+		}).then(function() {
 			log("Bibliothek: „" + info.name + "“ auf den mitgelieferten Originalstand zurückgesetzt", "info");
 			return refreshLibrary();
 		}).then(function() {
@@ -1127,19 +1174,22 @@
 	}
 
 	/* Holt den aktuellen Inhalt (inkl. Schreibzugriffe) aus SAE und legt ihn in der
-	   Bibliothek ab. synchron: getDisk/markDiskSaved; die IndexedDB-Ablage laeuft danach. */
+	   Bibliothek ab. synchron: getDisk/markDiskSaved; Hashing und IndexedDB laufen danach. */
 	function saveDrive(unit, reason) {
 		var disk = state.drives[unit];
 		if (!disk) return false;
 		var modified = runningish() && emu.isDiskModified(unit);
 		if (!modified && !disk.dirty) return false;
 
+		var oldData = disk.data;
+		var oldSha = disk.sha256 || "";
 		if (modified) {
 			var current = emu.getDisk(unit);
 			if (current && current.data) {
 				disk.data = current.data;
 				disk.size = current.data.length;
 				disk.crc32 = crc32(current.data);
+				disk.sha256 = "";
 			}
 			emu.markDiskSaved(unit);
 		}
@@ -1152,31 +1202,39 @@
 			renderDrive(unit);
 			var dataCopy = disk.data;
 			var crc = disk.crc32;
-			var p;
-			if (disk.libraryId) {
-				p = A500Storage.updateDiskData(disk.libraryId, dataCopy, crc);
-			} else {
-				p = A500Storage.addDisk({ name: disk.name, data: dataCopy, crc32: crc, bundledKey: disk.bundledKey || null }).then(function(rec) {
+			var newShaPromise = A500Hash.sha256(dataCopy);
+			var p = newShaPromise.then(function(newSha) {
+				disk.sha256 = newSha;
+				if (disk.libraryId) {
+					/* updateDiskData sichert die alte Fassung in diskVersions, bevor
+					   der Bibliothekseintrag ueberschrieben wird, sofern ein Snapshot
+					   sie referenziert. */
+					return A500Storage.updateDiskData(disk.libraryId, dataCopy, crc, newSha);
+				}
+				return A500Storage.addDisk({
+					name: disk.name, data: dataCopy, crc32: crc, sha256: newSha,
+					bundledKey: disk.bundledKey || null
+				}).then(function(rec) {
 					disk.libraryId = rec.id;
 					return rec;
 				});
-			}
+			});
 			p.then(function() {
 				disk.pendingSaves = Math.max(0, (disk.pendingSaves || 1) - 1);
 				disk.savedAt = Date.now();
 				renderDrive(unit);
 				refreshLibrary();
-				log("DF" + unit + ": „" + disk.name + "“ in Bibliothek gespeichert" + (reason ? " (" + reason + ")" : ""), "ok");
+				log("DF" + unit + ": " + disk.name + " in Bibliothek gespeichert" + (reason ? " (" + reason + ")" : ""), "ok");
 				persistSettingsSoon();
 			}).catch(function(err) {
 				disk.pendingSaves = Math.max(0, (disk.pendingSaves || 1) - 1);
 				disk.dirty = true;
 				renderDrive(unit);
-				showError("Die Diskette „" + disk.name + "“ konnte nicht in der Bibliothek gespeichert werden: " + ((err && err.message) || err));
+				showError("Die Diskette " + disk.name + " konnte nicht in der Bibliothek gespeichert werden: " + ((err && err.message) || err));
 			});
 		} else {
 			renderDrive(unit);
-			log("DF" + unit + ": „" + disk.name + "“ geändert – IndexedDB nicht verfügbar, nur im Arbeitsspeicher", "warn");
+			log("DF" + unit + ": " + disk.name + " ge�ndert - IndexedDB nicht verf�gbar, nur im Arbeitsspeicher", "warn");
 		}
 		return true;
 	}
@@ -1298,6 +1356,443 @@
 		});
 	}
 
+	/*---------------------------------------------------------------*/
+	/* Snapshots: Maschinenzustand plus Diskette nur als SHA-256-Verweis.
+	   Disketteninhalte werden weder in Slots noch in Dateien geschrieben. */
+
+	function snapshotNotifyUI() {
+		if (window.A500SnapshotsUI && A500SnapshotsUI.refresh) A500SnapshotsUI.refresh();
+	}
+
+	function snapshotFormatTime(ts) {
+		try { return new Date(ts).toLocaleString("de-DE"); } catch (e) { return ""; }
+	}
+
+	function snapshotFileName(ts) {
+		var d = new Date(ts || Date.now());
+		function p2(n) { return (n < 10 ? "0" : "") + n; }
+		return "A500-Snapshot-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" +
+			p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + ".a500snap";
+	}
+
+	function snapshotUsesHash(sha256) {
+		if (!sha256) return false;
+		for (var i = 0; i < state.snapshots.length; i++) {
+			var refs = state.snapshots[i].refs || [];
+			if (refs.indexOf(sha256) >= 0) return true;
+		}
+		return false;
+	}
+
+	/* Bestehende Bibliotheksdisketten bekommen einmalig ihre SHA-256-Kennung.
+	   Ohne sie koennte ein Snapshot eine Fassung nicht eindeutig referenzieren. */
+	var hashLibraryJob = Promise.resolve();
+	function ensureLibraryHashes() {
+		if (!state.storageAvailable || !state.storageReady) return hashLibraryJob;
+		hashLibraryJob = hashLibraryJob.then(function() {
+			var pending = state.library.filter(function(m) { return m && !m.sha256; });
+			var chain = Promise.resolve();
+			pending.forEach(function(meta) {
+				chain = chain.then(function() {
+					return A500Storage.getDisk(meta.id).then(function(rec) {
+						if (!rec) return;
+						return A500Hash.sha256(rec.data).then(function(sha) {
+							meta.sha256 = sha;
+							return A500Storage.setDiskSha(rec.id, sha);
+						});
+					});
+				});
+			});
+			return chain;
+		}).catch(function(e) {
+			log("SHA-256 der Bibliotheksdisketten konnte nicht vollständig gebildet werden: " + ((e && e.message) || e), "warn");
+		});
+		return hashLibraryJob;
+	}
+
+	function getWorkingDiskCopy(unit) {
+		var d = state.drives[unit];
+		if (!d || !d.data) return null;
+		var cur = null;
+		if (runningish() && emu.isRunning()) cur = emu.getDisk(unit);
+		var data = (cur && cur.data ? cur.data : A500Storage.toBytes(d.data)).slice();
+		return { unit: unit, name: (cur && cur.name) || d.name || ("df" + unit + ".adf"), data: data, size: data.length };
+	}
+
+	function hashDiskCopies(copies) {
+		return Promise.all(copies.map(function(c) {
+			return A500Hash.sha256(c.data).then(function(sha) {
+				return { unit: c.unit, name: c.name, data: c.data, size: c.size, sha256: sha };
+			});
+		}));
+	}
+
+	function romIdentity() {
+		var r = state.rom;
+		if (!r) return Promise.reject(new Error("Kein ROM ausgewählt."));
+		var main;
+		if (r.mode === "embedded" && typeof ROM_KICKSLOP !== "undefined" && ROM_KICKSLOP.sha256) main = Promise.resolve(ROM_KICKSLOP.sha256);
+		else if (r.mode === "aros" && r.sha256) main = Promise.resolve(r.sha256);
+		else if (r.sha256) main = Promise.resolve(r.sha256);
+		else if (r.data) main = A500Hash.sha256(r.data).then(function(sha) { r.sha256 = sha; return sha; });
+		else main = Promise.reject(new Error("Das aktive ROM hat keine Kennung."));
+		var ext = null;
+		if (r.ext && r.ext.data) {
+			ext = (r.ext.sha256 ? Promise.resolve(r.ext.sha256) : A500Hash.sha256(r.ext.data).then(function(sha) { r.ext.sha256 = sha; return sha; }))
+				.then(function(sha) { return { name: r.ext.name, size: r.ext.size, sha256: sha }; });
+		}
+		return Promise.all([main, ext]).then(function(a) {
+			return { name: romDisplayName(), mode: r.mode, size: r.size, sha256: a[0], ext: a[1] || null };
+		});
+	}
+
+	/* Aufnahme: zuerst der synchron kopierte Maschinenzustand an der Bildgrenze,
+	   unmittelbar danach die Arbeitskopien der eingelegten Disketten. */
+	function captureSnapshotData() {
+		if (state.phase !== "running" || !emu.isRunning()) {
+			return Promise.reject(new Error("Speichern ist nur bei laufendem Emulator möglich. Bitte zuerst fortsetzen (Strg+P)."));
+		}
+		return emu.captureState().then(function(rawState) {
+			var copies = [];
+			for (var u = 0; u < 2; u++) {
+				var c = getWorkingDiskCopy(u);
+				if (c) copies.push(c);
+			}
+			return hashDiskCopies(copies).then(function(disks) {
+				return romIdentity().then(function(rom) {
+					var now = Date.now();
+					var meta = {
+						createdAt: now,
+						label: "Snapshot vom " + snapshotFormatTime(now),
+						profile: rawState.profile,
+						rom: rom,
+						disks: disks.map(function(d) { return { unit: d.unit, name: d.name, size: d.size, sha256: d.sha256 }; }),
+						floppyTurbo: !!(emu.getConfig() && emu.getConfig().floppy.speed === SAEC_Config_Floppy_Speed_Turbo)
+					};
+					return { state: rawState, meta: meta, disks: disks };
+				});
+			});
+		});
+	}
+
+	/* Jede Disk-Version existiert hoechstens einmal. Ist die Arbeitskopie bereits
+	   aktuelle Bibliotheksfassung, wird nichts zusaetzlich gespeichert. */
+	function ensureSnapshotDiskVersions(snap) {
+		if (!state.storageAvailable || !state.storageReady) return Promise.resolve();
+		var chain = Promise.resolve();
+		snap.disks.forEach(function(d) {
+			chain = chain.then(function() {
+				return A500Storage.findDiskContent(d.sha256, d.size).then(function(found) {
+					if (found) return;
+					return A500Storage.ensureDiskVersion(d.sha256, d.data, d.size);
+				});
+			});
+		});
+		return chain;
+	}
+
+	function gcSnapshotVersions() {
+		if (!state.storageAvailable || !state.storageReady) return Promise.resolve(0);
+		var keep = {};
+		state.snapshots.forEach(function(s) { (s.refs || []).forEach(function(h) { if (h) keep[h] = true; }); });
+		state.library.forEach(function(m) { if (m && m.sha256) keep[m.sha256] = true; });
+		return A500Storage.gcDiskVersions(Object.keys(keep)).catch(function(e) {
+			log("Alte Disk-Versionen konnten nicht aufgeräumt werden: " + ((e && e.message) || e), "warn");
+			return 0;
+		});
+	}
+
+	function refreshSnapshots() {
+		if (!state.storageAvailable || !state.storageReady) {
+			state.snapshots = [];
+			snapshotNotifyUI();
+			return Promise.resolve();
+		}
+		return A500Storage.listSnapshots().then(function(list) {
+			state.snapshots = list || [];
+			snapshotNotifyUI();
+		}).catch(function(e) {
+			log("Snapshots konnten nicht gelesen werden: " + ((e && e.message) || e), "warn");
+			snapshotNotifyUI();
+		});
+	}
+
+	function setSnapshotBusy(busy, action) {
+		state.snapshotBusy = busy;
+		state.snapshotAction = busy ? (action || "") : "";
+		snapshotNotifyUI();
+	}
+
+	function withSnapshotBusy(action, fn) {
+		if (state.snapshotBusy) return Promise.reject(new Error("Es läuft bereits eine Snapshot-Aktion."));
+		setSnapshotBusy(true, action);
+		return Promise.resolve().then(fn).then(function(res) {
+			setSnapshotBusy(false, "");
+			return res;
+		}, function(err) {
+			setSnapshotBusy(false, "");
+			throw err;
+		});
+	}
+
+	function snapshotFailure(err) {
+		var msg = (err && err.message) ? err.message : String(err);
+		showError("Snapshot: " + msg);
+		log("Snapshot fehlgeschlagen: " + msg, "error");
+		return false;
+	}
+
+	function currentDiskCopyBySha(ref) {
+		var chain = Promise.resolve(null);
+		for (var u = 0; u < 2; u++) {
+			(function(unit) {
+				chain = chain.then(function(found) {
+					if (found) return found;
+					var c = getWorkingDiskCopy(unit);
+					if (!c || c.size !== ref.size) return null;
+					return A500Hash.sha256(c.data).then(function(sha) {
+						return sha === ref.sha256 ? { data: c.data, name: c.name } : null;
+					});
+				});
+			})(u);
+		}
+		return chain;
+	}
+
+	function findSnapshotDisk(ref) {
+		if (!ref || !ref.sha256) return Promise.reject(new Error("Der Snapshot enthält einen ungültigen Diskettenverweis."));
+		var viaStore = (state.storageAvailable && state.storageReady)
+			? A500Storage.findDiskContent(ref.sha256, ref.size).catch(function() { return null; })
+			: Promise.resolve(null);
+		return viaStore.then(function(found) {
+			if (found) return { data: found.data, name: ref.name };
+			return currentDiskCopyBySha(ref).then(function(cur) {
+				if (cur) return cur;
+				return { missing: true };
+			});
+		});
+	}
+
+	function resolveSnapshotDisks(meta) {
+		var refs = meta.disks || [];
+		return Promise.all(refs.map(function(ref) {
+			return findSnapshotDisk(ref).then(function(found) {
+				return { ref: ref, found: found };
+			});
+		})).then(function(results) {
+			var resolved = [null, null], missing = [];
+			results.forEach(function(r) {
+				if (r.found && r.found.missing) missing.push(r.ref);
+				else if (r.ref.unit === 0 || r.ref.unit === 1) resolved[r.ref.unit] = { ref: r.ref, data: r.found.data };
+			});
+			if (missing.length) {
+				var lines = missing.map(function(m) { return "DF" + m.unit + ": " + m.name + " (SHA-256 " + A500Hash.short(m.sha256) + "…)"; });
+				var err = new Error("Folgende Disketten fehlen in der Bibliothek oder passen nicht: " + lines.join("; ") +
+					". Der Snapshot ist ungültig und wurde nicht geladen.");
+				err.missing = missing;
+				throw err;
+			}
+			return resolved;
+		});
+	}
+
+	function verifySnapshotRom(rom) {
+		return romIdentity().then(function(cur) {
+			var same = rom && cur.sha256 === rom.sha256 &&
+				!!cur.ext === !!rom.ext &&
+				(!cur.ext || (cur.ext.sha256 === rom.ext.sha256 && cur.ext.size === rom.ext.size));
+			if (!same) {
+				var need = rom ? (rom.name || ("ROM " + A500Hash.short(rom.sha256))) : "ein anderes ROM";
+				throw new Error("Der Snapshot benötigt " + need + ", aktiv ist " + cur.name + ". Bitte das passende ROM wählen und erneut laden.");
+			}
+		});
+	}
+
+	function waitForPhase(pred, timeoutMs) {
+		return new Promise(function(resolve) {
+			var start = Date.now();
+			(function poll() {
+				if (pred()) { resolve(true); return; }
+				if (Date.now() - start >= timeoutMs) { resolve(false); return; }
+				setTimeout(poll, 25);
+			})();
+		});
+	}
+
+	function stopForSnapshotLoad() {
+		if (!runningish()) return Promise.resolve(true);
+		var wait = waitForPhase(function() { return state.phase === "stopped" || state.phase === "error"; }, 5000);
+		stop();
+		return wait;
+	}
+
+	function applySnapshotRuntime(decoded, resolved) {
+		var meta = decoded.meta;
+		return stopForSnapshotLoad().then(function() {
+			if (runningish()) throw new Error("Der laufende Emulator konnte nicht angehalten werden.");
+			for (var u = 0; u < 2; u++) {
+				var item = resolved[u];
+				if (!item) {
+					state.drives[u] = null;
+					renderDrive(u);
+					continue;
+				}
+				var data = item.data;
+				state.drives[u] = {
+					name: item.ref.name,
+					data: data,
+					size: data.length,
+					crc32: crc32(data),
+					sha256: item.ref.sha256 || "",
+					libraryId: null,
+					bundledKey: null,
+					dirty: false,
+					pendingSaves: 0,
+					savedAt: null
+				};
+				renderDrive(u);
+			}
+			state.floppyTurbo = !!meta.floppyTurbo;
+			state.restoreFailed = false;
+			refreshUI();
+			return runStart(decoded.state);
+		}).then(function() {
+			return waitForPhase(function() {
+				return state.phase === "paused" || state.phase === "error" || state.phase === "stopped";
+			}, 2500);
+		}).then(function() {
+			if (state.phase !== "paused" || !state.paused) {
+				if (!state.restoreFailed) {
+					showError("Der wiederhergestellte Zustand konnte nicht angehalten werden.");
+				}
+				return false;
+			}
+			persistSettingsSoon();
+			return true;
+		});
+	}
+
+	function loadSnapshotBytes(bytes, source) {
+		var decoded;
+		try {
+			decoded = A500SnapshotCodec.decode(bytes);
+		} catch (e) {
+			return Promise.reject(e);
+		}
+		return verifySnapshotRom(decoded.meta.rom).then(function() {
+			return resolveSnapshotDisks(decoded.meta);
+		}).then(function(resolved) {
+			return applySnapshotRuntime(decoded, resolved);
+		}).then(function(ok) {
+			if (ok) {
+				var used = (decoded.meta.disks || []).map(function(d) { return d.name; }).join(", ");
+				log("Snapshot geladen (" + source + "): " + decoded.meta.label + (used ? " · Disketten: " + used : " · ohne Diskette") +
+					". Emulator angehalten; mit Weiter fortsetzen.", "ok");
+			}
+			return ok;
+		});
+	}
+
+	function saveSnapshotSlot(slot) {
+		return withSnapshotBusy("Snapshot wird in Slot " + slot + " gespeichert .", function() {
+			if (!state.storageAvailable || !state.storageReady) {
+				throw new Error("IndexedDB ist nicht verfügbar. Die drei Slots stehen nicht zur Verfügung; bitte den Snapshot als Datei speichern.");
+			}
+			return captureSnapshotData().then(function(snap) {
+				return ensureSnapshotDiskVersions(snap).then(function() {
+					var bytes = A500SnapshotCodec.encode(snap.meta, snap.state);
+					var rec = {
+						savedAt: snap.meta.createdAt,
+						label: snap.meta.label,
+						profile: snap.meta.profile,
+						rom: snap.meta.rom,
+						disks: snap.meta.disks,
+						refs: snap.meta.disks.map(function(d) { return d.sha256; }),
+						data: bytes
+					};
+					return A500Storage.saveSnapshot(slot, rec);
+				}).then(function() {
+					return refreshSnapshots();
+				}).then(function() {
+					return gcSnapshotVersions();
+				}).then(function() { return snap; });
+			}).then(function(snap) {
+				notify("A500-Zustand in Slot " + slot + " gespeichert (" + snap.meta.label + ").");
+				log("Snapshot in Slot " + slot + " gespeichert: " + snap.meta.label +
+					(snap.meta.disks.length ? " · Diskettenverweise: " + snap.meta.disks.map(function(d) { return d.name; }).join(", ") : " · ohne Diskette"), "ok");
+				return true;
+			});
+		}).catch(snapshotFailure);
+	}
+
+	function deleteSnapshotSlot(slot) {
+		return withSnapshotBusy("Snapshot in Slot " + slot + " wird gelöscht .", function() {
+			if (!state.storageAvailable || !state.storageReady) throw new Error("IndexedDB ist nicht verfügbar.");
+			return A500Storage.deleteSnapshot(slot).then(function() {
+				return refreshSnapshots();
+			}).then(function() {
+				return gcSnapshotVersions();
+			}).then(function() {
+				notify("Snapshot in Slot " + slot + " gelöscht.");
+				return true;
+			});
+		}).catch(snapshotFailure);
+	}
+
+	function loadSnapshotSlot(slot) {
+		return withSnapshotBusy("Snapshot aus Slot " + slot + " wird geladen .", function() {
+			if (!state.storageAvailable || !state.storageReady) throw new Error("IndexedDB ist nicht verfügbar.");
+			return A500Storage.getSnapshot(slot).then(function(rec) {
+				if (!rec) throw new Error("Slot " + slot + " ist leer.");
+				return loadSnapshotBytes(rec.data, "Slot " + slot);
+			}).then(function(ok) {
+				if (ok) {
+					notify("Snapshot aus Slot " + slot + " geladen. Der Emulator ist angehalten; mit „Weiter“ fortsetzen.");
+					return true;
+				}
+				return false;
+			});
+		}).catch(snapshotFailure);
+	}
+
+	function exportSnapshotFile() {
+		return withSnapshotBusy("Snapshot wird aufgenommen .", function() {
+			return captureSnapshotData().then(function(snap) {
+				var bytes = A500SnapshotCodec.encode(snap.meta, snap.state);
+				var prep;
+				if (state.storageAvailable && state.storageReady) {
+					prep = ensureSnapshotDiskVersions(snap).catch(function(e) {
+						log("Disk-Versionen konnten nicht zusätzlich lokal gesichert werden: " + ((e && e.message) || e), "warn");
+					});
+				} else prep = Promise.resolve();
+				return prep.then(function() {
+					var name = snapshotFileName(snap.meta.createdAt);
+					downloadBytes(name, bytes);
+					log("Snapshot als Datei exportiert: " + name + " (" + formatBytes(bytes.length) + " Bytes, ohne Disketteninhalte).", "ok");
+					notify("Snapshot als Datei exportiert. Die Datei enthält keine Disketten; zum Laden müssen die passenden Disketten in der Bibliothek liegen.");
+					return true;
+				});
+			});
+		}).catch(snapshotFailure);
+	}
+
+	function importSnapshotFile(file) {
+		if (!file) return Promise.resolve(false);
+		return withSnapshotBusy("Snapshot-Datei wird geladen .", function() {
+			return new Promise(function(resolve, reject) {
+				readFileBytes(file, function(err, bytes) { if (err) reject(err); else resolve(bytes); });
+			}).then(function(bytes) {
+				return loadSnapshotBytes(bytes, "Datei " + (file.name || ""));
+			}).then(function(ok) {
+				if (ok) {
+					notify("Snapshot-Datei geladen. Der Emulator ist angehalten; mit „Weiter“ fortsetzen.");
+					return true;
+				}
+				return false;
+			});
+		}).catch(snapshotFailure);
+	}
+
 	function loadPersistedState() {
 		var savedSettings = null;
 		return A500Storage.getSetting("settings", null).then(function(saved) {
@@ -1312,6 +1807,7 @@
 					log("Eigenes Kickstart-ROM aus lokaler Ablage geladen: „" + state.rom.name + "“", "info");
 			}
 			A500Controls.renderSettings(state.settings);
+			if (window.A500Monitor && A500Monitor.applyMonitor) A500Monitor.applyMonitor(state.settings.monitor);
 			if (window.A500Monitor && A500Monitor.applyCrt) A500Monitor.applyCrt(state.settings.crt);
 			renderRomUI();
 			var mounts = [];
@@ -1335,6 +1831,7 @@
 				renderLibrary();
 				renderDrive(0);
 				renderDrive(1);
+				refreshSnapshots();
 				log("IndexedDB nicht verfügbar" + (res.error ? ": " + res.error : "") +
 					" – Bibliothek und Einstellungen bleiben nur für diese Sitzung.", "warn");
 				return;
@@ -1345,6 +1842,8 @@
 			return loadPersistedState().then(function() {
 				state.storageReady = true;
 				return refreshLibrary();
+			}).then(function() {
+				return refreshSnapshots();
 			}).then(function() {
 				renderDrive(0);
 				renderDrive(1);
@@ -1358,6 +1857,7 @@
 			renderLibrary();
 			renderDrive(0);
 			renderDrive(1);
+			refreshSnapshots();
 			log("IndexedDB-Fehler: " + state.storageError + " – Betrieb ohne dauerhafte Bibliothek.", "warn");
 		});
 	}
@@ -1504,6 +2004,12 @@
 		clearRomExt: clearRomExt,
 		persistRom: persistRom,
 		renderRomUI: renderRomUI,
+		snapshotSaveSlot: saveSnapshotSlot,
+		snapshotLoadSlot: loadSnapshotSlot,
+		snapshotDeleteSlot: deleteSnapshotSlot,
+		snapshotExportFile: exportSnapshotFile,
+		snapshotImportFile: importSnapshotFile,
+		snapshotRefresh: refreshSnapshots,
 		notify: notify,
 		showError: showError,
 		clearError: clearError,
@@ -1594,6 +2100,7 @@
 		A500Board.init(app);
 		app.onTabShown = function(name) {
 			if (name === "debugger" && window.A500Debugger) A500Debugger.refresh();
+			if (name === "snapshots" && window.A500SnapshotsUI) A500SnapshotsUI.refresh();
 		};
 		bindRomUi();
 		bindEmulatorEvents();
@@ -1603,6 +2110,7 @@
 		A500Drives.init(app);
 		if (window.A500GreaseUI) A500GreaseUI.init(app);
 		A500Library.init(app);
+		if (window.A500SnapshotsUI) A500SnapshotsUI.init(app);
 		A500Controls.renderSettings(state.settings);
 		renderRomUI();
 
