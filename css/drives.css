@@ -442,6 +442,82 @@
 		0 1px 0 var(--drive-key-edge);
 }
 
+/*--------------------------------------------------------------- M3U-Diskettenwechsel */
+
+#panel-drives .drive-card[data-unit] .drive-playlist {
+	margin-top: 6px;
+	padding: 6px 8px 7px;
+	border: 1px solid var(--drive-readout-border);
+	border-radius: var(--drive-readout-radius);
+	background: var(--drive-readout-bg);
+	box-shadow:
+		inset 0 2px 4px rgba(0, 0, 0, 0.55),
+		0 1px 0 var(--drive-key-highlight);
+	color: var(--drive-readout-ink);
+}
+#panel-drives .drive-card[data-unit] .drive-playlist[hidden] { display: none; }
+#panel-drives .drive-card[data-unit] .drive-playlist-title {
+	margin-bottom: 5px;
+	overflow: hidden;
+	font-family: var(--mono);
+	font-size: 10px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--drive-readout-muted);
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row select {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 3px 5px;
+	border: 1px solid var(--drive-key-edge);
+	border-radius: var(--drive-key-radius);
+	background: var(--drive-readout-bg);
+	color: var(--drive-readout-ink);
+	font-family: var(--mono);
+	font-size: 10.5px;
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row select:focus-visible {
+	outline: 2px solid var(--drive-focus);
+	outline-offset: 1px;
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row select:disabled { opacity: 0.55; }
+#panel-drives .drive-card[data-unit] .drive-playlist-row .btn {
+	flex: none;
+	padding: 3px 7px;
+	border: 1px solid var(--drive-key-edge);
+	border-radius: var(--drive-key-radius);
+	background: var(--drive-key-bg);
+	color: var(--drive-key-text);
+	font-size: 10.5px;
+	font-weight: 600;
+	line-height: 1.2;
+	box-shadow:
+		inset 0 1px 0 var(--drive-key-highlight),
+		0 2px 0 var(--drive-key-edge);
+	transition: background 0.1s, border-color 0.1s, color 0.1s, transform 0.06s;
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row .btn:hover:not(:disabled) {
+	border-color: var(--drive-key-accent);
+	background: var(--drive-key-hover-bg);
+	color: var(--drive-key-hover-text);
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row .btn:active:not(:disabled) {
+	transform: translateY(1px);
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row .btn:focus-visible {
+	outline: 2px solid var(--drive-focus);
+	outline-offset: 2px;
+}
+#panel-drives .drive-card[data-unit] .drive-playlist-row .btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
 #panel-drives .drive-card[data-unit] .drive-drop {
 	border-radius: var(--drive-radius);
 	background: rgba(8, 10, 12, 0.84);
@@ -594,4 +670,5 @@
 	#panel-drives .drive-card[data-unit] .drive-empty-mark,
 	#panel-drives .drive-card[data-unit] .drive-disk,
 	#panel-drives .drive-card[data-unit] .drive-actions .btn { transition: none; }
+	#panel-drives .drive-card[data-unit] .drive-playlist-row .btn { transition: none; }
 }

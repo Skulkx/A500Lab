@@ -22,6 +22,8 @@
 !disks/eddy.adf
 !disks/uedit.adf
 !disks/protracker23f.adf
+# ProTracker-2.3F-Zusatzdiskette "Examples" (eigenes Demo-MOD GPL-2.0-or-later + PD-MODs)
+!disks/protracker-examples.adf
 *.adz
 *.ADZ
 *.dms

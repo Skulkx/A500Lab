@@ -13,7 +13,8 @@ externen Schriften, keine Telemetrie, kein `fetch()` für lokale Dateien.
 
 - **A500 im Browser:** SAE-Kern mit eingebettetem KickSlopStart-ROM (kein
   originales Kickstart nötig), 68000, OCS, PAL, 512 KiB Chip- + 512 KiB Slow-RAM.
-- **DF0/DF1:** ADF und ZIP-Archive per Dateiauswahl oder Drag & Drop,
+- **DF0/DF1:** ADF und ZIP-Archive sowie M3U-Listen für Mehrdisketten-Spiele
+  (z. B. aus EmulationStation) per Dateiauswahl oder Drag & Drop,
   Hot-Swap, ADF-Bibliothek in IndexedDB, Export, Autosave. Die Laufwerke sind
   als breite, flache 3,5-Zoll-Fronten im Monitor-Look mit Diskettenschlitz
   gezeichnet; eingelegte Disketten stecken fast vollständig darin.
@@ -79,7 +80,27 @@ Tests gebraucht, nicht zum Betrieb.
     Enthält ein Archiv mehrere ADFs, wird die erste geladen und ein Hinweis
     nennt die Anzahl. ZIP64, verschlüsselte Archive und andere
     Kompressionsmethoden werden mit verständlicher Meldung abgelehnt; die ADF
-    landet wie gewohnt in der Bibliothek.
+    landet wie gewohnt in der Bibliothek. Enthält das ZIP zusätzlich eine
+    M3U-Liste, werden die darin genannten ADFs in Listenreihenfolge als
+    Mehrdisketten-Satz geladen.
+  - **M3U-Listen (Mehrdisketten-Spiele, z. B. aus EmulationStation):**
+    Eine `.m3u`/`.m3u8`-Datei nennt einen Eintrag pro Zeile (Kommentare mit
+    `#`, Leerzeilen und `#EXTM3U`/`#EXTINF` werden ignoriert, Pfade relativ
+    zur Liste oder Unterordner). Als Einträge dürfen ADF-Dateien oder
+    ZIP-Archive mit je einer ADF stehen (auch wenn die Liste `.adf` nennt und
+    die Dateien als `.zip` vorliegen oder umgekehrt). Weil der Browser nicht
+    selbstständig Nachbardateien öffnen darf, gibt es drei Wege: M3U und
+    Disketten (ADF/ZIP) gemeinsam über „ADF/ZIP/M3U laden …“ auswählen, den
+    Ordner mit M3U und Disketten auf ein Laufwerk ziehen oder ein ZIP-Archiv
+    mit M3U und ADFs/ZIPs laden (auch verschachtelte ZIPs mit je einer ADF).
+    Fehlt eine genannte Datei, nennt eine Meldung die fehlenden Einträge.
+    Nach dem Laden erscheint im Laufwerk eine Umschaltleiste („◀“ / Auswahl /
+    „▶“) für die Disketten des Satzes; der Wechsel funktioniert auch im
+    laufenden Betrieb (z. B. wenn das Spiel „Diskette 2“ verlangt). Alle
+    Disketten landen in der Bibliothek und werden dort als ein M3U-Satz mit
+    gemeinsamer „→ DF0/DF1“- und Löschen-Aktion angezeigt; der zuletzt aktive
+    Stand wird beim nächsten Laden wiederhergestellt. Pro Eintrag wird derzeit
+    ADF (901.120 Bytes) bzw. ein ZIP mit einer solchen ADF unterstützt.
 - **Schnellsteuerung** unter dem Monitor: Pause/Weiter, Ton stumm/an,
   Vollbild, Monitor, Laufwerk-Sounds. **Pause/Weiter** geht per Knopf oder
   Tastenkombination **Strg+P** (verhindert den Druckdialog des Browsers und
@@ -238,12 +259,20 @@ Tests gebraucht, nicht zum Betrieb.
   `diskfont.library` startet und auf `graphics.library/OpenFont("topaz.font", 8)`
   zurückfällt; Details stehen in `licenses/Uedit-PublicDomain.txt`, in
   `THIRD-PARTY.md` und in `README.A500LAB` auf der Diskette.
-- **ProTracker 2.3F (mitgeliefert):** Die Karte "ProTracker 2.3F" startet den
-  klassischen 4-Kanal-MOD-Tracker von Olav Sørensen (BSD-3-Clause) mit
-  Pattern- und Sample-Editor, Disk-Op und Quadrascope. Es sind keine Samples
-  oder Demo-MODs vorbelegt; MOD-Dateien werden im Disk-Op-Bildschirm von
-  Diskette oder aus der Bibliothek geladen. Lizenztext:
-  `licenses/ProTracker-BSD-3-Clause.txt`.
+- **ProTracker 2.3F (mitgeliefert):** Die Karte "ProTracker 2.3F" bündelt die
+  startbare Programmdiskette und die Zusatzdiskette **Examples** als zwei
+  Zeilen. Gestartet wird der klassische 4-Kanal-MOD-Tracker von Olav Sørensen
+  (BSD-3-Clause) mit Pattern- und Sample-Editor, Disk-Op und Quadrascope von
+  der Programmdiskette in DF0; dort sind keine Samples oder Demo-MODs
+  vorbelegt. Die Diskette **Examples** (Volume `Examples`, in DF1 einlegen)
+  enthält das eigene Demo-MOD `mod.a500lab_demo` („A500 Lab Demo“,
+  GPL-2.0-or-later, mit sieben beschrifteten Samples) sowie fünf unveränderte
+  Public-Domain-MODs von Boris M. Lorenz (`mod.revelate!`,
+  `mod.steinbert_alein`, `mod.trancedance_true`, `mod.weissbrot_blues`,
+  `mod.barnards_star`) mit den Original-Readmes. Im Disk-Op-Bildschirm von
+  ProTracker `DF1` wählen und eine MOD-Datei laden. Lizenztexte:
+  `licenses/ProTracker-BSD-3-Clause.txt` und
+  `licenses/ProTracker-Examples.txt`.
 - **Eigenes Laufwerk (Greaseweazle):** Im Reiter „Laufwerke“ lässt sich ein
   echtes 3,5-Zoll-DD-Laufwerk am Greaseweazle-Adapter per Web-Serial-API
   anbinden (Chrome, Edge, Firefox; `file://`, `http://127.0.0.1` oder https).
@@ -343,6 +372,17 @@ Tests gebraucht, nicht zum Betrieb.
 - **Serielle Konsole:** KickSlopStart schreibt im Normalbetrieb nichts auf die
   serielle Schnittstelle; die Konsole zeigt Ausgaben von Software, die
   `serial.device` verwendet.
+- **M3U-Listen:** M3U wird als reine Textliste gelesen (ein Eintrag pro Zeile,
+  `#`-Kommentare, relative Pfade inkl. Unterordner/`..`, absolute Pfade über
+  den Dateinamen). Einträge dürfen ADF-Dateien oder ZIP-Archive mit je einer
+  ADF sein; nennt die Liste `.adf` und vorhanden ist nur die gleichnamige
+  `.zip` (oder umgekehrt), wird passend zugeordnet. Ein automatischer
+  Diskettenwechsel anhand der Amiga-Laufwerksanforderung ist nicht möglich; der
+  Wechsel erfolgt über die Umschaltleiste im Laufwerk. Werden nur einzelne
+  Dateien ausgewählt, müssen M3U und alle referenzierten ADFs/ZIPs gemeinsam
+  markiert werden (oder den Ordner bzw. ein ZIP mit M3U und ADFs/ZIPs
+  verwenden). Nicht unterstützte Formate wie ADZ/DMS werden mit einer Meldung
+  abgelehnt.
 - **ZIP-Archive:** Deflate-komprimierte ZIPs brauchen die Browser-API
   `DecompressionStream` (in Chrome, Edge und Firefox vorhanden). Nur
   unverschlüsselte ZIPs mit „gespeichert“ oder „Deflate“ werden unterstützt.
@@ -418,7 +458,8 @@ js/emulator.js           einzige Schicht, die SAE anspricht
 js/storage.js            IndexedDB: ADF-Bibliothek, Einstellungen, eigenes ROM
 js/sha256.js             SHA-256 (WebCrypto mit JS-Rueckfall) fuer Disketten-/ROM-Kennungen
 js/snapshots.js          Snapshot-Dateiformat (.a500snap): Kopf, Pruefsumme, Binaerbloecke
-js/zip.js                ZIP-Leser für ADF-Disketten in ZIP-Archiven
+js/zip.js                ZIP-Leser für ADF-Disketten und M3U-Sätze in ZIP-Archiven
+js/m3u.js                M3U-Parser und Pfadzuordnung für Mehrdisketten-Spiele
 js/serial-bridge.js      Host-COM-Port-Brücke (Web-Serial-API)
 js/greaseweazle.js       Eigenes Laufwerk: Greaseweazle-Protokoll, Flux-PLL, AmigaDOS-MFM-Codec
 js/hardware-sound.js     Laufwerksgeräusche: Zustandsautomat + WebAudio-Wiedergabe

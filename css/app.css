@@ -626,6 +626,35 @@ select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 	background: rgba(255, 180, 84, 0.08);
 }
 .lib-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.lib-playlist-disks {
+	list-style: none;
+	margin: 8px 0 0;
+	padding: 6px 8px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.025);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.lib-playlist-disk {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--mono);
+	font-size: 10.5px;
+	color: var(--dim);
+}
+.lib-playlist-index { flex: none; width: 2.2em; color: var(--amber); }
+.lib-playlist-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--text, #e8edf2);
+}
+.lib-playlist-disk .badge { flex: none; }
 .btn-danger:hover:not(:disabled) { border-color: var(--red); color: #ffd9d5; }
 .notice-warn { margin-bottom: 12px; }
 #panel-library .hint { margin-top: 10px; }

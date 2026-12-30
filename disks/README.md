@@ -1,12 +1,15 @@
 # Mitgelieferte Disketten
 
-Im Repository liegen genau elf erlaubte ADFs: sieben AMOS-Professional-2.0-Disketten
-(MIT), `hexlab.adf` (eigene Software, GPL-2.0-or-later) sowie `eddy.adf`
-(Freeware), `uedit.adf` (Public Domain) und `protracker23f.adf` (BSD-3-Clause).
+Im Repository liegen genau zwölf erlaubte ADFs: sieben AMOS-Professional-2.0-Disketten
+(MIT), `hexlab.adf` (eigene Software, GPL-2.0-or-later), `eddy.adf`
+(Freeware), `uedit.adf` (Public Domain), `protracker23f.adf` (BSD-3-Clause)
+sowie `protracker-examples.adf` (eigenes Demo-MOD unter GPL-2.0-or-later und
+fünf Public-Domain-MODs von Boris M. Lorenz).
 Die AMOS-Disketten
 werden in der Bibliothek von A500 Lab unter einer gemeinsamen Karte
-„AMOS Professional 2.0“ mit einer Zeile pro Diskette dargestellt; HexLab hat
-eine eigene Karte. Alle sind mit Badge „Mitgeliefert“ vertreten, nicht löschbar
+„AMOS Professional 2.0“ mit einer Zeile pro Diskette dargestellt; ProTracker
+2.3F bildet mit seiner Zusatzdiskette „Examples“ eine gemeinsame Karte, HexLab
+hat eine eigene Karte. Alle sind mit Badge „Mitgeliefert“ vertreten, nicht löschbar
 und über „Auf Original zurücksetzen“ wiederherstellbar. Weitere gebündelte
 Titel werden nach demselben Muster ergänzt (Disk-JS, Eintrag in
 `js/bundled.js`, Lizenz/Hash in `THIRD-PARTY.md`, Positivliste in
@@ -96,10 +99,10 @@ Hinweise zu den Inhalten:
 
 Die Disketten werden als Base64 in `js/disk-amospro.js` sowie
 `js/disk-amospro-*.js` eingebettet, damit A500 Lab auch per `file://` offline
-funktioniert. Zusammen mit `hexlab.adf`, `eddy.adf`, `uedit.adf` und
-`protracker23f.adf` sind sie die einzigen erlaubten ADFs im
-Repository; alle anderen ADFs bleiben per `.gitignore` und CI-Prüfung
-ausgeschlossen.
+funktioniert. Zusammen mit `hexlab.adf`, `eddy.adf`, `uedit.adf`,
+`protracker23f.adf` und `protracker-examples.adf` sind sie die einzigen
+erlaubten ADFs im Repository; alle anderen ADFs bleiben per `.gitignore` und
+CI-Prüfung ausgeschlossen.
 
 ## `eddy.adf` - Eddy 1.01 (Freeware)
 
@@ -138,7 +141,31 @@ ausgeschlossen.
   Samples oder Demo-MODs.
 - SHA-256: `989e4230dcf2138d8ade482b343ee7f09e7a149b8ab5610e50a4027bf5b25a8d`
 
-Neu bauen (Eddy, Uedit, ProTracker 2.3F):
+## `protracker-examples.adf` - ProTracker 2.3F Examples (Demo + Public Domain)
+
+- Eigene Zusatzdiskette zur ProTracker-2.3F-Diskette, in der Bibliothek unter
+  derselben Karte „ProTracker 2.3F“ als Zeile **Examples** geführt. Volume
+  `Examples`; zum Laden ProTracker von DF0 starten, Examples in DF1 einlegen
+  und im Disk-Op-Bildschirm `DF1` wählen.
+- Enthält das eigene Demo-MOD `mod.a500lab_demo` („A500 Lab Demo“,
+  GPL-2.0-or-later, 19.552 Bytes, 4 Kanäle, 7 beschriftete Samples, 8 Patterns,
+  ca. 77 s), deterministisch erzeugt von `make_demo_mod()` in
+  `tools/build-bundled-adf.py`; keine fremden Samples oder Melodien.
+- Enthält fünf unveränderte Public-Domain-MODs von Boris M. Lorenz
+  („Phat-n-Phunky“) aus Aminet `mods/sets/retro05.lha`, `retro07.lha` und
+  `retro08.lha`: `mod.revelate!`, `mod.steinbert_alein`,
+  `mod.trancedance_true`, `mod.weissbrot_blues`, `mod.barnards_star`.
+  Lizenz laut `distrib.readme` der Pakete: rein PUBLIC DOMAIN, Änderungen an
+  Arrangement/Samples nur mit Nennung des Urhebers, kommerzielle Nutzung
+  ausgeschlossen. Die Dateien bleiben unverändert; Urheber wird auf der
+  Diskette genannt. Original-Readmes liegen als `Retro05.readme`,
+  `Retro07.readme`, `Retro08.readme` bei.
+- Weitere Dateien: `README.A500LAB`, `LICENSE.TXT` (entspricht
+  `licenses/ProTracker-Examples.txt`), `LICENSE.GPL` (GPL-2.0-Wortlaut für
+  das Demo-MOD). Nicht startbar (Daten-Diskette ohne `S/startup-sequence`).
+- SHA-256: `68cf67c05e6907dc10a3be20bacd73ba8e615cac173d2fb31bebfab770a5745f`
+
+Neu bauen (Eddy, Uedit, ProTracker 2.3F, ProTracker Examples):
 `python tools/build-bundled-adf.py --title all` (lädt die Quellen mit
 SHA-256-Prüfung in einen Temp-Cache, braucht `amitools` und `7z`; schreibt
 ADFs und JS-Einbettungen neu), danach `python tools/verify-embedded.py`. Nur

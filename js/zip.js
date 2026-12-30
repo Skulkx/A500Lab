@@ -15,7 +15,10 @@
 | Kompressionsmethoden werden mit einer verstaendlichen Meldung abgelehnt.
 | Gesucht wird die erste ADF-Datei (.adf, bevorzugt 901.120 Bytes); gibt es
 | keine .adf mit passender Groesse, wird ein Eintrag mit genau 901.120 Bytes
-| verwendet. Es wird kein Code Dritter verwendet.
+| verwendet. Enthaelt das Archiv eine M3U/M3U8-Liste, werden die darin
+| genannten ADFs in Listenreihenfolge entpackt (extractPlaylist); ein Eintrag
+| darf dabei auch ein verschachteltes ZIP mit einer ADF sein.
+| Es wird kein Code Dritter verwendet.
 -------------------------------------------------------------------------*/
 
 var A500Zip = (function() {
@@ -188,6 +191,73 @@ var A500Zip = (function() {
 		});
 	}
 
+	function pickM3u(entries) {
+		var files = entries.filter(function(e) { return !ignoreEntry(e); });
+		for (var i = 0; i < files.length; i++)
+			if (/\.m3u8?$/i.test(files[i].name)) return files[i];
+		return null;
+	}
+
+	/* Sucht eine M3U-Liste im Archiv und entpackt die dort genannten ADFs.
+	   Liefert Promise<null> (keine M3U vorhanden) oder
+	   Promise<{ m3uName, m3uPath, disks: [{ name, path, data }] }>. */
+	function extractPlaylist(bytes) {
+		return new Promise(function(resolve, reject) {
+			var entries;
+			try {
+				entries = readEntries(bytes);
+			} catch (e) { reject(e); return; }
+			var m3uEntry = pickM3u(entries);
+			if (!m3uEntry) { resolve(null); return; }
+			var m3uName = basename(m3uEntry.name);
+			extractEntry(bytes, m3uEntry).then(function(m3uBytes) {
+				var text = A500M3u.decode(m3uBytes);
+				var lines = A500M3u.parse(text);
+				if (!lines.length) {
+					reject(new Error("Die M3U-Liste „" + m3uName + "“ enthält keine Einträge."));
+					return;
+				}
+				var files = entries.filter(function(e) {
+					return !ignoreEntry(e) && e !== m3uEntry;
+				}).map(function(e) {
+					return { path: e.name, entry: e };
+				});
+				var resolved = A500M3u.resolve(m3uEntry.name, lines, files);
+				if (resolved.missing.length) {
+					reject(new Error("Die M3U-Liste „" + m3uName + "“ verweist auf Dateien, die im ZIP fehlen: " +
+						resolved.missing.join(", ") + "."));
+					return;
+				}
+				var disks = [];
+				var chain = Promise.resolve();
+				resolved.matched.forEach(function(m) {
+					chain = chain.then(function() {
+						var entry = m.file.entry;
+						var diskName = basename(m.file.path);
+						return extractEntry(bytes, entry).then(function(data) {
+							if (looksLikeZip(diskName, data)) {
+								return extractAdf(data).then(function(inner) {
+									disks.push({ name: inner.adfName, path: m.file.path, data: inner.data });
+								}, function(e) {
+									throw new Error("„" + diskName + "“ im ZIP: " + ((e && e.message) || e));
+								});
+							}
+							if (data.length !== ADF_SIZE) {
+								throw new Error("„" + diskName + "“ im ZIP ist keine gültige ADF-Diskette (erwartet " +
+									ADF_SIZE.toLocaleString("de-DE") + " Bytes, erhalten " +
+									(data.length || 0).toLocaleString("de-DE") + ").");
+							}
+							disks.push({ name: diskName, path: m.file.path, data: data });
+						});
+					});
+				});
+				return chain.then(function() {
+					resolve({ m3uName: m3uName, m3uPath: m3uEntry.name, disks: disks });
+				});
+			}, reject).catch(reject);
+		});
+	}
+
 	/* Liefert Promise<{ adfName, data: Uint8Array, adfCount }>.
 	   adfCount = Anzahl der .adf-Einträge im Archiv (zur Hinweisanzeige). */
 	function extractAdf(bytes) {
@@ -209,6 +279,7 @@ var A500Zip = (function() {
 
 	return {
 		looksLikeZip: looksLikeZip,
-		extractAdf: extractAdf
+		extractAdf: extractAdf,
+		extractPlaylist: extractPlaylist
 	};
 })();

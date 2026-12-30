@@ -66,10 +66,12 @@
 	<script src="js/disk-eddy.js"></script>
 	<script src="js/disk-uedit.js"></script>
 	<script src="js/disk-protracker23f.js"></script>
+	<script src="js/disk-protracker-examples.js"></script>
 	<script src="js/bundled.js"></script>
 	<script src="js/emulator.js"></script>
 	<script src="js/storage.js"></script>
 	<script src="js/snapshots.js"></script>
+	<script src="js/m3u.js"></script>
 	<script src="js/zip.js"></script>
 	<script src="js/serial-bridge.js"></script>
 	<script src="js/greaseweazle.js"></script>
@@ -280,15 +282,23 @@
 					<div class="drive-meta" id="drive-0-meta">&nbsp;</div>
 					<div class="drive-track" id="drive-0-track">Spur: – · Seite: – · Leerlauf</div>
 					<div class="drive-status" id="drive-0-status" aria-live="polite"></div>
+					<div class="drive-playlist" id="drive-0-playlist" hidden>
+						<div class="drive-playlist-title" id="drive-0-playlist-title"></div>
+						<div class="drive-playlist-row">
+							<button type="button" class="btn btn-small" id="drive-0-playlist-prev" title="Vorherige Diskette der M3U-Liste einlegen" aria-label="Vorherige Diskette">◀</button>
+							<select id="drive-0-playlist-select" aria-label="Diskette aus der M3U-Liste wählen"></select>
+							<button type="button" class="btn btn-small" id="drive-0-playlist-next" title="Nächste Diskette der M3U-Liste einlegen" aria-label="Nächste Diskette">▶</button>
+						</div>
+					</div>
 					<div class="drive-actions">
 						<label class="btn btn-small file-button">
-							<input type="file" id="drive-0-file" accept=".adf,.ADF,.zip,.ZIP" />
-							ADF/ZIP laden …
+							<input type="file" id="drive-0-file" accept=".adf,.ADF,.zip,.ZIP,.m3u,.M3U,.m3u8,.M3U8" multiple />
+							ADF/ZIP/M3U laden …
 						</label>
 						<button type="button" class="btn btn-small" id="drive-0-eject" disabled>Auswerfen</button>
 						<button type="button" class="btn btn-small" id="drive-0-export" disabled title="Aktuellen Inhalt der Diskette als ADF herunterladen">Export</button>
 					</div>
-					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
+					<div class="drive-drop" aria-hidden="true">ADF/ZIP/M3U hier ablegen</div>
 				</div>
 
 				<div class="drive-card" id="drive-1" data-unit="1">
@@ -319,18 +329,26 @@
 					<div class="drive-meta" id="drive-1-meta">&nbsp;</div>
 					<div class="drive-track" id="drive-1-track">Spur: – · Seite: – · Leerlauf</div>
 					<div class="drive-status" id="drive-1-status" aria-live="polite"></div>
+					<div class="drive-playlist" id="drive-1-playlist" hidden>
+						<div class="drive-playlist-title" id="drive-1-playlist-title"></div>
+						<div class="drive-playlist-row">
+							<button type="button" class="btn btn-small" id="drive-1-playlist-prev" title="Vorherige Diskette der M3U-Liste einlegen" aria-label="Vorherige Diskette">◀</button>
+							<select id="drive-1-playlist-select" aria-label="Diskette aus der M3U-Liste wählen"></select>
+							<button type="button" class="btn btn-small" id="drive-1-playlist-next" title="Nächste Diskette der M3U-Liste einlegen" aria-label="Nächste Diskette">▶</button>
+						</div>
+					</div>
 					<div class="drive-actions">
 						<label class="btn btn-small file-button">
-							<input type="file" id="drive-1-file" accept=".adf,.ADF,.zip,.ZIP" />
-							ADF/ZIP laden …
+							<input type="file" id="drive-1-file" accept=".adf,.ADF,.zip,.ZIP,.m3u,.M3U,.m3u8,.M3U8" multiple />
+							ADF/ZIP/M3U laden …
 						</label>
 						<button type="button" class="btn btn-small" id="drive-1-eject" disabled>Auswerfen</button>
 						<button type="button" class="btn btn-small" id="drive-1-export" disabled title="Aktuellen Inhalt der Diskette als ADF herunterladen">Export</button>
 					</div>
-					<div class="drive-drop" aria-hidden="true">ADF hier ablegen</div>
+					<div class="drive-drop" aria-hidden="true">ADF/ZIP/M3U hier ablegen</div>
 				</div>
 
-				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP laden …“ auswählen. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek. Mitgelieferte Software (z. B. AMOS mit Zusatzdisketten, HexLab) findest du im Reiter „Bibliothek“.</p>
+				<p class="hint">ADF-Dateien – auch als ZIP-Archiv mit einer ADF darin – auf ein Laufwerk ziehen oder über „ADF/ZIP/M3U laden …“ auswählen. Mehrdisketten-Spiele mit M3U-Liste: M3U und ADFs (oder ZIPs mit je einer ADF) gemeinsam auswählen, den Ordner mit M3U und Disketten auf ein Laufwerk ziehen oder ein ZIP mit M3U und ADFs/ZIPs laden; die Disketten des Satzes lassen sich dann direkt im Laufwerk umschalten. Im laufenden Betrieb werden Disketten sofort gewechselt. Geladene und geänderte Disketten landen automatisch in der Bibliothek (M3U-Sätze als Gruppe). Mitgelieferte Software (z. B. AMOS mit Zusatzdisketten, HexLab) findest du im Reiter „Bibliothek“.</p>
 
 				<div class="drive-card hw-drive" id="greaseweazle-card">
 					<div class="drive-head">

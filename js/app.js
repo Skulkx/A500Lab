@@ -21,6 +21,7 @@
 	var emu = null;
 	var saveTimers = [null, null];
 	var persistTimer = null;
+	var playlistSwitching = [false, false];
 
 	var state = {
 		phase: "stopped",       /* stopped | starting | running | paused | stopping | error */
@@ -758,6 +759,14 @@
 		reader.readAsArrayBuffer(file);
 	}
 
+	function readFileBytesAsync(file) {
+		return new Promise(function(resolve, reject) {
+			readFileBytes(file, function(err, bytes) {
+				if (err) reject(err); else resolve(bytes);
+			});
+		});
+	}
+
 	function validateAdf(name, bytes) {
 		if (!bytes || bytes.length !== ADF_SIZE) {
 			return "„" + name + "“ ist keine gültige ADF-Diskette (erwartet " + formatBytes(ADF_SIZE) +
@@ -784,6 +793,10 @@
 		if (disk.bundledKey) base += " · Mitgeliefert";
 		if (disk.libraryId) base += " · Bibliothek";
 		else if (state.storageReady) base += " · ohne Bibliothek";
+		if (disk.playlist) {
+			var pl = disk.playlist;
+			base += " · M3U „" + pl.name + "“ " + ((pl.index | 0) + 1) + "/" + pl.entries.length;
+		}
 		return base;
 	}
 
@@ -810,10 +823,21 @@
 		var d = state.drives[unit];
 		if (!d) {
 			A500Drives.renderDisk(unit, null);
+			A500Drives.renderPlaylist(unit, null);
 		} else {
 			A500Drives.renderDisk(unit, { name: d.name, meta: diskMeta(d) });
 			var st = driveStatus(d);
 			A500Drives.renderStatus(unit, st.text, st.kind);
+			if (d.playlist) {
+				A500Drives.renderPlaylist(unit, {
+					name: d.playlist.name,
+					index: d.playlist.index,
+					entries: d.playlist.entries,
+					busy: !!playlistSwitching[unit]
+				});
+			} else {
+				A500Drives.renderPlaylist(unit, null);
+			}
 		}
 		/* Karte "Eigenes Laufwerk": Schreib-Knopf haengt davon ab, ob im gewaehlten
 		   Emulator-Laufwerk eine Diskette liegt. */
@@ -895,26 +919,416 @@
 		}
 	}
 
-	/* ADF (oder ZIP-Archiv mit ADF) von der Festplatte laden: in die Bibliothek
-	   uebernehmen und einlegen. */
-	function loadDiskFile(unit, file) {
-		if (!file) return;
-		clearError();
-		readFileBytes(file, function(err, bytes) {
-			if (err) { showError(err.message); return; }
-			var fname = file.name || "diskette.adf";
-			if (!(window.A500Zip && A500Zip.looksLikeZip(fname, bytes))) {
-				acceptDiskBytes(unit, fname, bytes, null, 0);
-				return;
-			}
-			A500Zip.extractAdf(bytes).then(function(res) {
-				if (res.adfCount > 1)
-					notify("Die ZIP-Datei „" + fname + "“ enthält " + res.adfCount + " ADF-Disketten – verwendet wird „" + res.adfName + "“.");
-				acceptDiskBytes(unit, res.adfName, res.data, fname, res.adfCount);
-			}).catch(function(e) {
-				showError("ZIP „" + fname + "“: " + ((e && e.message) || e));
+	function fileNameBase(path) {
+		if (window.A500M3u && A500M3u.basename) return A500M3u.basename(path);
+		var parts = String(path || "").replace(/\\/g, "/").split("/");
+		return parts[parts.length - 1] || "";
+	}
+
+	function makePlaylistId() {
+		return "m" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+	}
+
+	function makePlaylistRuntime(id, name, entries, index) {
+		return { id: id, name: name, index: index | 0, entries: entries };
+	}
+
+	/* Liefert die Bytes eines M3U-Eintrags aus dem Laufzeit-Cache oder der Bibliothek. */
+	function playlistEntryDisk(entry) {
+		return Promise.resolve(entry).then(function(en) {
+			if (en.data) return en;
+			if (!en.libraryId) throw new Error("Die Diskette „" + en.name + "“ ist nicht mehr verfügbar.");
+			return A500Storage.getDisk(en.libraryId).then(function(rec) {
+				if (!rec) throw new Error("Die Diskette „" + en.name + "“ fehlt in der Bibliothek.");
+				en.data = A500Storage.toBytes(rec.data);
+				en.size = en.data.length;
+				en.crc32 = rec.crc32 >>> 0;
+				en.sha256 = rec.sha256 || "";
+				if (rec.name) en.name = rec.name;
+				return en;
 			});
 		});
+	}
+
+	function insertPlaylistDisk(unit, pl, index, opts) {
+		return playlistEntryDisk(pl.entries[index]).then(function(en) {
+			pl.index = index;
+			var disk = {
+				name: en.name,
+				data: en.data,
+				size: en.data.length,
+				crc32: (typeof en.crc32 === "number") ? (en.crc32 >>> 0) : crc32(en.data),
+				sha256: en.sha256 || "",
+				libraryId: en.libraryId || null,
+				playlist: pl
+			};
+			var ok = insertDisk(unit, disk, opts || {});
+			if (ok) log("DF" + unit + ": M3U „" + pl.name + "“ – Diskette " + (index + 1) + "/" + pl.entries.length +
+				" „" + disk.name + "“ eingelegt (" + diskMeta(disk) + ")", "info");
+			return ok;
+		});
+	}
+
+	/* Mehrere geprüfte ADFs als M3U-Satz in die Bibliothek übernehmen und die
+	   erste Diskette einlegen. Ohne Bibliothek bleibt der Satz in der Sitzung. */
+	function importPlaylist(unit, m3uName, disks, sourceNote) {
+		if (!disks || !disks.length) {
+			showError("Die M3U-Liste „" + fileNameBase(m3uName) + "“ enthält keine Disketten.");
+			return Promise.resolve(false);
+		}
+		for (var i = 0; i < disks.length; i++) {
+			var problem = validateAdf(disks[i].name, disks[i].bytes);
+			if (problem) { showError("M3U „" + fileNameBase(m3uName) + "“: " + problem); return Promise.resolve(false); }
+		}
+		var playlistName = fileNameBase(m3uName) || "M3U-Liste";
+		var playlistId = makePlaylistId();
+		var cur = state.drives[unit];
+		if (cur && runningish() && emu.isDiskModified(unit)) saveDrive(unit, "vor Wechsel");
+
+		function memoryEntries() {
+			return disks.map(function(d) {
+				return {
+					name: d.name, data: d.bytes, size: d.bytes.length,
+					crc32: crc32(d.bytes), sha256: "", libraryId: null
+				};
+			});
+		}
+
+		function mountWithEntries(entries) {
+			var pl = makePlaylistRuntime(playlistId, playlistName, entries, 0);
+			return insertPlaylistDisk(unit, pl, 0, { persist: true }).then(function(ok) {
+				if (ok) {
+					var extra = sourceNote ? " (" + sourceNote + ")" : "";
+					log("M3U-Liste „" + playlistName + "“ mit " + disks.length + " " +
+						(disks.length === 1 ? "Diskette" : "Disketten") + " geladen, in DF" + unit +
+						" beginnt „" + entries[0].name + "“" + extra, "info");
+					if (disks.length > 1)
+						notify("M3U-Liste „" + playlistName + "“ mit " + disks.length + " Disketten geladen – im Laufwerk DF" + unit + " lässt sich die Diskette umschalten.");
+				}
+				return ok;
+			});
+		}
+
+		if (state.storageAvailable && state.storageReady) {
+			var addedIds = [];
+			var recs = [];
+			var chain = Promise.resolve();
+			disks.forEach(function(d, idx) {
+				chain = chain.then(function() {
+					return A500Storage.addDisk({
+						name: d.name, data: d.bytes, crc32: crc32(d.bytes),
+						playlistId: playlistId, playlistName: playlistName, playlistIndex: idx
+					}).then(function(rec) {
+						addedIds.push(rec.id);
+						recs.push(rec);
+					});
+				});
+			});
+			var addPromise = chain.then(function() {
+				var entries = disks.map(function(d, idx) {
+					return {
+						name: d.name, data: d.bytes, size: d.bytes.length,
+						crc32: crc32(d.bytes), sha256: "", libraryId: recs[idx].id
+					};
+				});
+				return refreshLibrary().then(function() { return entries; });
+			}, function(e) {
+				log("Übernahme des M3U-Satzes „" + playlistName + "“ in die Bibliothek fehlgeschlagen: " +
+					((e && e.message) || e), "warn");
+				var cleanup = addedIds.map(function(id) {
+					return A500Storage.deleteDisk(id).catch(function() {});
+				});
+				return Promise.all(cleanup).then(function() {
+					notify("Der M3U-Satz „" + playlistName + "“ konnte nicht in die Bibliothek übernommen werden und bleibt nur im Arbeitsspeicher.");
+					return null;
+				});
+			});
+			return addPromise.then(function(entries) {
+				if (entries) return mountWithEntries(entries);
+				return mountWithEntries(memoryEntries());
+			});
+		}
+		return mountWithEntries(memoryEntries());
+	}
+
+	/* Diskette innerhalb eines geladenen M3U-Satzes wechseln (auch im laufenden Betrieb). */
+	function selectPlaylistDisk(unit, index) {
+		var d = state.drives[unit];
+		if (!d || !d.playlist) return Promise.resolve(false);
+		var pl = d.playlist;
+		index = parseInt(index, 10);
+		if (isNaN(index) || index < 0 || index >= pl.entries.length) return Promise.resolve(false);
+		if (index === pl.index) return Promise.resolve(true);
+		if (playlistSwitching[unit]) return Promise.resolve(false);
+		playlistSwitching[unit] = true;
+		renderDrive(unit);
+		return Promise.resolve().then(function() {
+			var cur = state.drives[unit];
+			if (cur && cur.playlist === pl) {
+				if ((runningish() && emu.isDiskModified(unit)) || cur.dirty) saveDrive(unit, "vor Diskettenwechsel");
+				var ce = pl.entries[pl.index];
+				if (ce && cur.data) {
+					ce.data = cur.data;
+					ce.size = cur.size;
+					ce.crc32 = cur.crc32;
+					ce.sha256 = cur.sha256 || ce.sha256 || "";
+				}
+			}
+			return insertPlaylistDisk(unit, pl, index, { persist: true });
+		}).catch(function(e) {
+			showError("Diskettenwechsel in M3U „" + pl.name + "“ fehlgeschlagen: " + ((e && e.message) || e));
+			return false;
+		}).then(function(ok) {
+			playlistSwitching[unit] = false;
+			renderDrive(unit);
+			renderLibrary();
+			return ok;
+		});
+	}
+
+	function playlistStep(unit, delta) {
+		var d = state.drives[unit];
+		if (!d || !d.playlist) return Promise.resolve(false);
+		return selectPlaylistDisk(unit, (d.playlist.index | 0) + (delta | 0));
+	}
+
+	/* M3U-Einträge gegen die mitgelieferten Dateien auflösen und laden. */
+	function loadM3uLines(unit, m3uEntry, lines, allEntries) {
+		if (!lines.length) {
+			showError("Die M3U-Liste „" + m3uEntry.name + "“ enthält keine Einträge.");
+			return Promise.resolve(false);
+		}
+		var files = allEntries.filter(function(e) { return e !== m3uEntry; }).map(function(e) {
+			return { path: e.path, name: e.name, entry: e };
+		});
+		var res = A500M3u.resolve(m3uEntry.path, lines, files);
+		if (res.missing.length) {
+			showError("Die M3U-Liste „" + m3uEntry.name + "“ verweist auf Dateien, die nicht mitgeliefert wurden: " +
+				res.missing.join(", ") + ". Bitte die M3U zusammen mit den Disketten (ADF oder ZIP mit ADF) auswählen, den Ordner mit M3U und Disketten auf das Laufwerk ziehen oder ein ZIP-Archiv mit M3U und ADFs laden.");
+			return Promise.resolve(false);
+		}
+		var disks = [];
+		var zipNotes = [];
+		var chain = Promise.resolve();
+		res.matched.forEach(function(m) {
+			chain = chain.then(function() {
+				var src = m.file.entry;
+				return readFileBytesAsync(src.file).then(function(data) {
+					var name = src.name || fileNameBase(m.path);
+					if (window.A500Zip && A500Zip.looksLikeZip(name, data)) {
+						return A500Zip.extractAdf(data).then(function(resZip) {
+							var problem = validateAdf(resZip.adfName, resZip.data);
+							if (problem) throw new Error("„" + name + "“: " + problem);
+							disks.push({ name: resZip.adfName, bytes: resZip.data });
+							if (resZip.adfCount > 1)
+								zipNotes.push("„" + name + "“ enthält " + resZip.adfCount +
+									" ADF-Disketten – verwendet wird „" + resZip.adfName + "“");
+						}, function(e) {
+							throw new Error("„" + name + "“: " + ((e && e.message) || e));
+						});
+					}
+					var problem = validateAdf(name, data);
+					if (problem) throw new Error(problem);
+					disks.push({ name: name, bytes: data });
+				});
+			});
+		});
+		return chain.then(function() {
+			if (zipNotes.length) notify("M3U-Liste „" + m3uEntry.name + "“: " + zipNotes.join("; ") + ".");
+			return importPlaylist(unit, m3uEntry.name, disks, "M3U-Liste");
+		}).catch(function(e) {
+			showError("M3U „" + m3uEntry.name + "“: " + ((e && e.message) || e));
+			return false;
+		});
+	}
+
+	function loadM3uFromEntry(unit, m3uEntry, allEntries) {
+		return readFileBytesAsync(m3uEntry.file).then(function(bytes) {
+			return loadM3uLines(unit, m3uEntry, A500M3u.parse(A500M3u.decode(bytes)), allEntries);
+		}).catch(function(e) {
+			showError("M3U „" + m3uEntry.name + "“: " + ((e && e.message) || e));
+			return false;
+		});
+	}
+
+	/* Einzelne ADF, ZIP (mit oder ohne M3U) oder M3U-Textdatei verarbeiten. */
+	function processDiskEntry(unit, entry) {
+		return readFileBytesAsync(entry.file).then(function(bytes) {
+			var fname = entry.name || fileNameBase(entry.path) || "diskette.adf";
+			if (window.A500M3u && A500M3u.looksLikeM3u(fname, bytes))
+				return loadM3uLines(unit, entry, A500M3u.parse(A500M3u.decode(bytes)), [entry]);
+			if (!(window.A500Zip && A500Zip.looksLikeZip(fname, bytes))) {
+				acceptDiskBytes(unit, fname, bytes, null, 0);
+				return true;
+			}
+			return A500Zip.extractPlaylist(bytes).then(function(pl) {
+				if (pl) {
+					var disks = pl.disks.map(function(d) { return { name: d.name, bytes: d.data }; });
+					return importPlaylist(unit, pl.m3uName, disks, "ZIP „" + fname + "“");
+				}
+				return A500Zip.extractAdf(bytes).then(function(res) {
+					if (res.adfCount > 1)
+						notify("Die ZIP-Datei „" + fname + "“ enthält " + res.adfCount + " ADF-Disketten – verwendet wird „" + res.adfName + "“.");
+					acceptDiskBytes(unit, res.adfName, res.data, fname, res.adfCount);
+					return true;
+				});
+			}).catch(function(e) {
+				showError("ZIP „" + fname + "“: " + ((e && e.message) || e));
+				return false;
+			});
+		}).catch(function(e) {
+			showError((e && e.message) || String(e));
+			return false;
+		});
+	}
+
+	function loadDiskEntries(unit, entries) {
+		if (!entries || !entries.length) return Promise.resolve(false);
+		clearError();
+		var m3us = entries.filter(function(e) { return /\.m3u8?$/i.test(e.name || ""); });
+		if (!m3us.length) {
+			if (entries.length > 1)
+				notify("Mehrere Dateien ausgewählt oder abgelegt – es wird nur die erste verwendet: „" + entries[0].name +
+					"“. Für eine M3U-Liste bitte die M3U-Datei mit auswählen.", "info");
+			return processDiskEntry(unit, entries[0]);
+		}
+		if (m3us.length > 1)
+			notify("Mehrere M3U-Listen gefunden – verwendet wird „" + m3us[0].name + "“.", "info");
+		return loadM3uFromEntry(unit, m3us[0], entries);
+	}
+
+	/* ADF, ZIP oder M3U (mit den zugehoerigen ADFs) aus einer Dateiauswahl laden. */
+	function loadDiskFiles(unit, files) {
+		var entries = [];
+		for (var i = 0; i < (files ? files.length : 0); i++) {
+			var f = files[i];
+			if (!f) continue;
+			var path = f.__a500Path || f.webkitRelativePath || f.name || ("datei-" + i);
+			entries.push({ name: f.name || fileNameBase(path), path: path, file: f });
+		}
+		return loadDiskEntries(unit, entries);
+	}
+
+	/* Einzeldatei-Variante (bisherige Schnittstelle). */
+	function loadDiskFile(unit, file) {
+		if (!file) return Promise.resolve(false);
+		return loadDiskFiles(unit, [file]);
+	}
+
+	function stripLeadingSlash(path) {
+		return String(path || "").replace(/^\/+/, "");
+	}
+
+	function collectDropTargets(dt) {
+		var targets = [];
+		if (!dt) return targets;
+		if (dt.items && dt.items.length) {
+			for (var i = 0; i < dt.items.length; i++) {
+				var item = dt.items[i];
+				if (!item || item.kind !== "file") continue;
+				var entry = null;
+				try { entry = (typeof item.webkitGetAsEntry === "function") ? item.webkitGetAsEntry() : null; } catch (e) {}
+				if (entry) { targets.push(entry); continue; }
+				var f = null;
+				try { f = item.getAsFile ? item.getAsFile() : null; } catch (e2) {}
+				if (f) targets.push(f);
+			}
+		}
+		if (!targets.length && dt.files) {
+			for (var j = 0; j < dt.files.length; j++) if (dt.files[j]) targets.push(dt.files[j]);
+		}
+		return targets;
+	}
+
+	/* Verzeichnisse eines Drag & Drop rekursiv einlesen (Pfade bleiben erhalten). */
+	function walkDroppedEntry(entry) {
+		if (!entry) return Promise.resolve([]);
+		if (entry.isFile) {
+			return new Promise(function(resolve) {
+				try {
+					entry.file(function(f) {
+						var path = stripLeadingSlash(entry.fullPath) || f.name || entry.name || "datei";
+						resolve([{ name: f.name || entry.name || "datei", path: path, file: f }]);
+					}, function() { resolve([]); });
+				} catch (e) { resolve([]); }
+			});
+		}
+		if (entry.isDirectory) {
+			var reader;
+			try { reader = entry.createReader(); } catch (e) { return Promise.resolve([]); }
+			function readBatch() {
+				return new Promise(function(resolve) {
+					try {
+						reader.readEntries(function(batch) { resolve(batch || []); }, function() { resolve([]); });
+					} catch (e) { resolve([]); }
+				});
+			}
+			function drain(all) {
+				return readBatch().then(function(batch) {
+					if (!batch.length) return all;
+					return drain(all.concat(batch));
+				});
+			}
+			return drain([]).then(function(children) {
+				var chain = Promise.resolve();
+				var collected = [];
+				children.forEach(function(ch) {
+					chain = chain.then(function() {
+						return walkDroppedEntry(ch).then(function(arr) { collected = collected.concat(arr); });
+					});
+				});
+				return chain.then(function() { return collected; });
+			});
+		}
+		return Promise.resolve([]);
+	}
+
+	/* Drag & Drop: Dateien, Ordner (M3U + ADFs) und mehrere Dateien. */
+	function loadDiskDrop(unit, dt) {
+		var targets = collectDropTargets(dt);
+		if (!targets.length) return Promise.resolve(false);
+		clearError();
+		var chain = Promise.resolve();
+		var collected = [];
+		targets.forEach(function(t) {
+			chain = chain.then(function() {
+				if (t && (t.isFile || t.isDirectory)) {
+					return walkDroppedEntry(t).then(function(arr) { collected = collected.concat(arr); });
+				}
+				if (t && t.name)
+					collected.push({ name: t.name, path: t.webkitRelativePath || t.name, file: t });
+			});
+		});
+		return chain.then(function() {
+			if (!collected.length) {
+				notify("Im abgelegten Ordner wurden keine passenden Dateien gefunden.");
+				return false;
+			}
+			return loadDiskEntries(unit, collected);
+		});
+	}
+
+	/* Baut aus den Bibliothekseintraegen mit derselben playlistId den
+	   M3U-Satz (sortiert nach Listenposition) fuer ein Laufwerk auf. */
+	function playlistFromLibraryRecord(rec) {
+		if (!rec || !rec.playlistId) return Promise.resolve(null);
+		return A500Storage.listDisks().then(function(all) {
+			var metas = (all || []).filter(function(m) { return m.playlistId === rec.playlistId; });
+			if (!metas.length) return null;
+			metas.sort(function(a, b) {
+				return ((a.playlistIndex | 0) - (b.playlistIndex | 0));
+			});
+			var idx = -1;
+			for (var i = 0; i < metas.length; i++) if (metas[i].id === rec.id) { idx = i; break; }
+			if (idx < 0) return null;
+			var entries = metas.map(function(m) {
+				return {
+					libraryId: m.id, name: m.name, size: m.size,
+					crc32: m.crc32 >>> 0, sha256: m.sha256 || ""
+				};
+			});
+			return { id: rec.playlistId, name: rec.playlistName || "M3U-Liste", index: idx, entries: entries };
+		}).catch(function() { return null; });
 	}
 
 	/* Diskette aus der Bibliothek in ein Laufwerk legen (auch beim Wiederherstellen). */
@@ -926,7 +1340,7 @@
 				return false;
 			}
 			var cur = state.drives[unit];
-			if (cur && cur.libraryId === id) {
+			if (cur && cur.libraryId === id && (cur.playlist || !rec.playlistId)) {
 				renderLibrary();
 				return true;
 			}
@@ -940,14 +1354,41 @@
 				libraryId: rec.id,
 				bundledKey: rec.bundledKey || null
 			};
-			var ok = insertDisk(unit, disk, { persist: opts.persist !== false });
-			if (ok) log("DF" + unit + ": „" + disk.name + "“ aus Bibliothek eingelegt (" + diskMeta(disk) + ")", "info");
-			renderLibrary();
-			return ok;
+			return playlistFromLibraryRecord(rec).then(function(pl) {
+				if (pl) {
+					var entry = pl.entries[pl.index];
+					if (entry) {
+						entry.data = disk.data;
+						entry.size = disk.size;
+						entry.crc32 = disk.crc32;
+						entry.sha256 = disk.sha256;
+					}
+					disk.playlist = pl;
+				}
+				var ok = insertDisk(unit, disk, { persist: opts.persist !== false });
+				if (ok) log("DF" + unit + ": „" + disk.name + "“ aus Bibliothek eingelegt (" + diskMeta(disk) + ")", "info");
+				renderLibrary();
+				return ok;
+			});
 		}).catch(function(err) {
 			if (!opts.quiet) showError("Diskette konnte nicht aus der Bibliothek geladen werden: " + ((err && err.message) || err));
 			return false;
 		});
+	}
+
+	/* M3U-Satz aus der Bibliothek in ein Laufwerk legen (beginnt bei Diskette 1). */
+	function mountPlaylistFromLibrary(unit, playlistId, opts) {
+		opts = opts || {};
+		var metas = (state.library || []).filter(function(m) {
+			return m.playlistId === playlistId && !m.bundledKey;
+		});
+		if (!metas.length) {
+			showError("Dieser M3U-Satz ist nicht mehr in der Bibliothek.");
+			refreshLibrary();
+			return Promise.resolve(false);
+		}
+		metas.sort(function(a, b) { return ((a.playlistIndex | 0) - (b.playlistIndex | 0)); });
+		return mountFromLibrary(unit, metas[0].id, opts);
 	}
 
 	/*---------------------------------------------------------------*/
@@ -1004,7 +1445,7 @@
 		var cat = bundledCatalog();
 		var jobs = [];
 		(state.library || []).forEach(function(meta) {
-			if (meta.bundledKey) return;
+			if (meta.bundledKey || meta.playlistId) return;
 			var crc = meta.crc32 >>> 0;
 			for (var i = 0; i < cat.length; i++) {
 				var info = bundledInfo(cat[i].key);
@@ -1196,6 +1637,15 @@
 		disk.dirty = false;
 		disk.savedAt = Date.now();
 		if (saveTimers[unit]) { clearTimeout(saveTimers[unit]); saveTimers[unit] = null; }
+		if (disk.playlist) {
+			var pe = disk.playlist.entries[disk.playlist.index];
+			if (pe) {
+				pe.data = disk.data;
+				pe.size = disk.size;
+				pe.crc32 = disk.crc32;
+				pe.sha256 = disk.sha256 || "";
+			}
+		}
 
 		if (state.storageAvailable && state.storageReady) {
 			disk.pendingSaves = (disk.pendingSaves || 0) + 1;
@@ -1205,6 +1655,10 @@
 			var newShaPromise = A500Hash.sha256(dataCopy);
 			var p = newShaPromise.then(function(newSha) {
 				disk.sha256 = newSha;
+				if (disk.playlist) {
+					var pe2 = disk.playlist.entries[disk.playlist.index];
+					if (pe2) pe2.sha256 = newSha;
+				}
 				if (disk.libraryId) {
 					/* updateDiskData sichert die alte Fassung in diskVersions, bevor
 					   der Bibliothekseintrag ueberschrieben wird, sofern ein Snapshot
@@ -1315,6 +1769,30 @@
 		});
 	}
 
+	function isDiskInMetas(id, metas) {
+		if (!id) return false;
+		for (var i = 0; i < metas.length; i++) if (metas[i].id === id) return true;
+		return false;
+	}
+
+	/* Entfernt eine aus der Bibliothek geloeschte Diskette aus den M3U-Saetzen
+	   anderer eingelegter Laufwerke (das aktive Laufwerk wird separat ausgeworfen). */
+	function removeLibraryDiskFromMountedPlaylists(diskId) {
+		for (var u = 0; u < 2; u++) {
+			var d = state.drives[u];
+			if (!d || !d.playlist || d.libraryId === diskId) continue;
+			var pl = d.playlist;
+			var idx = -1;
+			for (var i = 0; i < pl.entries.length; i++)
+				if (pl.entries[i].libraryId === diskId) { idx = i; break; }
+			if (idx < 0) continue;
+			pl.entries.splice(idx, 1);
+			if (idx < pl.index) pl.index--;
+			if (pl.index >= pl.entries.length) pl.index = Math.max(0, pl.entries.length - 1);
+			renderDrive(u);
+		}
+	}
+
 	function deleteLibraryDisk(id) {
 		var meta = null;
 		for (var i = 0; i < state.library.length; i++)
@@ -1346,9 +1824,55 @@
 				A500Drives.resetLed(u2);
 			}
 		}
+		removeLibraryDiskFromMountedPlaylists(id);
 		persistSettingsSoon();
 		A500Storage.deleteDisk(id).then(function() {
 			log("Bibliothek: „" + name + "“ gelöscht", "info");
+			return refreshLibrary();
+		}).catch(function(err) {
+			showError("Löschen fehlgeschlagen: " + ((err && err.message) || err));
+			refreshLibrary();
+		});
+	}
+
+	function deleteLibraryPlaylist(playlistId) {
+		var metas = (state.library || []).filter(function(m) {
+			return m.playlistId === playlistId && !m.bundledKey;
+		});
+		if (!metas.length) { refreshLibrary(); return; }
+		var name = metas[0].playlistName || "M3U-Liste";
+		var mountedIn = [];
+		for (var u = 0; u < 2; u++) {
+			var d = state.drives[u];
+			if (d && ((d.playlist && d.playlist.id === playlistId) || isDiskInMetas(d.libraryId, metas)))
+				mountedIn.push("DF" + u);
+		}
+		var question = "M3U-Satz „" + name + "“ mit " + metas.length + " " +
+			(metas.length === 1 ? "Diskette" : "Disketten") + " wirklich aus der Bibliothek löschen?" +
+			(mountedIn.length ? " Er ist zurzeit in " + mountedIn.join(" und ") + " eingelegt und wird dort ausgeworfen." : "");
+		if (!window.confirm(question)) return;
+
+		for (var u2 = 0; u2 < 2; u2++) {
+			var d2 = state.drives[u2];
+			if (d2 && ((d2.playlist && d2.playlist.id === playlistId) || isDiskInMetas(d2.libraryId, metas))) {
+				if (saveTimers[u2]) { clearTimeout(saveTimers[u2]); saveTimers[u2] = null; }
+				emu.ejectDisk(u2);
+				state.drives[u2] = null;
+				renderDrive(u2);
+				A500Drives.resetLed(u2);
+			}
+		}
+		persistSettingsSoon();
+		var chain = Promise.resolve();
+		metas.forEach(function(m) {
+			chain = chain.then(function() {
+				return A500Storage.deleteDisk(m.id).catch(function() {});
+			});
+		});
+		chain.then(function() {
+			for (var i = 0; i < metas.length; i++) removeLibraryDiskFromMountedPlaylists(metas[i].id);
+			log("Bibliothek: M3U-Satz „" + name + "“ mit " + metas.length + " " +
+				(metas.length === 1 ? "Diskette" : "Disketten") + " gelöscht", "info");
 			return refreshLibrary();
 		}).catch(function(err) {
 			showError("Löschen fehlgeschlagen: " + ((err && err.message) || err));
@@ -1971,6 +2495,12 @@
 		toggleMute: toggleMute,
 		toggleFullscreen: toggleFullscreen,
 		loadDiskFile: loadDiskFile,
+		loadDiskFiles: loadDiskFiles,
+		loadDiskDrop: loadDiskDrop,
+		selectPlaylistDisk: selectPlaylistDisk,
+		playlistStep: playlistStep,
+		mountPlaylistFromLibrary: mountPlaylistFromLibrary,
+		deleteLibraryPlaylist: deleteLibraryPlaylist,
 		/* Fuer externe Quellen (z. B. Greaseweazle): gepruefte ADF-Bytes in ein
 		   Laufwerk legen und in die Bibliothek uebernehmen. */
 		importDiskBytes: function(unit, name, bytes, originNote) {

@@ -374,6 +374,113 @@ var A500Library = (function() {
 	/*---------------------------------------------------------------*/
 	/* Eigene Disketten */
 
+	function renderSingleItem(meta) {
+		var state = app.state;
+		var li = document.createElement("li");
+		li.className = "library-item";
+		li.setAttribute("data-id", meta.id);
+
+		var main = document.createElement("div");
+		main.className = "lib-main";
+
+		var name = document.createElement("div");
+		name.className = "lib-name";
+		name.textContent = meta.name;
+		name.title = meta.name;
+		main.appendChild(name);
+
+		var metaEl = document.createElement("div");
+		metaEl.className = "lib-meta";
+		metaEl.textContent = formatBytes(meta.size) + " Bytes · CRC32 " + hex8(meta.crc32) +
+			" · " + formatDate(meta.updatedAt || meta.addedAt);
+		main.appendChild(metaEl);
+
+		var badges = document.createElement("div");
+		badges.className = "lib-badges";
+		if (state.drives[0] && state.drives[0].libraryId === meta.id) {
+			badges.appendChild(makeBadge("in DF0"));
+		}
+		if (state.drives[1] && state.drives[1].libraryId === meta.id) {
+			badges.appendChild(makeBadge("in DF1"));
+		}
+		if (badges.childNodes.length) main.appendChild(badges);
+
+		var actions = document.createElement("div");
+		actions.className = "lib-actions";
+		actions.appendChild(makeButton("→ DF0", "df0", "In Laufwerk DF0 einlegen"));
+		actions.appendChild(makeButton("→ DF1", "df1", "In Laufwerk DF1 einlegen"));
+		actions.appendChild(makeButton("Export", "export", "Aktuellen Inhalt als ADF-Datei herunterladen"));
+		actions.appendChild(makeButton("Löschen", "delete", "Aus der Bibliothek löschen", "btn-danger"));
+
+		li.appendChild(main);
+		li.appendChild(actions);
+		els.list.appendChild(li);
+	}
+
+	/* Mehrdisketten-Satz aus einer M3U-Liste als eine Gruppe anzeigen. */
+	function renderPlaylistItem(group) {
+		var state = app.state;
+		var metas = group.items.slice().sort(function(a, b) {
+			return ((a.playlistIndex | 0) - (b.playlistIndex | 0));
+		});
+		var li = document.createElement("li");
+		li.className = "library-item library-playlist";
+		li.setAttribute("data-playlist-id", group.id);
+
+		var main = document.createElement("div");
+		main.className = "lib-main";
+
+		var name = document.createElement("div");
+		name.className = "lib-name";
+		name.textContent = group.name;
+		name.title = group.name;
+		main.appendChild(name);
+
+		var first = metas[0];
+		var metaEl = document.createElement("div");
+		metaEl.className = "lib-meta";
+		metaEl.textContent = metas.length + " Disketten · M3U-Liste · " +
+			formatDate(first.updatedAt || first.addedAt);
+		main.appendChild(metaEl);
+
+		var badges = document.createElement("div");
+		badges.className = "lib-badges";
+		badges.appendChild(makeBadge("M3U · " + metas.length + " Disketten"));
+		main.appendChild(badges);
+
+		var disks = document.createElement("ul");
+		disks.className = "lib-playlist-disks";
+		metas.forEach(function(meta, idx) {
+			var sub = document.createElement("li");
+			sub.className = "lib-playlist-disk";
+			var num = document.createElement("span");
+			num.className = "lib-playlist-index";
+			num.textContent = (idx + 1) + ".";
+			var nm = document.createElement("span");
+			nm.className = "lib-playlist-name";
+			nm.textContent = meta.name;
+			nm.title = meta.name;
+			sub.appendChild(num);
+			sub.appendChild(nm);
+			for (var u = 0; u < 2; u++) {
+				var d = state.drives[u];
+				if (d && d.libraryId === meta.id) sub.appendChild(makeBadge("in DF" + u));
+			}
+			disks.appendChild(sub);
+		});
+		main.appendChild(disks);
+
+		var actions = document.createElement("div");
+		actions.className = "lib-actions";
+		actions.appendChild(makeButton("→ DF0", "df0", "M3U-Satz ab Diskette 1 in DF0 einlegen"));
+		actions.appendChild(makeButton("→ DF1", "df1", "M3U-Satz ab Diskette 1 in DF1 einlegen"));
+		actions.appendChild(makeButton("Löschen", "delete", "Gesamten M3U-Satz aus der Bibliothek löschen", "btn-danger"));
+
+		li.appendChild(main);
+		li.appendChild(actions);
+		els.list.appendChild(li);
+	}
+
 	function renderOwn() {
 		if (!app || !els.list) return;
 		var state = app.state;
@@ -396,46 +503,24 @@ var A500Library = (function() {
 		if (els.empty) els.empty.hidden = !(available && lib.length === 0);
 		if (!available) return;
 
+		var ordered = [];
+		var groupsById = {};
 		lib.forEach(function(meta) {
-			var li = document.createElement("li");
-			li.className = "library-item";
-			li.setAttribute("data-id", meta.id);
-
-			var main = document.createElement("div");
-			main.className = "lib-main";
-
-			var name = document.createElement("div");
-			name.className = "lib-name";
-			name.textContent = meta.name;
-			name.title = meta.name;
-			main.appendChild(name);
-
-			var metaEl = document.createElement("div");
-			metaEl.className = "lib-meta";
-			metaEl.textContent = formatBytes(meta.size) + " Bytes · CRC32 " + hex8(meta.crc32) +
-				" · " + formatDate(meta.updatedAt || meta.addedAt);
-			main.appendChild(metaEl);
-
-			var badges = document.createElement("div");
-			badges.className = "lib-badges";
-			if (state.drives[0] && state.drives[0].libraryId === meta.id) {
-				badges.appendChild(makeBadge("in DF0"));
+			if (meta.playlistId) {
+				var g = groupsById[meta.playlistId];
+				if (!g) {
+					g = { id: meta.playlistId, name: meta.playlistName || "M3U-Liste", items: [] };
+					groupsById[meta.playlistId] = g;
+					ordered.push({ kind: "playlist", group: g });
+				}
+				g.items.push(meta);
+			} else {
+				ordered.push({ kind: "single", meta: meta });
 			}
-			if (state.drives[1] && state.drives[1].libraryId === meta.id) {
-				badges.appendChild(makeBadge("in DF1"));
-			}
-			if (badges.childNodes.length) main.appendChild(badges);
-
-			var actions = document.createElement("div");
-			actions.className = "lib-actions";
-			actions.appendChild(makeButton("→ DF0", "df0", "In Laufwerk DF0 einlegen"));
-			actions.appendChild(makeButton("→ DF1", "df1", "In Laufwerk DF1 einlegen"));
-			actions.appendChild(makeButton("Export", "export", "Aktuellen Inhalt als ADF-Datei herunterladen"));
-			actions.appendChild(makeButton("Löschen", "delete", "Aus der Bibliothek löschen", "btn-danger"));
-
-			li.appendChild(main);
-			li.appendChild(actions);
-			els.list.appendChild(li);
+		});
+		ordered.forEach(function(item) {
+			if (item.kind === "playlist") renderPlaylistItem(item.group);
+			else renderSingleItem(item.meta);
 		});
 	}
 
@@ -457,8 +542,15 @@ var A500Library = (function() {
 			if (!btn) return;
 			var li = btn.closest(".library-item");
 			if (!li) return;
-			var id = li.getAttribute("data-id");
 			var action = btn.getAttribute("data-action");
+			var playlistId = li.getAttribute("data-playlist-id");
+			if (playlistId) {
+				if (action === "df0") app.mountPlaylistFromLibrary(0, playlistId);
+				else if (action === "df1") app.mountPlaylistFromLibrary(1, playlistId);
+				else if (action === "delete") app.deleteLibraryPlaylist(playlistId);
+				return;
+			}
+			var id = li.getAttribute("data-id");
 			if (action === "df0") app.mountFromLibrary(0, id);
 			else if (action === "df1") app.mountFromLibrary(1, id);
 			else if (action === "export") app.exportLibraryDisk(id);

@@ -157,7 +157,11 @@ var A500Storage = (function() {
 			addedAt: rec.addedAt || 0,
 			updatedAt: rec.updatedAt || rec.addedAt || 0,
 			/* Schluessel eines mitgelieferten Titels (z. B. "amos", "hexlab") oder null */
-			bundledKey: rec.bundledKey || null
+			bundledKey: rec.bundledKey || null,
+			/* Zugehoerigkeit zu einer M3U-Liste (Mehrdisketten-Satz) oder null */
+			playlistId: rec.playlistId || null,
+			playlistName: rec.playlistName || "",
+			playlistIndex: (typeof rec.playlistIndex === "number") ? rec.playlistIndex : 0
 		};
 	}
 
@@ -222,9 +226,13 @@ var A500Storage = (function() {
 			addedAt: now,
 			updatedAt: now,
 			bundledKey: entry.bundledKey || null,
+			playlistId: entry.playlistId || null,
+			playlistName: entry.playlistName || "",
+			playlistIndex: (typeof entry.playlistIndex === "number") ? entry.playlistIndex : 0,
 			data: data
 		};
 		if (!rec.bundledKey) delete rec.bundledKey;
+		if (!rec.playlistId) { delete rec.playlistId; delete rec.playlistName; delete rec.playlistIndex; }
 		return run("disks", "readwrite", function(s) { return s.add(rec); }).then(function() { return rec; });
 	}
 

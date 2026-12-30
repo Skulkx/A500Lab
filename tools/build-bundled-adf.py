@@ -22,14 +22,22 @@ Titel:
   protracker23f  ProTracker 2.3F (BSD-3-Clause, Olav Soerensen), aus
                  PT23F.LHA neu als bootbare OFS-Diskette gebaut (PT2.3F,
                  PT.HELP, ReadMe.txt, LICENSE.BSD, README.A500LAB).
+  protracker-examples
+                 Zusatzdiskette "Examples" fuer ProTracker 2.3F: eigenes
+                 Demo-MOD (GPL-2.0-or-later, deterministisch synthetisiert)
+                 und fuenf unveraenderte Public-Domain-MODs von Boris M.
+                 Lorenz (Aminet mods/sets/retro05, retro07, retro08) mit
+                 den Original-Readmes und Lizenzhinweisen.
 
 Quellen (Originale, mit SHA-256 geprueft, Cache im System-Tempverzeichnis):
   Eddy:          https://aminet.net/text/edit/Eddy-1.0.lha
   Uedit:         http://paulkienitz.net/amiga/Uedit4-part1.zip
   ProTracker:    https://16-bits.org/PT23F.LHA (Stand 29.12.2026)
+  Beispiele:     https://aminet.net/mods/sets/retro05.lha, retro07.lha,
+                 retro08.lha (nur die PD-MODs; eigenes Demo-MOD ohne Download)
 
 Aufruf (aus dem Projektverzeichnis):
-    python tools/build-bundled-adf.py [--title all|eddy|uedit|protracker23f]
+    python tools/build-bundled-adf.py [--title all|eddy|uedit|protracker23f|protracker-examples]
         laedt die Quellen in den Cache, baut disks/<titel>.adf und schreibt
         js/disk-<titel>.js. Braucht amitools (python -m amitools.tools.xdftool)
         und 7-Zip (7z) fuer die LHA-Archive.
@@ -43,8 +51,11 @@ import argparse
 import base64
 import datetime as _dt
 import hashlib
+import math
 import os
+import random
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -79,6 +90,23 @@ SOURCES = {
         "url": "https://16-bits.org/PT23F.ADF",
         "file": "PT23F.ADF",
         "sha256": "408f632b2d99dcebfdd5657b89e615155cc46fac80b8c31807977f1d5702fc8e",
+    },
+    # Public-Domain-MODs von Boris M. Lorenz (Phat-n-Phunky) fuer die
+    # ProTracker-Zusatzdiskette "Examples" (Lizenz: distrib.readme der Pakete).
+    "protracker-examples-retro05": {
+        "url": "https://aminet.net/mods/sets/retro05.lha",
+        "file": "retro05.lha",
+        "sha256": "824853912cee3cd34e640f49abfaea1e1612da87b09c6bfa832a556067d9ec79",
+    },
+    "protracker-examples-retro07": {
+        "url": "https://aminet.net/mods/sets/retro07.lha",
+        "file": "retro07.lha",
+        "sha256": "bcdc7a901444ad73afacdcfce760ffe087e9acbca4ea7aed88ee3ec60af6497e",
+    },
+    "protracker-examples-retro08": {
+        "url": "https://aminet.net/mods/sets/retro08.lha",
+        "file": "retro08.lha",
+        "sha256": "9d130e8a9abb72c02c208f13a2223461a82b338d5dbbf2563f54738664f52c95",
     },
 }
 
@@ -134,6 +162,25 @@ SPECS = {
             "ProTracker 2.3F - 4-Kanal-MOD-Tracker fuer Amiga 68k (BSD-3-Clause).\n"
             "| Enthaelt PT2.3F, PT.HELP, ReadMe.txt, LICENSE.BSD, README.A500LAB und\n"
             "| S/startup-sequence (DF0:PT2.3F). Keine vorbelegten Samples/Module."
+        ),
+    },
+    "protracker-examples": {
+        "title": "ProTracker 2.3F Examples",
+        "version": "1.0",
+        "license": "GPL-2.0-or-later + Public Domain",
+        "copyright": "A500-Lab-Autoren (Demo-MOD); Boris M. Lorenz (PD-MODs)",
+        "source": "eigene Erstellung; https://aminet.net/mods/sets/retro05",
+        "license_file": "licenses/ProTracker-Examples.txt",
+        "volume": "Examples",
+        "adf": "disks/protracker-examples.adf",
+        "js": "js/disk-protracker-examples.js",
+        "global": "PROTRACKER_EXAMPLES_DISK",
+        "must_contain": "README.A500LAB",
+        "js_description": (
+            "ProTracker 2.3F Examples - Zusatzdiskette (Volume Examples) mit MOD-Dateien.\n"
+            "| Enthaelt das eigene Demo-MOD mod.a500lab_demo (GPL-2.0-or-later) sowie fuenf\n"
+            "| unveraenderte Public-Domain-MODs von Boris M. Lorenz (retro05/retro07/retro08),\n"
+            "| die Original-Readmes, README.A500LAB, LICENSE.TXT und LICENSE.GPL."
         ),
     },
 }
@@ -218,6 +265,344 @@ https://github.com/8bitbubsy/pt23f . Der vollstaendige Lizenztext liegt als
 LICENSE.BSD auf dieser Diskette und als licenses/ProTracker-BSD-3-Clause.txt
 im Projekt (siehe auch THIRD-PARTY.md).
 """
+
+README_EXAMPLES = """ProTracker 2.3F Examples - Beispiel-MODs (Volume Examples)
+==========================================================
+
+Diese Zusatzdiskette gehoert zu ProTracker 2.3F auf der Programmdiskette
+(Volume ProTracker). ProTracker startet in DF0 von der Programmdiskette;
+diese Diskette legt man in DF1. Im Disk-Op-Bildschirm von ProTracker dann
+DF1 waehlen und eine der MOD-Dateien laden.
+
+Eigenes Demo-MOD (GPL-2.0-or-later):
+  mod.a500lab_demo  "A500 Lab Demo"
+  Fuer A500 Lab geschrieben und synthetisiert (4 Kanaele, 7 beschriftete
+  Samples: Kick, Snare, Hihat, OpenHat, Bass, Pad, Lead; 8 Patterns, 12
+  Reihenfolge-Eintraege, ca. 77 Sekunden). Es zeigt Note, Sample, Arpeggio
+  (0xy), Tempo (Fxx) und Lautstaerke (Cxx). Quellcode des Generators:
+  tools/build-bundled-adf.py im A500-Lab-Projekt. Lizenz: GPL-2.0-or-later,
+  wie das Gesamtprojekt (auf dieser Diskette LICENSE.GPL; dazu LICENSE.TXT
+  mit den Lizenzhinweisen zu allen Beispiel-MODs).
+
+Public-Domain-MODs von Boris M. Lorenz (Phat-n-Phunky), unveraendert:
+  mod.revelate!          aus retro05 (Aminet mods/sets/retro05.lha)
+  mod.steinbert_alein    aus retro05
+  mod.trancedance_true   aus retro07 (Aminet mods/sets/retro07.lha)
+  mod.weissbrot_blues    aus retro07
+  mod.barnards_star      aus retro08 (Aminet mods/sets/retro08.lha)
+Die Original-Readmes der drei Pakete liegen als Retro05.readme,
+Retro07.readme und Retro08.readme bei.
+
+Lizenz der PD-MODs (aus distrib.readme der Pakete):
+  "The modules found in the archive mentioned above are herewith purely
+   PUBLIC DOMAIN. Do what you want with it, except for changing the
+   arrangements or samples within a distributed track without crediting
+   the original author, Boris M. Lorenz. Commercial use is strictly
+   prohibited."
+
+Die Dateien sind unveraendert; die Aenderungsbedingungen sind daher
+eingehalten. Weitere Angaben, Quellen und SHA-256 stehen in LICENSE.TXT
+und LICENSE.GPL (GPL-2.0-Wortlaut) sowie im Projekt in THIRD-PARTY.md und
+licenses/ProTracker-Examples.txt.
+"""
+
+
+# --- Eigenes Demo-MOD (GPL-2.0-or-later) -----------------------------------
+# Deterministisch erzeugtes 4-Kanal-ProTracker-MOD (M.K.), damit die
+# Beispiel-Diskette ohne fremde Inhalte ein sofort spielbares Demo mit
+# benannten Samples enthaelt. Alles wird hier im Skript synthetisiert.
+
+_NOTE_NAMES = [
+    "C-1", "C#1", "D-1", "D#1", "E-1", "F-1", "F#1", "G-1", "G#1", "A-1", "A#1", "B-1",
+    "C-2", "C#2", "D-2", "D#2", "E-2", "F-2", "F#2", "G-2", "G#2", "A-2", "A#2", "B-2",
+    "C-3", "C#3", "D-3", "D#3", "E-3", "F-3", "F#3", "G-3", "G#3", "A-3", "A#3", "B-3",
+    "C-4", "C#4", "D-4", "D#4", "E-4", "F-4", "F#4", "G-4", "G#4", "A-4", "A#4", "B-4",
+    "C-5", "C#5", "D-5", "D#5", "E-5", "F-5", "F#5", "G-5", "G#5", "A-5", "A#5", "B-5",
+    "C-6", "C#6", "D-6", "D#6", "E-6", "F-6", "F#6", "G-6", "G#6", "A-6", "A#6", "B-6",
+]
+_PERIODS = [
+    856, 808, 762, 720, 678, 640, 604, 570, 538, 508, 480, 453,
+    428, 404, 381, 360, 339, 320, 302, 285, 269, 254, 240, 226,
+    214, 202, 190, 180, 170, 160, 151, 143, 135, 127, 120, 113,
+    107, 101, 95, 90, 85, 80, 76, 71, 67, 64, 60, 57,
+    54, 51, 48, 45, 43, 40, 38, 36, 34, 32, 30, 28,
+    27, 25, 24, 22, 21, 20, 19, 18, 17, 16, 15, 14,
+]
+_NOTE_PERIOD = dict(zip(_NOTE_NAMES, _PERIODS))
+
+
+def _pcm8(values: list[float]) -> bytes:
+    out = bytearray()
+    for v in values:
+        out.append(max(-128, min(127, int(round(v)))) & 0xFF)
+    if len(out) & 1:
+        out.append(0)
+    return bytes(out)
+
+
+def _demo_mod_samples() -> list[dict]:
+    sr = 8363.0
+    rnd = random.Random(0xA5001AB)
+    out: list[dict] = []
+
+    # 1 Kick: Sinus-Sweep 165 -> 45 Hz mit kurzem Klick
+    n = 2500
+    phase = 0.0
+    sl: list[float] = []
+    for i in range(n):
+        t = i / sr
+        freq = 45.0 + 120.0 * math.exp(-t / 0.028)
+        phase += 2.0 * math.pi * freq / sr
+        env = math.exp(-t / 0.085)
+        click = 0.35 * math.exp(-t / 0.004) * math.sin(2.0 * math.pi * 1800.0 * t)
+        sl.append(127.0 * (0.95 * math.sin(phase) * env + click))
+    out.append({"name": "Kick", "data": _pcm8(sl), "vol": 64, "loop": None})
+
+    # 2 Snare: gefiltertes Rauschen plus 185-Hz-Ton
+    n = 1900
+    sl = []
+    hp = 0.0
+    prev = 0.0
+    for i in range(n):
+        t = i / sr
+        noise = rnd.uniform(-1.0, 1.0)
+        hp = 0.75 * (hp + noise - prev)
+        prev = noise
+        tone = math.sin(2.0 * math.pi * 185.0 * t) * math.exp(-t / 0.045)
+        sl.append(127.0 * (0.62 * hp * math.exp(-t / 0.055) + 0.45 * tone))
+    out.append({"name": "Snare", "data": _pcm8(sl), "vol": 52, "loop": None})
+
+    # 3 Hihat geschlossen
+    n = 520
+    sl = []
+    prev = 0.0
+    for i in range(n):
+        t = i / sr
+        noise = rnd.uniform(-1.0, 1.0)
+        hp = noise - prev * 0.9
+        prev = noise
+        sl.append(127.0 * 0.75 * hp * math.exp(-t / 0.012))
+    out.append({"name": "Hihat", "data": _pcm8(sl), "vol": 34, "loop": None})
+
+    # 4 Open Hat
+    n = 1500
+    sl = []
+    prev = 0.0
+    for i in range(n):
+        t = i / sr
+        noise = rnd.uniform(-1.0, 1.0)
+        hp = noise - prev * 0.9
+        prev = noise
+        sl.append(127.0 * 0.75 * hp * math.exp(-t / 0.065))
+    out.append({"name": "OpenHat", "data": _pcm8(sl), "vol": 30, "loop": None})
+
+    # 5 Bass: warmer Rechteck-Oberton-Loop, exakt eine Periode in 128 Samples
+    n = 128
+    sl = []
+    for i in range(n):
+        x = 2.0 * math.pi * i / n
+        v = (math.sin(x) + 0.48 * math.sin(3 * x) + 0.26 * math.sin(5 * x) +
+             0.13 * math.sin(7 * x) + 0.06 * math.sin(9 * x))
+        sl.append(127.0 * 0.72 * v / 1.85)
+    out.append({"name": "Bass", "data": _pcm8(sl), "vol": 58, "loop": (0, n)})
+
+    # 6 Pad: weicher Dreiecks-Loop fuer Arpeggio-Akkorde
+    n = 128
+    sl = []
+    for i in range(n):
+        x = 2.0 * math.pi * i / n
+        v = math.sin(x) + 0.22 * math.sin(3 * x) + 0.08 * math.sin(5 * x) + 0.04 * math.sin(7 * x)
+        sl.append(127.0 * 0.62 * v / 1.3)
+    out.append({"name": "Pad", "data": _pcm8(sl), "vol": 34, "loop": (0, n)})
+
+    # 7 Lead: einmaliger Pluck mit leichtem Vibrato und Abklingen
+    n = 3600
+    sl = []
+    phase = 0.0
+    for i in range(n):
+        t = i / sr
+        vib = 1.0 / (1.0 + 0.0025 * math.sin(2.0 * math.pi * 5.5 * t))
+        phase += 2.0 * math.pi * vib / sr
+        v = (math.sin(phase) + 0.55 * math.sin(2 * phase) + 0.35 * math.sin(3 * phase) +
+             0.10 * math.sin(5 * phase))
+        env = math.exp(-t / 0.16) * (1.0 - math.exp(-t / 0.002))
+        sl.append(127.0 * 0.60 * v / 1.9 * env)
+    out.append({"name": "Lead", "data": _pcm8(sl), "vol": 48, "loop": None})
+    return out
+
+
+_DEMO_CHORDS = [
+    {"pad": "A-3", "arp": 0x37, "bass": "A-1",
+     "bass8": ["A-1", "A-1", "A-2", "A-1", "A-1", "A-2", "E-2", "A-1"],
+     "mel": ["E-5", None, "C-5", "A-4", "E-5", "D-5", "C-5", "B-4"],
+     "mel2": ["A-4", "C-5", "E-5", "A-5", "G-5", "E-5", "D-5", "C-5"]},
+    {"pad": "F-3", "arp": 0x47, "bass": "F-1",
+     "bass8": ["F-1", "F-1", "F-2", "F-1", "F-1", "F-2", "C-2", "F-1"],
+     "mel": ["C-5", None, "A-4", "F-4", "C-5", "B-4", "A-4", "G-4"],
+     "mel2": ["C-5", "F-5", "A-5", "G-5", "F-5", "E-5", "C-5", "A-4"]},
+    {"pad": "C-4", "arp": 0x47, "bass": "C-2",
+     "bass8": ["C-2", "C-2", "C-3", "C-2", "C-2", "C-3", "G-2", "C-2"],
+     "mel": ["E-5", None, "C-5", "G-4", "E-5", "D-5", "C-5", "G-4"],
+     "mel2": ["G-4", "C-5", "E-5", "G-5", "E-5", "D-5", "C-5", "E-5"]},
+    {"pad": "G-3", "arp": 0x47, "bass": "G-1",
+     "bass8": ["G-1", "G-1", "G-2", "G-1", "G-1", "G-2", "D-2", "G-1"],
+     "mel": ["D-5", None, "B-4", "G-4", "D-5", "C-5", "B-4", "A-4"],
+     "mel2": ["D-5", "G-4", "B-4", "D-5", "G-5", "D-5", "B-4", "A-4"]},
+]
+
+
+def _demo_pattern() -> list[list[tuple[int, int, int, int]]]:
+    return [[(0, 0, 0, 0) for _ in range(64)] for _ in range(4)]
+
+
+def _demo_put(pat, ch: int, row: int, sample: int = 0, note=None, effect: int = 0, param: int = 0) -> None:
+    period = 0
+    if note is not None:
+        period = _NOTE_PERIOD[note] if isinstance(note, str) else int(note)
+    pat[ch][row] = (sample, period, effect, param)
+
+
+def _demo_add_drums(pat, bars, fill_bar=None) -> None:
+    for b in bars:
+        base = b * 16
+        if fill_bar == b:
+            events = [(0, 1), (2, 3), (4, 2), (6, 3), (8, 1), (10, 3)]
+        else:
+            events = [(0, 1), (2, 3), (4, 2), (6, 3), (8, 1), (10, 3), (12, 2), (14, 4)]
+        for r, smp in events:
+            _demo_put(pat, 0, base + r, sample=smp, note="C-2")
+        if fill_bar == b:
+            # rollender Snare-Fill auf dem letzten Viertel, ansteigende Lautstaerke
+            for i, r in enumerate((12, 13, 14, 15)):
+                _demo_put(pat, 0, base + r, sample=2, note="C-2", effect=0xC, param=(40, 48, 56, 64)[i])
+
+
+def _demo_build_pattern(kind: str):
+    pat = _demo_pattern()
+    for b in range(4):
+        c = _DEMO_CHORDS[b]
+        # Pad-Arpeggio: Akkord auf Schlag 1, Effekt 0xy auf allen Zeilen halten
+        _demo_put(pat, 3, b * 16, sample=6, note=c["pad"], effect=0, param=c["arp"])
+        for r in range(1, 16):
+            _demo_put(pat, 3, b * 16 + r, effect=0, param=c["arp"])
+        if kind == "intro":
+            _demo_put(pat, 1, b * 16, sample=5, note=c["bass"])
+            _demo_put(pat, 1, b * 16 + 8, sample=5, note=c["bass"])
+            for r in (6, 14):
+                _demo_put(pat, 0, b * 16 + r, sample=3, note="C-2")
+            if b >= 2:
+                for i in range(8):
+                    note = c["mel"][i]
+                    if note:
+                        _demo_put(pat, 2, b * 16 + i * 2, sample=7, note=note)
+        elif kind in ("mainA", "mainA2"):
+            for i in range(8):
+                _demo_put(pat, 1, b * 16 + i * 2, sample=5, note=c["bass8"][i])
+            for i in range(8):
+                note = c["mel"][i]
+                if kind == "mainA2" and b == 1 and i in (1, 3):
+                    note = "E-5" if i == 1 else "C-5"
+                if note:
+                    _demo_put(pat, 2, b * 16 + i * 2, sample=7, note=note)
+        elif kind in ("mainB", "mainB2"):
+            for i in range(8):
+                note = c["bass8"][i]
+                if kind == "mainB2" and i == 7:
+                    note = c["bass8"][5]
+                _demo_put(pat, 1, b * 16 + i * 2, sample=5, note=note)
+            for i in range(8):
+                note = c["mel2"][i]
+                if kind == "mainB2" and i == 0 and b == 3:
+                    note = "D-5"
+                if note:
+                    _demo_put(pat, 2, b * 16 + i * 2, sample=7, note=note)
+        elif kind == "break":
+            if b < 2:
+                _demo_put(pat, 1, b * 16, sample=5, note=c["bass"])
+                _demo_put(pat, 1, b * 16 + 8, sample=5, note=c["bass"])
+                for i in range(4):
+                    note = c["mel"][i * 2]
+                    if note:
+                        _demo_put(pat, 2, b * 16 + i * 4, sample=7, note=note)
+            else:
+                for i in range(8):
+                    _demo_put(pat, 1, b * 16 + i * 2, sample=5, note=c["bass8"][i])
+                if b == 3:
+                    for i, r in enumerate(range(0, 16, 2)):
+                        _demo_put(pat, 0, b * 16 + r, sample=2, note="C-2",
+                                  effect=0xC, param=min(64, 22 + 5 * i))
+        elif kind == "outro":
+            if b < 2:
+                for i in range(8):
+                    _demo_put(pat, 1, b * 16 + i * 2, sample=5, note=c["bass8"][i])
+                for i in range(8):
+                    note = c["mel"][i] if b == 0 else c["mel2"][i]
+                    if note:
+                        _demo_put(pat, 2, b * 16 + i * 2, sample=7, note=note)
+            else:
+                _demo_put(pat, 1, b * 16, sample=5, note=c["bass"])
+                if b == 2:
+                    for i in (0, 4):
+                        note = c["mel"][i]
+                        if note:
+                            _demo_put(pat, 2, b * 16 + i * 2, sample=7, note=note)
+                else:
+                    _demo_put(pat, 2, b * 16, sample=7, note="A-4")
+
+    if kind in ("mainA", "mainA2", "mainB", "mainB2"):
+        fill_bar = 3 if kind in ("mainA2", "mainB2") else None
+        _demo_add_drums(pat, range(4), fill_bar=fill_bar)
+    elif kind == "outro":
+        _demo_add_drums(pat, (0, 1))
+    if kind == "intro":
+        # Speed 5 (F05) auf Kanal 0, Tempo 125 BPM (F7D) auf Kanal 2
+        _demo_put(pat, 0, 0, effect=0xF, param=0x05)
+        _demo_put(pat, 2, 0, effect=0xF, param=0x7D)
+    return pat
+
+
+def _demo_encode_mod(patterns, samples, order) -> bytes:
+    out = bytearray(20)
+    title = b"A500 Lab Demo"
+    out[:len(title)] = title
+    for i in range(31):
+        if i < len(samples):
+            s = samples[i]
+            name = s["name"].encode("latin-1")[:22]
+            data = s["data"]
+            loop_start = 0
+            loop_len = 0
+            if s.get("loop"):
+                ls, ll = s["loop"]
+                loop_start = ls // 2
+                loop_len = ll // 2
+            out += name.ljust(22, b"\0")
+            out += struct.pack(">HBBHH", len(data) // 2, 0, s["vol"], loop_start, loop_len)
+        else:
+            out += b"\0" * 22 + struct.pack(">HBBHH", 0, 0, 0, 0, 0)
+    out += bytes([len(order), 127]) + bytes(order) + bytes([0] * (128 - len(order)))
+    out += b"M.K."
+    for pat in patterns:
+        for row in range(64):
+            for ch in range(4):
+                sample, period, eff, param = pat[ch][row]
+                b0 = ((sample >> 4) << 4) | ((period >> 8) & 0x0F)
+                b1 = period & 0xFF
+                b2 = ((sample & 0x0F) << 4) | (eff & 0x0F)
+                b3 = param & 0xFF
+                out += bytes([b0, b1, b2, b3])
+    for s in samples:
+        out += s["data"]
+    return bytes(out)
+
+
+def make_demo_mod() -> bytes:
+    """Erzeugt das eigene Demo-MOD (deterministisch, 19.552 Bytes)."""
+    samples = _demo_mod_samples()
+    kinds = ["intro", "mainA", "mainA2", "mainB", "mainB2", "break", "mainA2", "outro"]
+    patterns = [_demo_build_pattern(k) for k in kinds]
+    order = [0, 1, 2, 3, 4, 1, 2, 5, 3, 4, 6, 7]
+    return _demo_encode_mod(patterns, samples, order)
 
 
 def die(msg: str) -> "None":
@@ -360,10 +745,43 @@ def stage_protracker(stage: Path, cache_dir: Path) -> None:
     (stage / "README.A500LAB").write_bytes(README_PT.replace("\r\n", "\n").encode("latin-1", errors="replace"))
 
 
+PD_MOD_PACKAGES = {
+    "retro05": ("mod.revelate!", "mod.steinbert_alein"),
+    "retro07": ("mod.trancedance_true", "mod.weissbrot_blues"),
+    "retro08": ("mod.barnards_star",),
+}
+
+
+def stage_protracker_examples(stage: Path, cache_dir: Path) -> None:
+    # Eigenes Demo-MOD (GPL-2.0-or-later); siehe README_EXAMPLES und THIRD-PARTY.md.
+    (stage / "mod.a500lab_demo").write_bytes(make_demo_mod())
+    # Fuenf unveraenderte Public-Domain-MODs aus drei Aminet-Paketen.
+    for pkg, names in PD_MOD_PACKAGES.items():
+        lha = fetch_source(f"protracker-examples-{pkg}", cache_dir)
+        raw = stage.parent / f"raw-{pkg}"
+        extract_7z(lha, raw)
+        for name in names:
+            src = raw / name
+            if not src.is_file():
+                die(f"ProTracker-Examples: {name} fehlt in {pkg}.lha.")
+            shutil.copy2(src, stage / name)
+        readme = raw / "distrib.readme"
+        if not readme.is_file():
+            die(f"ProTracker-Examples: distrib.readme fehlt in {pkg}.lha.")
+        shutil.copy2(readme, stage / f"{pkg.capitalize()}.readme")
+    (stage / "README.A500LAB").write_bytes(
+        README_EXAMPLES.replace("\r\n", "\n").encode("latin-1", errors="replace"))
+    lic = (ROOT / SPECS["protracker-examples"]["license_file"]).read_bytes()
+    (stage / "LICENSE.TXT").write_bytes(lic)
+    # Vollstaendiger GPL-2.0-Wortlaut fuer das eigene Demo-MOD auf der Diskette.
+    (stage / "LICENSE.GPL").write_bytes((ROOT / "licenses" / "GPL-2.0.txt").read_bytes())
+
+
 STAGERS = {
     "eddy": stage_eddy,
     "uedit": stage_uedit,
     "protracker23f": stage_protracker,
+    "protracker-examples": stage_protracker_examples,
 }
 
 
@@ -387,8 +805,9 @@ def build_adf(title: str, cache_dir: Path, adf: Path | None = None) -> Path:
             die(f"{adf} hat {adf.stat().st_size} Bytes statt {ADF_SIZE}.")
         r2 = subprocess.run([sys.executable, "-m", "amitools.tools.xdftool", "-r", str(adf), "list"],
                             capture_output=True, text=True, errors="replace")
-        if r2.returncode != 0 or "startup-sequence" not in r2.stdout.lower():
-            die(f"{adf}: S/startup-sequence fehlt im ADF.")
+        marker = spec.get("must_contain", "startup-sequence")
+        if r2.returncode != 0 or marker.lower() not in r2.stdout.lower():
+            die(f"{adf}: {marker} fehlt im ADF.")
         print(f"ADF gebaut: {adf.relative_to(ROOT)}  ({adf.stat().st_size} Bytes, OFS, Volume {spec['volume']})")
         return adf
     finally:

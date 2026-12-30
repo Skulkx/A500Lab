@@ -234,6 +234,22 @@ window.A500BUNDLED_CATALOG = [
 	},
 	{
 		key: "protracker23f",
+		group: "protracker",
+		groupTitle: "ProTracker 2.3F",
+		groupSummary: "4-Kanal-MOD-Tracker (BSD-3-Clause) mit eigener Examples-Diskette: Demo-MOD und fünf Public-Domain-MODs",
+		groupDescription:
+			'<p><strong>ProTracker 2.3F</strong> (BSD-3-Clause, Olav Sørensen) ist der klassische 4-Kanal-MOD-Tracker für den Amiga 500: Pattern-Editor, ' +
+			'Sample-Editor, Disk-Op und Quadrascope. Die Programmdiskette wurde aus dem offiziellen <code>PT23F.LHA</code> gebaut und enthält <code>PT2.3F</code>, ' +
+			'<code>PT.HELP</code>, <code>ReadMe.txt</code> und <code>LICENSE.BSD</code>.</p>' +
+			'<p><strong>Examples-Diskette:</strong> Die Zusatzdiskette (Volume <code>Examples</code>) gehört zu ProTracker und enthält ein eigenes Demo-MOD ' +
+			'(<code>mod.a500lab_demo</code>, GPL-2.0-or-later) mit sieben benannten Samples sowie fünf unveränderte Public-Domain-MODs von Boris M. Lorenz ' +
+			'(<code>mod.revelate!</code>, <code>mod.steinbert_alein</code>, <code>mod.trancedance_true</code>, <code>mod.weissbrot_blues</code>, ' +
+			'<code>mod.barnards_star</code>) samt Original-Readmes.</p>' +
+			'<p><strong>Laden:</strong> ProTracker von der Programmdiskette in <strong>DF0</strong> starten und die Examples-Diskette in <strong>DF1</strong> einlegen ' +
+			'(über „In DF1 einlegen“ in der Zeile <em>Examples</em>). Im Disk-Op-Bildschirm von ProTracker <code>DF1</code> wählen und eine MOD-Datei laden. ' +
+			'Lizenztexte: <code>licenses/ProTracker-BSD-3-Clause.txt</code>, <code>licenses/ProTracker-Examples.txt</code>; Quelltext ProTracker: ' +
+			'<code>github.com/8bitbubsy/pt23f</code>.</p>',
+		diskLabel: "Programmdiskette",
 		diskGlobal: "PROTRACKER23F_DISK",
 		title: "ProTracker 2.3F",
 		summary: "Klassischer 4-Kanal-MOD-Tracker mit Sample-Editor (BSD-3-Clause)",
@@ -247,6 +263,35 @@ window.A500BUNDLED_CATALOG = [
 			'Sample-Editor, Disk-Op und Quadrascope. Die Diskette wurde aus dem offiziellen <code>PT23F.LHA</code> gebaut und enthält <code>PT2.3F</code>, ' +
 			'<code>PT.HELP</code>, <code>ReadMe.txt</code> und <code>LICENSE.BSD</code>.</p>' +
 			'<p><strong>Samples:</strong> Es sind keine Samples und keine Demo-MODs vorbelegt; MOD-Dateien lädst du im Disk-Op-Bildschirm von Diskette oder aus ' +
-			'der Bibliothek. Lizenztext: <code>licenses/ProTracker-BSD-3-Clause.txt</code>, Quelltext: <code>github.com/8bitbubsy/pt23f</code>.</p>'
+			'der Bibliothek. Lizenztext: <code>licenses/ProTracker-BSD-3-Clause.txt</code>, Quelltext: <code>github.com/8bitbubsy/pt23f</code>.</p>',
+		diskDescription:
+			'<p>Volume <code>ProTracker</code>: ProTracker 2.3F (<code>PT2.3F</code>), <code>PT.HELP</code>, <code>ReadMe.txt</code>, ' +
+			'<code>PT.Config-00</code>, leere Ordner <code>modules/</code> und <code>songs/</code> sowie <code>LICENSE.BSD</code>. ' +
+			'Startet in <strong>DF0</strong>; die Beispiel-MODs liegen auf der Zeile <em>Examples</em>.</p>'
+	},
+	{
+		key: "protracker-examples",
+		group: "protracker",
+		diskLabel: "Examples",
+		diskGlobal: "PROTRACKER_EXAMPLES_DISK",
+		title: "ProTracker 2.3F – Examples",
+		summary: "Eigenes Demo-MOD und fünf Public-Domain-MODs für ProTracker",
+		startLabel: null,
+		options: [],
+		oldCrcs: [],
+		description:
+			'<p><strong>Examples-Diskette</strong> (Volume <code>Examples</code>): Zusatzdiskette zu ProTracker 2.3F mit MOD-Dateien für den Disk-Op-Bildschirm.</p>' +
+			'<p><strong>Eigenes Demo-MOD:</strong> <code>mod.a500lab_demo</code> („A500 Lab Demo“, GPL-2.0-or-later) ist ein für A500 Lab synthetisiertes ' +
+			'4-Kanal-MOD mit sieben benannten Samples (Kick, Snare, Hihat, OpenHat, Bass, Pad, Lead) und zeigt Arpeggio-, Tempo- und Lautstärke-Effekte.</p>' +
+			'<p><strong>Public-Domain-MODs:</strong> <code>mod.revelate!</code>, <code>mod.steinbert_alein</code> (aus <code>retro05</code>), ' +
+			'<code>mod.trancedance_true</code>, <code>mod.weissbrot_blues</code> (aus <code>retro07</code>) und <code>mod.barnards_star</code> ' +
+			'(aus <code>retro08</code>) von Boris M. Lorenz („Phat-n-Phunky“). Die Dateien sind unverändert; laut Original-Readme sind sie ' +
+			'<em>Public Domain</em>, Änderungen an Arrangement oder Samples nur mit Nennung des Urhebers, kommerzielle Nutzung ausgeschlossen. ' +
+			'Die Original-Readmes liegen als <code>Retro05.readme</code>, <code>Retro07.readme</code> und <code>Retro08.readme</code> bei.</p>',
+		diskDescription:
+			'<p>Volume <code>Examples</code>: <code>mod.a500lab_demo</code> (eigenes Demo-MOD, GPL-2.0-or-later) und fünf Public-Domain-MODs von ' +
+			'Boris M. Lorenz, dazu <code>README.A500LAB</code>, <code>LICENSE.TXT</code> und die drei Original-Readmes. ' +
+			'ProTracker 2.3F von der Programmdiskette in <strong>DF0</strong> starten, diese Diskette in <strong>DF1</strong> einlegen und im ' +
+			'Disk-Op-Bildschirm <code>DF1</code> wählen.</p>'
 	}
 ];

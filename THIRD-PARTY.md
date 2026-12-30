@@ -6,8 +6,9 @@ Lizenztext der GNU GPL v2 liegt in [`LICENSE`](LICENSE) und
 [`licenses/GPL-2.0.txt`](licenses/GPL-2.0.txt). Eigener Code (alles außerhalb
 von `sae/`, der eingebetteten KickSlopStart-Daten, der eingebetteten
 Laufwerks-Samples, der eingebetteten AMOS-Disketten, der eingebetteten
-weiteren Disketten (Eddy, Uedit, ProTracker 2.3F) und der eingebetteten
-AROS-ROMs; ausgenommen ist auch der KickSlopStart-Patch
+weiteren Disketten (Eddy, Uedit, ProTracker 2.3F, ProTracker Examples; deren
+Public-Domain-MODs stehen unter den Bedingungen von Boris M. Lorenz) und der
+eingebetteten AROS-ROMs; ausgenommen ist auch der KickSlopStart-Patch
 `tools/patches/kickslopstart-relmouse.patch`, der wie KickSlopStart selbst
 unter MIT steht) trägt denselben Lizenzhinweis in den Dateiköpfen. Die
 HexLab-Quellen (`tools/hexlab/`, Diskette `disks/hexlab.adf`) sind eigene
@@ -22,15 +23,16 @@ enthält ASCII-Glyphen aus `font8x8_basic` (Public Domain, Daniel Hepper).
 - Die eingebetteten Inhalte sind per SHA-256 geprüft:
   `python tools/verify-embedded.py` (KickSlopStart-ROM, AROS-ROMs, fünf
   WAV-Samples, sieben AMOS-Professional-2.0-Disketten, HexLab-Diskette sowie
-  die Disketten Eddy, Uedit und ProTracker 2.3F).
+  die Disketten Eddy, Uedit, ProTracker 2.3F und ProTracker 2.3F Examples).
 - ADFs im Repository sind ausschließlich die MIT-lizenzierten,
   mitgelieferten AMOS-Disketten `disks/amospro-2.0.adf` sowie
   `disks/amospro-{accessories,tutorial,examples,productivity1,productivity2,compiler}.adf`,
-  die eigene, GPL-2.0-or-later-lizenzierte `disks/hexlab.adf` und die drei
+  die eigene, GPL-2.0-or-later-lizenzierte `disks/hexlab.adf` und die vier
   weiteren mitgelieferten Disketten `disks/eddy.adf` (Freeware),
-  `disks/uedit.adf` (Public Domain) und `disks/protracker23f.adf`
-  (BSD-3-Clause; Ausnahmen in `.gitignore` und CI-Prüfung; alle anderen ADFs
-  bleiben ausgeschlossen).
+  `disks/uedit.adf` (Public Domain), `disks/protracker23f.adf`
+  (BSD-3-Clause) und `disks/protracker-examples.adf` (eigenes Demo-MOD unter
+  GPL-2.0-or-later sowie fünf Public-Domain-MODs; Ausnahmen in `.gitignore`
+  und CI-Prüfung; alle anderen ADFs bleiben ausgeschlossen).
 - `sae/` entspricht dem Upstream-Commit; einzige Abweichung ist der in
   `sae/PATCHES.md` dokumentierte Patch P2 in `sae/audio.js` (löst P1 ab;
   gegen den Upstream-Stand geprüft). `db/aros-*.bin` aus dem
@@ -238,7 +240,58 @@ Projekt steht in keiner Verbindung zu ihnen.
   Oberfläche nach dem Titel leer), leere Ordner `modules/` und `songs/`,
   `LICENSE.BSD`, `README.A500LAB` sowie `S/startup-sequence` (`DF0:PT2.3F`).
   Es sind keine Samples und keine Demo-MODs enthalten; `PT2.3F` selbst ist
-  unverändert.
+  unverändert. Beispiel-MODs liegen auf der eigenen Zusatzdiskette
+  `disks/protracker-examples.adf` (siehe unten).
+
+## ProTracker 2.3F Examples (Zusatzdiskette mit MOD-Beispielen)
+
+- **Zugehörigkeit:** Eigene Zusatzdiskette zur ProTracker-2.3F-Diskette, in
+  der Bibliothek unter der Karte „ProTracker 2.3F“ als Zeile **Examples**
+  geführt.
+- **Ort im Projekt:** `disks/protracker-examples.adf` (OFS, 901.120 Bytes,
+  Volume `Examples`, CRC32 `45CF2372`, SHA-256
+  `68cf67c05e6907dc10a3be20bacd73ba8e615cac173d2fb31bebfab770a5745f`) und als
+  Base64 in [`js/disk-protracker-examples.js`](js/disk-protracker-examples.js);
+  Bau: `tools/build-bundled-adf.py --title protracker-examples`.
+- **Eigenes Demo-MOD (GPL-2.0-or-later):** `mod.a500lab_demo` („A500 Lab
+  Demo“, 19.552 Bytes, 4 Kanäle, 7 beschriftete Samples, 8 Patterns, ca. 77 s,
+  SHA-256
+  `a9613403ae13311e0bca4ee4214b63e55a8c82f192f1383a7c63f2a4a0fb4714`).
+  Es wird deterministisch von `make_demo_mod()` in
+  `tools/build-bundled-adf.py` synthetisiert (eigene Samples und Notenfolge,
+  keine fremden Inhalte) und steht unter GPL-2.0-or-later wie das
+  Gesamtprojekt; Copyright (C) 2026 die A500-Lab-Autoren.
+- **Fünf Public-Domain-MODs von Boris M. Lorenz („Phat-n-Phunky“),**
+  unverändert aus drei Aminet-Paketen:
+
+  | Datei auf der Diskette | Quellpaket | Bytes | SHA-256 |
+  |---|---|---:|---|
+  | `mod.revelate!` | `mods/sets/retro05.lha` | 142.884 | `7ec0cf7be5b1e10ac205b0513215c1061c640a6e4c52eb188879be74e4ea4df1` |
+  | `mod.steinbert_alein` | `mods/sets/retro05.lha` | 74.724 | `5859e2c1ceae2add354e17fc033656f74869b9b38050efa401e7dde6a22c2452` |
+  | `mod.trancedance_true` | `mods/sets/retro07.lha` | 153.250 | `799a7264d96dba88ccaeddeb9521c8e1c2b0f96039ca3b48a974776415125db9` |
+  | `mod.weissbrot_blues` | `mods/sets/retro07.lha` | 147.676 | `4db01a4e4e192e1ca780bcf71f2ded817177f2667ab631e213d04b1715247486` |
+  | `mod.barnards_star` | `mods/sets/retro08.lha` | 123.388 | `1274bfe8d24af948b13792e15efda6fae7a3e08f71d3c9a7bc193800cd1668c5` |
+
+  Quellen: <https://aminet.net/mods/sets/retro05>,
+  <https://aminet.net/mods/sets/retro07>, <https://aminet.net/mods/sets/retro08>
+  (`retro05.lha` SHA-256
+  `824853912cee3cd34e640f49abfaea1e1612da87b09c6bfa832a556067d9ec79`,
+  `retro07.lha` `bcdc7a901444ad73afacdcfce760ffe087e9acbca4ea7aed88ee3ec60af6497e`,
+  `retro08.lha` `9d130e8a9abb72c02c208f13a2223461a82b338d5dbbf2563f54738664f52c95`).
+- **Lizenz der PD-MODs:** Laut `distrib.readme` der drei Pakete sind die
+  Module *„herewith purely PUBLIC DOMAIN“*; Änderungen an Arrangement oder
+  Samples in einer weitergegebenen Aufnahme sind nur mit Nennung des
+  Urhebers erlaubt, kommerzielle Nutzung ist ausgeschlossen. Die Dateien
+  werden unverändert weitergegeben, der Urheber wird auf der Diskette
+  (`README.A500LAB`, `Retro05.readme`, `Retro07.readme`, `Retro08.readme`)
+  genannt, und die Diskette wird nicht kommerziell eingesetzt. Vollständige
+  Hinweise, Originalzitat und Hashes: [`licenses/ProTracker-Examples.txt`](licenses/ProTracker-Examples.txt);
+  die Original-Readmes liegen zudem auf der Diskette.
+- **Weitere Inhalte:** `README.A500LAB`, `LICENSE.TXT` (entspricht
+  `licenses/ProTracker-Examples.txt`), `LICENSE.GPL` (vollständiger
+  GPL-2.0-Wortlaut für das eigene Demo-MOD), `Retro05.readme`,
+  `Retro07.readme`, `Retro08.readme` sowie die sechs MOD-Dateien im
+  Wurzelverzeichnis.
 
 ## Laufwerks-Sounds aus WinUAE/FS-UAE („Improved drive sounds“)
 
@@ -325,8 +378,8 @@ Projekt steht in keiner Verbindung zu ihnen.
   | `amospro-productivity2.adf` | `AMOSPro_Productivity2` | `137dcf0a7ceedfe72044d2c9c9b767ec5615b98dcc509be573d9d711865c2e2d` |
   | `amospro-compiler.adf` | `AMOSPro_Compiler` | `8ec58808e4766cbdff919d3afde49bfd87dbf2ca9578693c8bcad103eefdc518` |
 
-  Zusammen mit der eigenen HexLab-Diskette sowie den Disketten Eddy, Uedit
-  und ProTracker 2.3F sind dies die einzigen erlaubten
+  Zusammen mit der eigenen HexLab-Diskette sowie den Disketten Eddy, Uedit,
+  ProTracker 2.3F und ProTracker Examples sind dies die einzigen erlaubten
   ADFs im Repository (Ausnahmen in `.gitignore` und CI-Prüfung).
 - **Inhalt der Systemdiskette (`amospro-2.0.adf`):** AMOSPro-Launcher,
   `APSystem/` (Editor, `AMOS.library`, `AMOSPro.Lib`, Compiler-Kern `APCmp`,

@@ -1420,3 +1420,50 @@ Diskettenzugriff genau waehrend des Aufnahmezeitpunkts wurden nicht mit
 eigenen Titeln durchgespielt; die Mechanik ist fuer diese Faelle implementiert,
 aber nicht so breit wie HexLab erprobt. Firefox/Edge wurden fuer die
 Snapshot-Oberflaeche nicht separat getestet.
+
+## ProTracker 2.3F Examples (30.12.2026)
+
+**Umfang:** Zusatzdiskette `disks/protracker-examples.adf` (Volume `Examples`,
+OFS, 901.120 Bytes) zur ProTracker-2.3F-Diskette, in der Bibliothek unter der
+Karte „ProTracker 2.3F“ als Zeile **Examples** geführt. Enthält das eigene
+Demo-MOD `mod.a500lab_demo` (GPL-2.0-or-later, deterministisch in
+`tools/build-bundled-adf.py` synthetisiert) sowie fünf unveränderte
+Public-Domain-MODs von Boris M. Lorenz aus Aminet `retro05`/`retro07`/`retro08`.
+
+| Pruefung | Ergebnis |
+|---|---|
+| Bau | `python tools/build-bundled-adf.py --title protracker-examples` baut ADF und `js/disk-protracker-examples.js`; SHA-256 `68cf67c05e6907dc10a3be20bacd73ba8e615cac173d2fb31bebfab770a5745f`, CRC32 `45CF2372` |
+| ADF-Inhalt | `xdftool list`: sechs MOD-Dateien, `README.A500LAB`, `LICENSE.TXT`, `LICENSE.GPL`, `Retro05.readme`, `Retro07.readme`, `Retro08.readme`; belegt 726 KiB von 880 KiB |
+| Demo-MOD | 19.552 Bytes, Signatur `M.K.`, 4 Kanäle, 7 beschriftete Samples (Kick, Snare, Hihat, OpenHat, Bass, Pad, Lead), 8 Patterns, 12 Order-Einträge, 76,8 s; SHA-256 `a9613403ae13311e0bca4ee4214b63e55a8c82f192f1383a7c63f2a4a0fb4714` |
+| Demo-MOD dekodiert | mit ffmpeg/libmodplug ohne Fehler gelesen; `volumedetect` mean -19,6 dB, max -5,7 dB (kein Clipping) |
+| PD-MODs | alle fünf aus dem ADF extrahiert; SHA-256 identisch mit den Originalen aus `retro05.lha`/`retro07.lha`/`retro08.lha`; mit ffmpeg/libmodplug dekodierbar (Dauer 276,4 s bis 325,4 s) |
+| Lizenzprüfung | `licenses/ProTracker-Examples.txt` enthält Urheber, Public-Domain-Zitat, Bedingungen und Hashes; Original-`distrib.readme` der drei Pakete auf der Diskette |
+| Projektprüfungen | `python tools/verify-embedded.py`: alle Prüfungen bestanden (inkl. ADF == JS-Base64 und Positivliste); `node --check js/bundled.js js/disk-protracker-examples.js`; `python -m py_compile tools/build-bundled-adf.py tools/verify-embedded.py` |
+| Bibliothek (Headless-Chrome, `file://`) | Karte „ProTracker 2.3F“ zeigt zwei Diskette-Zeilen: „Programmdiskette“ (mit Startknopf) und „Examples“ (DF0/DF1/Export, kein Startknopf); Metadaten CRC32/SHA-256/Lizenz und Beschreibung werden gerendert; keine JavaScript-Fehler |
+
+**Nicht separat geprüft:** Laden und Abspielen der MOD-Dateien im emulierten
+ProTracker 2.3F (nur Format-/Decoder-Prüfung mit ffmpeg/libmodplug und
+ADF-Inhaltsprüfung); Firefox/Edge wurden für die Bibliothekskarte nicht
+separat getestet.
+
+## M3U-Mehrdisketten-Spiele (30.12.2026)
+
+**Umfang:** M3U-/M3U8-Listen (z. B. aus EmulationStation) für DF0/DF1:
+ADF- oder ZIP-Einträge, Zuordnung `.adf` <-> `.zip`, M3U + ADFs/ZIPs per
+Mehrfachauswahl, Ordner-Drop und ZIP mit M3U (auch verschachtelte ZIPs mit je
+einer ADF). Die Disketten werden als Bibliotheksgruppe geführt und lassen sich
+über die Umschaltleiste im Laufwerk wechseln (auch im laufenden Betrieb).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Parser/Pfadzuordnung (Node) | Kommentare, `#EXTM3U`/`#EXTINF`, Leerzeilen, relative Pfade, Unterordner, `..`, Backslashes, URL-Codierung und `.adf`/`.zip`-Wechselzuordnung aufgelöst |
+| ZIP mit M3U (Node) | `extractPlaylist` liefert ADFs in Listenreihenfolge; normales ZIP ohne M3U liefert weiterhin `null` und die erste ADF |
+| M3U + ZIPs (Headless-Chrome) | M3U mit `.adf`-Einträgen und ausgewählten `.zip`-Dateien lädt zwei Disketten als M3U-Satz; M3U mit `.zip`-Einträgen funktioniert ebenso |
+| Ordner-Drop (Headless-Chrome, Mock) | Ordner mit M3U und ADFs in Unterordnern wird rekursiv gelesen und korrekt zugeordnet |
+| ZIP mit M3U + inneren ZIPs (Headless-Chrome) | Äußeres ZIP mit M3U und zwei ZIP-Disketten lädt beide ADFs als M3U-Satz |
+| Umschalten/Bibliothek/Reload | ◀/▶/Auswahl wechseln die Diskette; Bibliotheksgruppe zeigt beide Disketten, Eject und erneutes Einlegen aus der Gruppe funktionieren; nach Reload wird der aktive Stand inklusive M3U-Leiste wiederhergestellt; Löschen entfernt den ganzen Satz |
+| Fehlende Dateien | Einzelne M3U ohne Disketten meldet die fehlenden Einträge mit Hinweis auf Mehrfachauswahl, Ordner-Drop oder ZIP |
+| Projektprüfungen | `node --check` für geänderte JS-Dateien; `python tools/verify-embedded.py` alle Prüfungen bestanden |
+
+**Nicht separat geprüft:** Firefox/Edge; sehr große Sammlungen mit vielen
+Einträgen; Einträge in ZIP-Archiven mit anderen Formaten als ADF/ZIP.

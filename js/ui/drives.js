@@ -37,14 +37,30 @@ var A500Drives = (function() {
 					exportBtn: document.getElementById("drive-" + unit + "-export"),
 					diskName: document.getElementById("drive-" + unit + "-disk-name"),
 					diskMeta: document.getElementById("drive-" + unit + "-disk-meta"),
+					playlist: document.getElementById("drive-" + unit + "-playlist"),
+					playlistTitle: document.getElementById("drive-" + unit + "-playlist-title"),
+					playlistPrev: document.getElementById("drive-" + unit + "-playlist-prev"),
+					playlistNext: document.getElementById("drive-" + unit + "-playlist-next"),
+					playlistSelect: document.getElementById("drive-" + unit + "-playlist-select"),
 					labelTimer: 0
 				};
 				els[unit] = e;
 
 				e.file.addEventListener("change", function() {
-					var f = e.file.files && e.file.files[0];
+					var files = e.file.files ? Array.prototype.slice.call(e.file.files) : [];
 					e.file.value = ""; /* gleiche Datei erneut waehlbar */
-					if (f) app.loadDiskFile(unit, f);
+					if (files.length) app.loadDiskFiles(unit, files);
+				});
+
+				if (e.playlistPrev) e.playlistPrev.addEventListener("click", function() {
+					if (app.playlistStep) app.playlistStep(unit, -1);
+				});
+				if (e.playlistNext) e.playlistNext.addEventListener("click", function() {
+					if (app.playlistStep) app.playlistStep(unit, 1);
+				});
+				if (e.playlistSelect) e.playlistSelect.addEventListener("change", function() {
+					var idx = parseInt(e.playlistSelect.value, 10);
+					if (!isNaN(idx) && app.selectPlaylistDisk) app.selectPlaylistDisk(unit, idx);
 				});
 
 				e.eject.addEventListener("click", function() {
@@ -77,10 +93,7 @@ var A500Drives = (function() {
 					ev.stopPropagation();
 					dragDepth[unit] = 0;
 					e.card.classList.remove("drag-over");
-					var files = ev.dataTransfer && ev.dataTransfer.files;
-					if (!files || !files.length) return;
-					if (files.length > 1) app.notify("Mehrere Dateien abgelegt – es wird nur die erste verwendet: „" + files[0].name + "“.", "info");
-					app.loadDiskFile(unit, files[0]);
+					if (app.loadDiskDrop) app.loadDiskDrop(unit, ev.dataTransfer);
 				});
 			})(u);
 		}
@@ -140,8 +153,44 @@ var A500Drives = (function() {
 			ledState[unit] = { disabled: true, cyl: 0, side: 0, rw: 0 };
 			applyLed(unit);
 		}
+		if (!info) renderPlaylist(unit, null);
 		e.eject.disabled = !info;
 		e.exportBtn.disabled = !info;
+	}
+
+	/* M3U-Diskettenwechsel: info = null oder
+	   { name, index, entries: [{ name }], busy } */
+	function renderPlaylist(unit, info) {
+		var e = els[unit];
+		if (!e || !e.playlist) return;
+		if (!info || !info.entries || !info.entries.length) {
+			e.playlist.hidden = true;
+			return;
+		}
+		e.playlist.hidden = false;
+		var count = info.entries.length;
+		var index = Math.max(0, Math.min(count - 1, info.index | 0));
+		e.playlistTitle.textContent = "M3U: " + (info.name || "Liste") +
+			" · Diskette " + (index + 1) + " von " + count;
+		e.playlistTitle.title = e.playlistTitle.textContent;
+
+		/* Auswahlliste nur neu aufbauen, wenn sich die Eintraege geaendert haben. */
+		var sel = e.playlistSelect;
+		var sig = count + "|" + info.entries.map(function(en) { return en.name || ""; }).join("\u0001");
+		if (sel.getAttribute("data-sig") !== sig) {
+			while (sel.firstChild) sel.removeChild(sel.firstChild);
+			for (var i = 0; i < count; i++) {
+				var opt = document.createElement("option");
+				opt.value = String(i);
+				opt.textContent = (i + 1) + "/" + count + " · " + (info.entries[i].name || ("Diskette " + (i + 1)));
+				sel.appendChild(opt);
+			}
+			sel.setAttribute("data-sig", sig);
+		}
+		sel.value = String(index);
+		sel.disabled = !!info.busy || count <= 1;
+		if (e.playlistPrev) e.playlistPrev.disabled = !!info.busy || index <= 0;
+		if (e.playlistNext) e.playlistNext.disabled = !!info.busy || index >= count - 1;
 	}
 
 	/* Speicherzustand der eingelegten Diskette (Text + Farbton) */
@@ -192,6 +241,7 @@ var A500Drives = (function() {
 	return {
 		init: init,
 		renderDisk: renderDisk,
+		renderPlaylist: renderPlaylist,
 		renderStatus: renderStatus,
 		setLed: setLed,
 		resetLed: resetLed,

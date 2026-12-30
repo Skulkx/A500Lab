@@ -14,13 +14,15 @@
    js/disk-amospro*.js muessen groesse- und hashgleich sein (SHA-256 wie in
    THIRD-PARTY.md); licenses/AMOS-MIT.txt muss vorhanden sein.
 4. Weitere mitgelieferte Disketten (Eddy: Freeware, Uedit: Public Domain,
-   ProTracker 2.3F: BSD-3-Clause): disks/eddy.adf, disks/uedit.adf,
-   disks/protracker23f.adf und ihre Einbettungen js/disk-eddy.js,
-   js/disk-uedit.js, js/disk-protracker23f.js muessen groesse- und hashgleich
-   sein; die Lizenz-/Hinweisdateien in licenses/ muessen vorhanden sein.
+   ProTracker 2.3F: BSD-3-Clause, ProTracker-Examples: GPL-2.0-or-later +
+   Public Domain): disks/eddy.adf, disks/uedit.adf, disks/protracker23f.adf,
+   disks/protracker-examples.adf und ihre Einbettungen js/disk-eddy.js,
+   js/disk-uedit.js, js/disk-protracker23f.js, js/disk-protracker-examples.js
+   muessen groesse- und hashgleich sein; die Lizenz-/Hinweisdateien in
+   licenses/ muessen vorhanden sein.
 5. Im Projektordner duerfen keine originalen Amiga-Images liegen
    (*.rom, *.adf, *.adz, *.dms, *.hdf, *.ipf, *.scp). Einzige Ausnahmen sind
-   die AMOS-Disketten, HexLab und die drei weiteren mitgelieferten Disketten.
+   die AMOS-Disketten, HexLab und die vier weiteren mitgelieferten Disketten.
 
 Aufruf (aus dem Projektverzeichnis oder ueberall):
     python tools/verify-embedded.py
@@ -134,6 +136,16 @@ EXPECTED_EXTRA_DISKS = [
         "sha256": "989e4230dcf2138d8ade482b343ee7f09e7a149b8ab5610e50a4027bf5b25a8d",
         "license": "licenses/ProTracker-BSD-3-Clause.txt",
         "license_needles": ["BSD 3-Clause License", "Olav", "Redistributions of source code"],
+    },
+    {
+        "label": "ProTracker Examples",
+        "adf": "disks/protracker-examples.adf",
+        "js": "js/disk-protracker-examples.js",
+        "size": 901120,
+        "sha256": "68cf67c05e6907dc10a3be20bacd73ba8e615cac173d2fb31bebfab770a5745f",
+        "license": "licenses/ProTracker-Examples.txt",
+        "license_needles": ["A500 Lab Demo", "GPL-2.0-or-later", "PUBLIC DOMAIN",
+                            "Boris M. Lorenz", "Commercial use is strictly", "prohibited"],
     },
 ]
 EXPECTED_AROS = {
@@ -399,7 +411,7 @@ def check_forbidden_files() -> None:
         for f in found:
             fail(f"Verbotene Image-Datei im Projektordner: {f}")
     else:
-        print("Images  keine .rom/.adf/.adz/.dms/.hdf/.ipf/.scp-Dateien (ausser den mitgelieferten AMOS-, HexLab-, Eddy-, Uedit- und ProTracker-ADFs)  OK")
+        print("Images  keine .rom/.adf/.adz/.dms/.hdf/.ipf/.scp-Dateien (ausser den mitgelieferten AMOS-, HexLab-, Eddy-, Uedit-, ProTracker- und ProTracker-Examples-ADFs)  OK")
 
 
 def main() -> int:

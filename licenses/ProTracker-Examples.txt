@@ -1,0 +1,58 @@
+ProTracker 2.3F Examples (Zusatzdiskette, Volume Examples)
+=========================================================
+
+Die Diskette enthaelt das eigene Demo-MOD der A500-Lab-Autoren und fuenf
+unveraenderte, ausdruecklich als Public Domain freigegebene MOD-Dateien
+von Boris M. Lorenz ("Phat-n-Phunky"). Sie ist die Beispieldiskette zur
+ProTracker-2.3F-Diskette (BSD-3-Clause) und wird in der Bibliothek unter
+ProTracker 2.3F gefuehrt.
+
+1. Eigenes Demo-MOD (GPL-2.0-or-later)
+---------------------------------------
+
+Datei:   mod.a500lab_demo  (MOD-Titel "A500 Lab Demo")
+Urheber: Copyright (C) 2026 die A500-Lab-Autoren
+Lizenz:  GPL-2.0-or-later (siehe LICENSE und licenses/GPL-2.0.txt)
+Groesse: 19.552 Bytes (4 Kanaele, M.K., 7 beschriftete Samples, 8 Patterns)
+SHA-256: a9613403ae13311e0bca4ee4214b63e55a8c82f192f1383a7c63f2a4a0fb4714
+
+Das Demo-MOD wird deterministisch von tools/build-bundled-adf.py
+(make_demo_mod) synthetisiert: Schlagzeug, Bass-, Pad- und Lead-Samples
+werden im Skript erzeugt, die Patterns sind dort als Notenfolge notiert.
+Es enthaelt keine fremden Samples oder Melodien.
+
+2. Public-Domain-MODs von Boris M. Lorenz (Phat-n-Phunky)
+----------------------------------------------------------
+
+Die folgenden fuenf Dateien stammen unveraendert aus den Aminet-Paketen
+mods/sets/retro05.lha, mods/sets/retro07.lha und mods/sets/retro08.lha
+(Quelle: https://aminet.net/mods/sets/retro05 usw.; Stand 30.12.2026).
+Jedes Paket enthaelt eine Datei distrib.readme mit demselben Lizenztext:
+
+  "The modules found in the archive mentioned above are herewith purely
+   PUBLIC DOMAIN. Do what you want with it, except for changing the
+   arrangements or samples within a distributed track without crediting
+   the original author, Boris M. Lorenz. Commercial use is strictly
+   prohibited."
+
+Urheber: Boris M. Lorenz (Phat-n-Phunky). Die Nennung des Urhebers ist
+Bedingung; die Dateien werden unveraendert weitergegeben, nicht
+kommerziell eingesetzt und der Urheber wird auf der Diskette (README.A500LAB,
+Retro05.readme, Retro07.readme, Retro08.readme) genannt.
+
+| Datei auf der Diskette  | Quellpaket | Bytes  | SHA-256 |
+|---|---|---|---|
+| mod.revelate!          | retro05    | 142884 | 7ec0cf7be5b1e10ac205b0513215c1061c640a6e4c52eb188879be74e4ea4df1 |
+| mod.steinbert_alein    | retro05    |  74724 | 5859e2c1ceae2add354e17fc033656f74869b9b38050efa401e7dde6a22c2452 |
+| mod.trancedance_true   | retro07    | 153250 | 799a7264d96dba88ccaeddeb9521c8e1c2b0f96039ca3b48a974776415125db9 |
+| mod.weissbrot_blues    | retro07    | 147676 | 4db01a4e4e192e1ca780bcf71f2ded817177f2667ab631e213d04b1715247486 |
+| mod.barnards_star      | retro08    | 123388 | 1274bfe8d24af948b13792e15efda6fae7a3e08f71d3c9a7bc193800cd1668c5 |
+
+SHA-256 der Quellpakete:
+  retro05.lha  824853912cee3cd34e640f49abfaea1e1612da87b09c6bfa832a556067d9ec79
+  retro07.lha  bcdc7a901444ad73afacdcfce760ffe087e9acbca4ea7aed88ee3ec60af6497e
+  retro08.lha  9d130e8a9abb72c02c208f13a2223461a82b338d5dbbf2563f54738664f52c95
+
+Die vollstaendigen Original-Readmes der Pakete liegen auf der Diskette als
+Retro05.readme, Retro07.readme und Retro08.readme. Neu gebaut wird die
+Diskette mit `python tools/build-bundled-adf.py --title protracker-examples`.

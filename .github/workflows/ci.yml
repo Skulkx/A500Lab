@@ -22,8 +22,9 @@ jobs:
       - name: Keine geschützten Amiga-Images im Repository
         run: |
           # Erlaubte ADFs: die MIT-lizenzierten AMOS-Disketten, die eigene HexLab-Diskette (GPL) sowie
-          # Eddy (Freeware), Uedit (Public Domain) und ProTracker 2.3F (BSD-3-Clause).
-          if git ls-files | grep -Ei '\.(rom|adf|adz|dms|hdf|ipf|scp)$' | grep -Evi '^(disks/amospro-2\.0\.adf|disks/amospro-(accessories|tutorial|examples|productivity1|productivity2|compiler)\.adf|disks/hexlab\.adf|disks/(eddy|uedit|protracker23f)\.adf)$'; then
+          # Eddy (Freeware), Uedit (Public Domain), ProTracker 2.3F (BSD-3-Clause) und
+          # ProTracker Examples (eigenes Demo-MOD GPL-2.0-or-later + Public-Domain-MODs).
+          if git ls-files | grep -Ei '\.(rom|adf|adz|dms|hdf|ipf|scp)$' | grep -Evi '^(disks/amospro-2\.0\.adf|disks/amospro-(accessories|tutorial|examples|productivity1|productivity2|compiler)\.adf|disks/hexlab\.adf|disks/(eddy|uedit|protracker23f|protracker-examples)\.adf)$'; then
             echo "::error::Originale ROMs/ADFs/andere Amiga-Images dürfen nicht eingecheckt werden."
             exit 1
           fi
